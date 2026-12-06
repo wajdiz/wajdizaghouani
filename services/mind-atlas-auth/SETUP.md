@@ -5,10 +5,13 @@ https://atlas-api.wajdizaghouani.com, on the KVM 8 (148.230.123.192), in its own
 Coolify project. It is separate from MARSAD: Mind Atlas users are not MARSAD users.
 
 It stores only: name, email, password (hashed) and each person's learning progress.
+The same accounts serve Mind Atlas and Society Atlas (sites/society-atlas): one sign-in
+works on both. Progress is kept per site, in the collections `progress` (Mind Atlas) and
+`society_progress` (Society Atlas).
 Email (confirm address, reset password) goes through Resend from mail.marsadlab.com.
 A backup of the database is made every night at 02:00 (kept 14 days, on the same server).
 
-The website (sites/mind-atlas/index.html) shows "Sign in" only when this server answers,
+The websites (sites/mind-atlas and sites/society-atlas) show "Sign in" only when this server answers,
 so nothing breaks before setup is done.
 
 ## 1. DNS (GoDaddy, domain wajdizaghouani.com)
