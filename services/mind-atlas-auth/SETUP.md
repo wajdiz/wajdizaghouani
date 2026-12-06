@@ -7,7 +7,7 @@ Coolify project. It is separate from MARSAD: Mind Atlas users are not MARSAD use
 It stores only: name, email, password (hashed) and each person's learning progress.
 The same accounts serve every Atlas site: one sign-in works on all of them. Progress is
 kept per site, one collection each: `progress` (Mind Atlas), `society_progress`
-(Society Atlas), `ai_progress` (AI Atlas).
+(Society Atlas), `ai_progress` (AI Atlas), `health_progress` (Healthy Living Atlas).
 
 Adding a new site: (1) add a migration here that copies 1765200000_ai_progress.js with a
 new collection name, then Redeploy in Coolify; (2) add one line before </body> of the
