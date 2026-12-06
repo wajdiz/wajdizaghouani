@@ -8,7 +8,7 @@ onBootstrap((e) => {
   const step = (name, fn) => { try { fn(); } catch (err) { console.log("mind-atlas settings: skipped " + name + ": " + err); } };
 
   step("meta", () => {
-    s.meta.appName = env("PB_APP_NAME", "Mind Atlas and Society Atlas");
+    s.meta.appName = env("PB_APP_NAME", "The Atlas Series");
     s.meta.appURL = env("PB_APP_URL", "https://atlas-api.wajdizaghouani.com");
     s.meta.senderName = env("SMTP_SENDER_NAME", "Mind Atlas");
     s.meta.senderAddress = env("SMTP_SENDER_ADDRESS", "no-reply@mail.marsadlab.com");

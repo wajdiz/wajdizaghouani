@@ -5,9 +5,17 @@ https://atlas-api.wajdizaghouani.com, on the KVM 8 (148.230.123.192), in its own
 Coolify project. It is separate from MARSAD: Mind Atlas users are not MARSAD users.
 
 It stores only: name, email, password (hashed) and each person's learning progress.
-The same accounts serve Mind Atlas and Society Atlas (sites/society-atlas): one sign-in
-works on both. Progress is kept per site, in the collections `progress` (Mind Atlas) and
-`society_progress` (Society Atlas).
+The same accounts serve every Atlas site: one sign-in works on all of them. Progress is
+kept per site, one collection each: `progress` (Mind Atlas), `society_progress`
+(Society Atlas), `ai_progress` (AI Atlas).
+
+Adding a new site: (1) add a migration here that copies 1765200000_ai_progress.js with a
+new collection name, then Redeploy in Coolify; (2) add one line before </body> of the
+site's page, listing the localStorage keys it uses:
+<script src="/sites/shared/atlas-account.js" data-collection="NEW_progress"
+  data-keys="key1,key2" data-site="New Atlas" data-mount="header nav"></script>
+The Sign in button stays hidden until the server has that collection.
+(3) Add a card for it on sites/index.html.
 Email (confirm address, reset password) goes through Resend from mail.marsadlab.com.
 A backup of the database is made every night at 02:00 (kept 14 days, on the same server).
 

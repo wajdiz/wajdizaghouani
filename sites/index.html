@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Learning sites | Wajdi Zaghouani</title>
+<meta name="description" content="Free visual learning sites by Wajdi Zaghouani: the Atlas series on psychology, society and AI, plus CBT and exercise guides. One free account syncs your progress across the Atlas sites.">
+<style>
+:root{--bg:#f6f3ee;--card:#fff;--ink:#1d1d1b;--muted:#5d5b55;--line:#e3ddd2;--accent:#52674a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:inherit}
+.wrap{max-width:1100px;margin:auto;padding:0 22px}
+header{padding:22px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header .home{font-weight:700;text-decoration:none;color:var(--muted);font-size:14px}
+header .who{margin-left:auto;font-size:14px;color:var(--muted)}
+h1{font-size:clamp(32px,5vw,52px);line-height:1.05;letter-spacing:-.02em;margin:18px 0 10px}
+.lead{font-size:18px;color:var(--muted);max-width:720px;margin:0 0 10px}
+.acct{display:inline-flex;align-items:center;gap:8px;background:#e9efe5;color:#2f4128;border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;margin:6px 0 26px}
+.acct i{width:8px;height:8px;border-radius:50%;background:var(--accent);display:inline-block}
+h2{font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:34px 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:18px}
+.card{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px;text-decoration:none;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s}
+.card:hover,.card:focus-visible{transform:translateY(-3px);box-shadow:0 14px 34px #0000001a}
+.card::before{content:"";position:absolute;inset:0 0 auto 0;height:6px;background:var(--c)}
+.mark{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;color:#fff;font-weight:800;font-size:18px;background:var(--c);margin-bottom:14px}
+.card h3{margin:0 0 6px;font-size:22px}
+.card p{margin:0 0 16px;color:var(--muted);font-size:15px;flex:1}
+.meta{display:flex;gap:8px;flex-wrap:wrap;font-size:12.5px;font-weight:600}
+.meta span{background:#f2eee7;border-radius:999px;padding:4px 10px;color:#4a4842}
+.meta .sync{background:#e9efe5;color:#2f4128}
+.go{margin-top:14px;font-weight:700;color:var(--c)}
+footer{margin:46px 0 30px;color:var(--muted);font-size:14px;border-top:1px solid var(--line);padding-top:18px}
+@media (prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><a class="home" href="/">← wajdizaghouani.com</a><span class="who" id="who"></span></header>
+<h1>Learning sites</h1>
+<p class="lead">Free, visual sites for learning and practice. They work in any browser, with no account needed.</p>
+<div class="acct"><i></i>One free account works on all the Atlas sites and keeps your progress on every device.</div>
+
+<h2>The Atlas series</h2>
+<div class="grid">
+ <a class="card" href="/sites/mind-atlas/" style="--c:#52674a"><div class="mark">MA</div><h3>Mind Atlas</h3>
+  <p>Psychology from A to Z: illustrated concept cards, worked examples, courses, a skills lab and spaced review.</p>
+  <div class="meta"><span>561 concepts</span><span>Psychology</span><span class="sync">Sign in to sync</span></div><div class="go">Open Mind Atlas →</div></a>
+ <a class="card" href="/sites/society-atlas/" style="--c:#a2572f"><div class="mark">SA</div><h3>Society Atlas</h3>
+  <p>Sociology, social psychology and cognition, with examples, key distinctions, learning paths and practice.</p>
+  <div class="meta"><span>786 concepts</span><span>Sociology</span><span class="sync">Sign in to sync</span></div><div class="go">Open Society Atlas →</div></a>
+ <a class="card" href="/sites/ai-atlas/" style="--c:#3458a1"><div class="mark">AI</div><h3>AI Atlas</h3>
+  <p>How AI works, from training data and tokenization to language models, trustworthy AI, Arabic NLP and media uses.</p>
+  <div class="meta"><span>502 concepts</span><span>Artificial intelligence</span><span class="sync">Sign in to sync</span></div><div class="go">Open AI Atlas →</div></a>
+</div>
+
+<h2>Practice guides</h2>
+<div class="grid">
+ <a class="card" href="/sites/cbt/" style="--c:#6b4c9a"><div class="mark">CBT</div><h3>CBT Learning Academy</h3>
+  <p>Cognitive behavioral therapy skills for addiction and behavior change, step by step.</p>
+  <div class="meta"><span>Behavior change</span></div><div class="go">Open the academy →</div></a>
+ <a class="card" href="/sites/workout/" style="--c:#b23a48"><div class="mark">FIT</div><h3>Full-body Exercise Library</h3>
+  <p>A visual library of exercises for full-body training, with how-to cues.</p>
+  <div class="meta"><span>Fitness</span></div><div class="go">Open the library →</div></a>
+</div>
+
+<footer>Made by <a href="/">Wajdi Zaghouani</a>. Educational content only, not professional advice. Accounts keep only your name, email and learning progress, and you can delete yours at any time from the account menu on any Atlas site.</footer>
+</div>
+<script>
+try{const a=JSON.parse(localStorage.getItem('mind-atlas-auth')||'null');if(a&&a.record){const n=(a.record.name||a.record.email||'').split(/[\s@]/)[0];document.getElementById('who').textContent='Signed in as '+n}}catch(e){}
+</script>
+</body>
+</html>
