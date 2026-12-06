@@ -1,0 +1,20 @@
+# Coolify: New resource > Public repository > this repo, branch main,
+# base directory /services/mind-atlas-auth, build pack Docker Compose.
+services:
+  pocketbase:
+    build: .
+    restart: unless-stopped
+    environment:
+      - PB_APP_URL=${PB_APP_URL:-https://atlas-api.wajdizaghouani.com}
+      - PB_ORIGINS=${PB_ORIGINS:-https://wajdizaghouani.com,https://www.wajdizaghouani.com}
+      - PB_ADMIN_EMAIL=${PB_ADMIN_EMAIL}
+      - PB_ADMIN_PASSWORD=${PB_ADMIN_PASSWORD}
+      - SMTP_PASSWORD=${SMTP_PASSWORD}
+      - SMTP_SENDER_ADDRESS=${SMTP_SENDER_ADDRESS:-no-reply@mail.marsadlab.com}
+      - SMTP_SENDER_NAME=${SMTP_SENDER_NAME:-Mind Atlas}
+    volumes:
+      - mind-atlas-pb-data:/pb/pb_data
+    expose:
+      - "8090"
+volumes:
+  mind-atlas-pb-data:
