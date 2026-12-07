@@ -10,8 +10,11 @@
 (function(){
  const me=document.currentScript;if(!me)return;
  const API=(window.ATLAS_API||me.dataset.api||'https://atlas-api.wajdizaghouani.com').replace(/\/$/,'');
- const COL=me.dataset.collection,KEYS=(me.dataset.keys||'').split(',').map(s=>s.trim()).filter(Boolean),SITE=me.dataset.site||'this site';
- if(!COL||!KEYS.length)return;
+ const COL=me.dataset.collection,FIXED=(me.dataset.keys||'').split(',').map(s=>s.trim()).filter(Boolean),PREF=(me.dataset.prefixes||'').split(',').map(s=>s.trim()).filter(Boolean),SITE=me.dataset.site||'this site';
+ if(!COL||!(FIXED.length||PREF.length))return;
+ // keys to sync: the fixed list plus every localStorage key starting with a listed prefix (and any such key the server has)
+ let KEYS=[];function scanKeys(extra){const set=new Set(FIXED);try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&PREF.some(p=>k.startsWith(p)))set.add(k)}}catch(e){}for(const k of extra||[])if(PREF.some(p=>k.startsWith(p))||FIXED.includes(k))set.add(k);KEYS=[...set]}
+ scanKeys();
  const AK='mind-atlas-auth',BASE='atlas-base-'+COL,RL='atlas-reloads-'+COL,SY='atlas-synced-'+COL;
  const ls={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},del:k=>{try{localStorage.removeItem(k)}catch(e){}}};
  const ss={get:k=>{try{return sessionStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{sessionStorage.setItem(k,v)}catch(e){}},del:k=>{try{sessionStorage.removeItem(k)}catch(e){}}};
@@ -36,7 +39,7 @@
 
  /* ---------- progress: read, three-way merge, write ---------- */
  const parse=s=>{try{return JSON.parse(s)}catch(e){return null}};
- function localBundle(){const o={};for(const k of KEYS){const v=parse(ls.get(k));if(v!==null&&v!==undefined)o[k]=v}return o}
+ function localBundle(){scanKeys();const o={};for(const k of KEYS){const r=ls.get(k);if(r===null)continue;let v;try{v=JSON.parse(r)}catch(e){v={$raw:r}}if(v!==null&&v!==undefined)o[k]=v}return o}
  const stable=v=>Array.isArray(v)?'['+v.map(stable).join(',')+']':v&&typeof v==='object'?'{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}':JSON.stringify(v===undefined?null:v);
  const sig=b=>{const o={};for(const k of KEYS){let v=b[k];if(Array.isArray(v))v=[...v].map(stable).sort();o[k]=v}return stable(o)};
  const same=(a,b)=>stable(a)===stable(b);
@@ -62,14 +65,14 @@
    else{const v=(l!==undefined&&!same(l,b))?l:(s!==undefined?s:l);if(v!==undefined)out[k]=v}
   }
   return out}
- function writeLocal(b){for(const k of KEYS){if(b[k]===undefined)ls.del(k);else ls.set(k,JSON.stringify(b[k]))}}
+ function writeLocal(b){for(const k of KEYS){const v=b[k];if(v===undefined)ls.del(k);else ls.set(k,v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===1&&'$raw' in v?v.$raw:JSON.stringify(v))}}
 
  async function pull(){
   const uid=auth.record.id;
   const r=await api('/api/collections/'+COL+'/records?perPage=1&filter='+encodeURIComponent("user='"+uid+"'"));
   const row=r&&r.items&&r.items[0],local=localBundle();
   if(!row){const c=await api('/api/collections/'+COL+'/records',{method:'POST',body:{user:uid,data:local}});progId=c.id;lastSent=sig(local);ls.set(BASE,JSON.stringify(local));return false}
-  progId=row.id;const server=row.data&&typeof row.data==='object'?row.data:{};
+  progId=row.id;const server=row.data&&typeof row.data==='object'?row.data:{};scanKeys(Object.keys(server));
   const base=parse(ls.get(BASE))||{};
   const m=merge3(local,server,base);
   if(sig(m)!==sig(server))await api('/api/collections/'+COL+'/records/'+progId,{method:'PATCH',body:{data:m}});
@@ -91,7 +94,7 @@
 
  /* ---------- UI ---------- */
  const css=`.acct9{display:inline-flex;align-items:center;gap:7px;margin-left:auto;border:1px solid #d9d3c7;background:#fff;color:#1d1d1b;border-radius:999px;padding:7px 13px;font:600 14px/1 system-ui,sans-serif;cursor:pointer;white-space:nowrap}
-.acct9.float9{position:fixed;top:12px;right:14px;z-index:9000;box-shadow:0 4px 16px #0002}
+.acct9.float9{position:fixed;top:12px;right:14px;z-index:9000;box-shadow:0 4px 16px #0002}.acct9.float9.bottom9{top:auto;bottom:16px}
 .acct9 i{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:#52674a;color:#fff;font-style:normal;font-size:12px;font-weight:800}
 .acct9[hidden]{display:none}
 .dlg9{border:0;border-radius:20px;padding:0;width:min(430px,94vw);box-shadow:0 30px 80px #0005;color:#1d1d1b;background:#fffdf8;font:15px/1.45 system-ui,sans-serif}
@@ -112,7 +115,7 @@
  const st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
  const btn=document.createElement('button');btn.className='acct9';btn.type='button';btn.hidden=true;
  const mount=me.dataset.mount&&document.querySelector(me.dataset.mount);
- if(mount)mount.appendChild(btn);else{btn.classList.add('float9');document.body.appendChild(btn)}
+ if(mount)mount.appendChild(btn);else{btn.classList.add('float9');if(me.dataset.float==='bottom')btn.classList.add('bottom9');document.body.appendChild(btn)}
  const dlg=document.createElement('dialog');dlg.className='dlg9';dlg.setAttribute('aria-labelledby','dlgT9');document.body.appendChild(dlg);
  const tst=document.createElement('div');tst.className='toast9';tst.setAttribute('role','status');document.body.appendChild(tst);
  let tab='in',status='';
