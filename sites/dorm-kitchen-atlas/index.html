@@ -47,4 +47,5 @@ function watchPhotos(){document.querySelectorAll('img[data-photo]:not([data-watc
 const fixedPhotoObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{for(const e of entries)if(e.isIntersecting){fixedPhotoObserver.unobserve(e.target);showPhoto(e.target)}},{rootMargin:'160px'}):null;
 new MutationObserver(watchPhotos).observe(document.body,{childList:true,subtree:true});watchPhotos();
 
-</script><script src="/sites/shared/atlas-account.js" data-collection="dorm_kitchen_progress" data-prefixes="dormatlas-,dorm-photo-" data-site="Dorm Kitchen Atlas" data-float="bottom"></script></body></html>
+</script><script src="/sites/shared/atlas-account.js" data-collection="dorm_kitchen_progress" data-prefixes="dormatlas-,dorm-photo-" data-site="Dorm Kitchen Atlas" data-float="bottom"></script><script>window.goatcounter={path:function(p){return "/wajdizaghouani"+p}}</script><script data-goatcounter="https://marsad-studio.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</body></html>
