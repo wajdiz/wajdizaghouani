@@ -315,7 +315,7 @@ function poseSvg(P,hl,label,bad){
 function howHtml(id){const h=HOW[id],f=FIG[id],ex=ALL[id];if(!h)return '';let pics='';
  if(f){const good=f.poses.map((P,i)=>poseSvg(P,f.hl,f.lab[i],false)).join(''),bad=f.bad?poseSvg(f.bad.pose,f.hl,'Common mistake',true):'';
   pics=f.poses.length===1?'<div class="figs">'+good+bad+'</div>'+(f.bad?'<p class="badt"><b>Avoid:</b> '+esc(f.bad.cap)+'</p>':'')
-   :'<div class="figs">'+good+'</div>'+(f.bad?'<div class="figs badrow">'+bad+'<p class="badt"><b>Avoid:</b> '+esc(f.bad.cap)+' '+esc(h.avoid)+'</p></div>':'');
+   :'<div class="figs">'+good+'</div>'+(f.bad?'<div class="figs badrow">'+bad+'<p class="badt"><b>Avoid:</b> '+esc(f.bad.cap)+'</p></div>':'');
   pics+='<p class="key"><i></i>Coloured part: the muscle that should be working</p>'}
  return '<div class="how">'+pics+
   '<p class="mus"><b>Works:</b> '+esc(h.m)+'</p><ol>'+h.how.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+
