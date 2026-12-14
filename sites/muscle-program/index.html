@@ -120,6 +120,8 @@ figure.bad{outline:2px dashed var(--bad);outline-offset:-2px}figure.bad figcapti
 .cred{font-size:12px;color:var(--muted);margin:6px 0 10px}.cred a{color:inherit}
 .vid{display:inline-block;font-weight:700;color:var(--accent);padding:8px 0}
 .sess .in .wr{margin-top:8px}
+.syncs{display:block;width:100%;text-align:left;border:0;border-radius:10px;padding:8px 12px;margin:0 0 8px;font:600 13.5px system-ui,sans-serif;cursor:pointer;background:var(--soft);color:var(--muted)}
+.syncs.ok{color:var(--good)}.syncs.bad{color:var(--bad);outline:1px solid var(--bad)}.syncs.off{color:var(--warn)}
 .tip{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:14.5px}
 .tip p{margin:0;flex:1}.tip .btn{white-space:nowrap}.tip .x{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:6px 4px;cursor:pointer;min-height:44px}
 .hint{font-size:12.5px;color:var(--muted);margin:8px 0 0}
@@ -143,6 +145,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 <body>
 <div class="wrap">
 <header class="top"><a class="home" href="/sites/">← All sites</a><div class="slot" id="acctSlot"></div></header>
+<button type="button" id="syncS" class="syncs" hidden></button>
 <h1>Muscle Program</h1>
 <p class="sub">A four-week muscle gain program. Log every set, see how to do each exercise, and beat last time.</p>
 
@@ -402,8 +405,18 @@ const K={log:'muscle-program-log',body:'muscle-program-body',set:'muscle-program
 const read=k=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}};
 let LOG=read(K.log),BODY=read(K.body),SET=read(K.set),FOOD=read(K.food),WPAIN=read(K.wrist);
 let syncT=null;
+let lastTry=0,lastOk=0,pendingSince=0;
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
- clearTimeout(syncT);syncT=setTimeout(()=>{try{if(window.AtlasAccount&&window.AtlasAccount.user)window.AtlasAccount.push()}catch(e){}},2500)}
+ syncStatus();clearTimeout(syncT);syncT=setTimeout(pushNow,800)}
+async function pushNow(){try{if(window.AtlasAccount&&window.AtlasAccount.user){lastTry=Date.now();await window.AtlasAccount.push()}}catch(e){}syncStatus()}
+/* true when the copy last accepted by the account matches what is on this device */
+function inAccount(){try{const base=JSON.parse(localStorage.getItem('atlas-base-muscle_program_progress'));if(!base)return false;
+  for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.indexOf('muscle-program-')!==0)continue;if(JSON.stringify(JSON.parse(localStorage.getItem(k)))!==JSON.stringify(base[k]))return false}return true}catch(e){return false}}
+function syncStatus(){const el=document.getElementById('syncS');if(!el)return;const A=window.AtlasAccount,u=A&&A.user;el.hidden=false;
+ if(!u){el.className='syncs off';el.textContent='Saved on this phone only. Tap to sign in and keep it in your account.';return}
+ if(inAccount()){lastOk=Date.now();pendingSince=0;el.className='syncs ok';el.textContent='✓ Saved to your account'+(u.email?' ('+u.email+')':'');return}
+ if(!pendingSince)pendingSince=Date.now();const late=Date.now()-pendingSince>9000;el.className='syncs '+(late?'bad':'wait');
+ el.textContent=late?'Not saved to your account yet. Check your connection: it retries by itself, or tap to retry now.':'Saving to your account…'}
 
 /* ---------- helpers ---------- */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -759,7 +772,10 @@ view.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('.set 
 /* keep the screen awake while the page is open, where the phone allows it */
 let wake=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});keepAwake();
-render();
+document.getElementById('syncS').addEventListener('click',()=>{const A=window.AtlasAccount;if(A&&A.user)pushNow();else if(A)try{A.open()}catch(e){}});
+setInterval(()=>{const A=window.AtlasAccount;if(A&&A.user&&!inAccount()&&Date.now()-lastTry>5000)pushNow();else syncStatus()},3000);
+window.addEventListener('online',pushNow);
+render();syncStatus();setTimeout(syncStatus,1200);
 /* show the sign-in tip once the account button is available */
 let tries=0;const chk=setInterval(()=>{const b=document.querySelector('#acctSlot .acct9');tries++;
  if(b&&!b.hidden){clearInterval(chk);canSignIn=true;if(tab==='today'&&!(window.AtlasAccount&&window.AtlasAccount.user)&&!view.querySelector('.set input:focus'))render()}
