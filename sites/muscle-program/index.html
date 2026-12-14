@@ -8,8 +8,8 @@
 <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
 <style>
-:root{--bg:#f6f3ee;--card:#fff;--ink:#1d1d1b;--muted:#5d5b55;--line:#e3ddd2;--soft:#efe9dd;--accent:#b8472d;--accent-ink:#fff;--good:#2e7d32;--warn:#9a6a12;--field:#fff}
-@media (prefers-color-scheme:dark){:root{--bg:#161513;--card:#201f1c;--ink:#f1ede4;--muted:#a9a59b;--line:#35332e;--soft:#2a2925;--accent:#e8704f;--accent-ink:#1a1210;--good:#7fc784;--warn:#e0b25a;--field:#161513}}
+:root{--bg:#f6f3ee;--card:#fff;--ink:#1d1d1b;--muted:#5d5b55;--line:#e3ddd2;--soft:#efe9dd;--accent:#b8472d;--accent-ink:#fff;--good:#2e7d32;--warn:#9a6a12;--field:#fff;--fig:#3b3a36;--bad:#b3261e}
+@media (prefers-color-scheme:dark){:root{--bg:#161513;--card:#201f1c;--ink:#f1ede4;--muted:#a9a59b;--line:#35332e;--soft:#2a2925;--accent:#e8704f;--accent-ink:#1a1210;--good:#7fc784;--warn:#e0b25a;--field:#161513;--fig:#d8d3c8;--bad:#f2867c}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
@@ -94,11 +94,13 @@ nav.tabs button[aria-current=page]{color:var(--accent);background:var(--soft)}
 .figs figure{margin:0;background:var(--soft);border-radius:14px;padding:8px 6px 6px;text-align:center}
 .figs svg{width:100%;height:auto;display:block}
 .figs figcaption{font-size:12.5px;font-weight:700;color:var(--muted);margin-top:2px}
-.feel{fill:var(--accent);fill-opacity:.28;stroke:var(--accent);stroke-width:2}
-.key{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}.key i{width:14px;height:14px;border-radius:50%;background:color-mix(in srgb,var(--accent) 28%,transparent);border:2px solid var(--accent);display:inline-block}
+.fig line{stroke:var(--fig)}.fig .hd{fill:var(--fig);stroke:none}.fig line.hl{stroke:var(--accent)}.fig .hlf{fill:var(--accent);stroke:none}
+figure.bad{outline:2px dashed var(--bad);outline-offset:-2px}figure.bad figcaption{color:var(--bad)}
+.xb circle{fill:var(--bad)}.xb path{stroke:#fff;stroke-width:3;stroke-linecap:round}
+.badrow{align-items:center}.badt{margin:8px 0 0;font-size:14px}.badrow .badt{margin:0}
+.key{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}.key i{width:22px;height:9px;border-radius:5px;background:var(--accent);display:inline-block}
 .vid{display:inline-block;font-weight:700;color:var(--accent);padding:8px 0}
 .sess .in .wr{margin-top:8px}
-@media (prefers-reduced-motion:no-preference){.feel{animation:feel 1.8s ease-in-out infinite;transform-box:fill-box;transform-origin:center}@keyframes feel{50%{transform:scale(1.25);fill-opacity:.12}}}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding:14px 0 0;margin:26px 0 0}
 [hidden]{display:none!important}
 @media (max-width:380px){.set,.cols{grid-template-columns:24px 1fr auto 1fr 50px;gap:6px}.set .n{width:24px;height:24px}}
@@ -191,100 +193,133 @@ const HOW={
  inclinepress:{m:'Upper chest, front of the shoulders',how:['Bench at 30 degrees, feet flat, shoulder blades back.','Dumbbells over the shoulders, wrists stacked over the elbows.','Lower for 3 seconds until the dumbbells are level with the chest.','Press up and slightly in.'],feel:'Let the elbows travel below the bench at the bottom. That is the chest stretch. A neutral grip, palms facing each other, is kinder to the wrists.',avoid:'Bench set too steep, which turns it into a shoulder press.',q:'incline dumbbell press form 30 degrees'},
  splitsquat:{m:'Glutes, quads',how:['Back foot on a bench, front foot one long step ahead.','Lean the torso slightly forward.','Sink straight down for 3 seconds until the back knee is near the floor.','Push through the front foot to stand.'],feel:'The stretch is in the glute of the front leg at the bottom. A longer step and a forward lean move it to the glute. A shorter step moves it to the thigh.',avoid:'Pushing off the back leg.',q:'bulgarian split squat form glute stretch'}
 };
-/* figures: stick poses solved from hip, neck, hands and feet. n neck, hp hip, a arms [x,y,bend] or [x,y,ex,ey], l legs [x,y,bend] */
+/* figures: poses solved from hip, neck, hands and feet. n neck, sp spine bend, hp hip, a arms [x,y,bend] or [x,y,ex,ey], l legs [x,y,bend] or [x,y,kx,ky].
+   hl = body parts coloured as the working muscle; bad = the common mistake */
+const PAD=['L',14,56,34,98],SEAT=['l',34,85,74,85],BENCH=['r',8,80,24,36],STEP=['r',52,106,44,12],BOX=['r',4,86,26,30];
 const FIG={
- legpress:{lab:['Stretch','Push'],feel:[0,47,80],poses:[
-  {n:[22,60],hp:[40,92],a:[[46,90,-1]],l:[[78,74,1]],p:[['L',14,56,34,98],['L',73,63,83,85]]},
-  {n:[22,60],hp:[40,92],a:[[46,90,-1]],l:[[94,66,1]],p:[['L',14,56,34,98],['L',89,55,99,77]]}]},
- pecdeck:{lab:['Stretch','Squeeze'],feel:[0,56,56],poses:[
-  {n:[65,46],hp:[65,84],sh:[[57,46],[73,46]],hs:[[59,84],[71,84]],a:[[40,30,40,48],[90,30,90,48]],l:[[55,117,55,100],[75,117,75,100]],p:[['l',46,87,84,87],['L',35,30,35,48],['L',95,30,95,48]]},
-  {n:[65,46],hp:[65,84],sh:[[57,46],[73,46]],hs:[[59,84],[71,84]],a:[[61,50,59,62],[69,50,71,62]],l:[[55,117,55,100],[75,117,75,100]],p:[['l',46,87,84,87],['L',56,50,56,64],['L',74,50,74,64]]}]},
- pulldown:{lab:['Stretch','Pull'],feel:[0,50,64],poses:[
+ legpress:{lab:['Stretch','Push'],hl:['thigh','hip'],poses:[
+  {n:[22,60],hp:[40,92],a:[[46,90,-1]],l:[[78,74,1]],p:[PAD,['L',73,63,83,85]]},
+  {n:[22,60],hp:[40,92],a:[[46,90,-1]],l:[[94,66,1]],p:[PAD,['L',89,55,99,77]]}],
+  bad:{cap:'Short range: the knees barely bend.',pose:{n:[22,60],hp:[40,92],a:[[46,90,-1]],l:[[88,69,1]],p:[PAD,['L',83,58,93,80]]}}},
+ pecdeck:{lab:['Stretch','Squeeze'],hl:['upper'],poses:[
+  {n:[65,46],hp:[65,84],sh:[[57,46],[73,46]],hs:[[59,84],[71,84]],a:[[40,30,40,48],[90,30,90,48]],l:[[55,117,55,100],[75,117,75,100]],p:[['l',46,87,84,87],['L',34,30,34,48],['L',96,30,96,48]]},
+  {n:[65,46],hp:[65,84],sh:[[57,46],[73,46]],hs:[[59,84],[71,84]],a:[[60,36,58,54],[70,36,72,54]],l:[[55,117,55,100],[75,117,75,100]],p:[['l',46,87,84,87]]}],
+  bad:{cap:'Shoulders shrugged up and rolled forward.',pose:{n:[65,46],hp:[65,84],sh:[[56,39],[74,39]],hs:[[59,84],[71,84]],a:[[42,24,41,42],[88,24,89,42]],l:[[55,117,55,100],[75,117,75,100]],p:[['l',46,87,84,87],['L',35,24,35,42],['L',95,24,95,42]]}}},
+ pulldown:{lab:['Stretch','Pull'],hl:['upper'],poses:[
   {n:[53,52],hp:[55,86],a:[[62,20,-1]],l:[[82,116,1]],p:[['l',42,89,68,89],['l',62,20,62,2],['c',62,20,3]]},
-  {n:[51,52],hp:[55,86],a:[[66,50,-1]],l:[[82,116,1]],p:[['l',42,89,68,89],['l',66,50,62,2],['c',66,50,3]]}]},
- legcurl:{lab:['Stretch','Curl'],feel:[0,62,86],poses:[
-  {n:[49,47],hp:[45,80],a:[[60,72,-1]],l:[[105,81,1]],p:[['l',34,85,74,85],['L',34,46,36,84],['c',100,88,4]]},
-  {n:[49,47],hp:[45,80],a:[[60,72,-1]],l:[[66,110,1]],p:[['l',34,85,74,85],['L',34,46,36,84],['c',61,108,4]]}]},
- latraise:{lab:['Start','Raise'],feel:[1,46,22],poses:[
+  {n:[51,52],hp:[55,86],a:[[66,50,-1]],l:[[82,116,1]],p:[['l',42,89,68,89],['l',66,50,62,2],['c',66,50,3]]}],
+  bad:{cap:'Leaning far back and cutting the stretch short.',pose:{n:[38,60],hp:[55,86],a:[[60,48,-1]],l:[[82,116,1]],p:[['l',42,89,68,89],['l',60,48,62,2],['c',60,48,3]]}}},
+ legcurl:{lab:['Stretch','Curl'],hl:['thigh'],poses:[
+  {n:[49,47],hp:[45,80],a:[[60,72,-1]],l:[[105,81,1]],p:[SEAT,['L',34,46,36,84],['c',100,89,4]]},
+  {n:[49,47],hp:[45,80],a:[[60,72,-1]],l:[[66,110,1]],p:[SEAT,['L',34,46,36,84],['c',60,108,4]]}],
+  bad:{cap:'Hips lifting off the seat.',pose:{n:[55,40],hp:[48,72],a:[[62,66,-1]],l:[[70,106,1]],p:[SEAT,['L',34,46,36,84],['c',64,105,4]]}}},
+ latraise:{lab:['Start','Raise'],hl:['delt'],poses:[
   {n:[65,24],hp:[65,58],sh:[[57,24],[73,24]],hs:[[61,58],[69,58]],a:[[52,56,54,40],[78,56,76,40]],l:[[59,117,60,88],[71,117,70,88]],p:[]},
-  {n:[65,24],hp:[65,58],sh:[[57,24],[73,24]],hs:[[61,58],[69,58]],a:[[25,24,41,23],[105,24,89,23]],l:[[59,117,60,88],[71,117,70,88]],p:[]}]},
- pushdown:{lab:['Start','Squeeze'],feel:[1,58,38],poses:[
+  {n:[65,24],hp:[65,58],sh:[[57,24],[73,24]],hs:[[61,58],[69,58]],a:[[25,24,41,23],[105,24,89,23]],l:[[59,117,60,88],[71,117,70,88]],p:[]}],
+  bad:{cap:'Shrugging and lifting above shoulder height.',pose:{n:[65,24],hp:[65,58],sh:[[56,19],[74,19]],hs:[[61,58],[69,58]],a:[[29,3,42,11],[101,3,88,11]],l:[[59,117,60,88],[71,117,70,88]],p:[]}}},
+ pushdown:{lab:['Start','Squeeze'],hl:['uarm'],poses:[
   {n:[62,23],hp:[58,56],a:[[78,30,-1]],l:[[58,116,1]],p:[['l',78,30,104,2]]},
-  {n:[62,23],hp:[58,56],a:[[67,56,-1]],l:[[58,116,1]],p:[['l',67,56,104,2]]}]},
- hammer:{lab:['Stretch','Curl'],feel:[0,65,40],poses:[
+  {n:[62,23],hp:[58,56],a:[[67,56,-1]],l:[[58,116,1]],p:[['l',67,56,104,2]]}],
+  bad:{cap:'Elbows drifting forward, body leaning on the rope.',pose:{n:[70,27],hp:[58,57],a:[[90,52,84,37]],l:[[58,116,1]],p:[['l',90,52,104,2]]}}},
+ hammer:{lab:['Stretch','Curl'],hl:['uarm','farm'],poses:[
   {n:[62,23],hp:[60,56],a:[[67,56,-1]],l:[[60,116,1]],p:[['l',67,56,104,114]]},
-  {n:[62,23],hp:[60,56],a:[[76,24,-1]],l:[[60,116,1]],p:[['l',76,24,104,114]]}]},
- pushup:{lab:['Stretch','Push'],feel:[0,90,104],poses:[
+  {n:[62,23],hp:[60,56],a:[[76,24,-1]],l:[[60,116,1]],p:[['l',76,24,104,114]]}],
+  bad:{cap:'Leaning back and swinging the elbows forward.',pose:{n:[54,25],hp:[60,57],a:[[80,17,70,31]],l:[[60,116,1]],p:[['l',80,17,104,114]]}}},
+ pushup:{lab:['Stretch','Push'],hl:['upper','uarm'],poses:[
   {n:[98,100],hp:[67.3,104.8],a:[[98,117,-1]],l:[[8,114,37,109.5]],p:[]},
-  {n:[98,86],hp:[65.3,95.3],a:[[100,117,-1]],l:[[8,114,36.5,104.7]],p:[]}]},
- plank:{lab:['Hold','Avoid: hips sagging'],feel:[0,80,104],poses:[
-  {n:[98,96],hp:[66.8,102.2],a:[[114,115,98,115]],l:[[8,114,37.4,108]],p:[]},
-  {n:[98,96],hp:[64,113],a:[[114,115,98,115]],l:[[8,114,36,113.5]],p:[]}]},
- wallsit:{lab:['Hold','Avoid: sitting too high'],feel:[0,50,78],poses:[
-  {n:[36,48],hp:[36,82],a:[[44,80,-1]],l:[[66,116,1]],p:[['L',30,10,30,116]]},
-  {n:[36,34],hp:[36,68],a:[[44,66,-1]],l:[[60,116,1]],p:[['L',30,10,30,116]]}]},
- hollow:{lab:['Hold','Easier: knees bent'],feel:[0,48,100],poses:[
+  {n:[98,86],hp:[65.3,95.3],a:[[100,117,-1]],l:[[8,114,36.5,104.7]],p:[]}],
+  bad:{cap:'Hips sagging toward the floor.',pose:{n:[98,90],hp:[66,110],a:[[100,117,-1]],l:[[8,114,37,113]],p:[]}}},
+ plank:{lab:['Hold'],hl:['lower'],poses:[
+  {n:[98,96],hp:[66.8,102.2],a:[[114,115,98,115]],l:[[8,114,37.4,108]],p:[]}],
+  bad:{cap:'Hips sagging, lower back taking the load.',pose:{n:[98,96],hp:[64,112],a:[[114,115,98,115]],l:[[8,114,36,113.5]],p:[]}}},
+ wallsit:{lab:['Hold'],hl:['thigh'],poses:[
+  {n:[36,48],hp:[36,82],a:[[44,80,-1]],l:[[66,116,1]],p:[['L',29,10,29,116]]}],
+  bad:{cap:'Sitting too high, hips above the knees.',pose:{n:[36,34],hp:[36,68],a:[[44,66,-1]],l:[[60,116,1]],p:[['L',29,10,29,116]]}}},
+ hollow:{lab:['Hold','Easier: knees bent'],hl:['lower'],poses:[
   {n:[32,102],hp:[64,110],a:[[2,90,1]],l:[[122,96,1]],p:[]},
-  {n:[32,102],hp:[64,110],a:[[62,100,1]],l:[[96,84,1]],p:[]}]},
- legext:{lab:['Stretch','Squeeze'],feel:[1,62,74],poses:[
-  {n:[38,47],hp:[45,80],a:[[52,84,-1]],l:[[66,110,1]],p:[['l',34,85,74,85],['L',28,46,36,84],['c',72,108,4]]},
-  {n:[38,47],hp:[45,80],a:[[52,84,-1]],l:[[105,81,1]],p:[['l',34,85,74,85],['L',28,46,36,84],['c',100,74,4]]}]},
- hipthrust:{lab:['Start','Squeeze'],feel:[1,60,86],poses:[
-  {n:[34,76],hp:[62,98],a:[[58,92,-1]],l:[[96,116,1]],p:[['r',8,80,24,36],['c',62,91,4]]},
-  {n:[34,76],hp:[66,76],a:[[60,70,-1]],l:[[96,116,1]],p:[['r',8,80,24,36],['c',66,69,4]]}]},
- rdl:{lab:['Stretch','Stand'],feel:[0,50,82],poses:[
+  {n:[32,102],hp:[64,110],a:[[62,100,1]],l:[[96,84,1]],p:[]}],
+  bad:{cap:'Lower back arching off the floor.',pose:{n:[32,108],sp:[48,98],hp:[64,108],a:[[2,100,1]],l:[[123,100,1]],p:[]}}},
+ legext:{lab:['Stretch','Squeeze'],hl:['thigh'],poses:[
+  {n:[38,47],hp:[45,80],a:[[52,84,-1]],l:[[66,110,1]],p:[SEAT,['L',28,46,36,84],['c',72,108,4]]},
+  {n:[38,47],hp:[45,80],a:[[52,84,-1]],l:[[105,81,1]],p:[SEAT,['L',28,46,36,84],['c',100,73,4]]}],
+  bad:{cap:'Stopping short of straight legs.',pose:{n:[38,47],hp:[45,80],a:[[52,84,-1]],l:[[101,95,75,80]],p:[SEAT,['L',28,46,36,84],['c',99,87,4]]}}},
+ hipthrust:{lab:['Start','Squeeze'],hl:['hip'],poses:[
+  {n:[34,76],hp:[62,98],a:[[58,92,-1]],l:[[96,116,1]],p:[BENCH,['c',62,90,4]]},
+  {n:[34,76],hp:[66,76],a:[[60,70,-1]],l:[[96,116,1]],p:[BENCH,['c',66,68,4]]}],
+  bad:{cap:'Pushing too high by arching the lower back.',pose:{n:[34,76],sp:[50,74],hp:[66,63],a:[[60,58,-1]],l:[[96,116,1]],p:[BENCH,['c',66,55,4]]}}},
+ rdl:{lab:['Stretch','Stand'],hl:['thigh','hip'],poses:[
   {n:[78,48],hp:[46,58],a:[[80,81,1]],l:[[58,116,1]],p:[['c',80,84,4]]},
-  {n:[58,22],hp:[58,56],a:[[62,55,-1]],l:[[58,116,1]],p:[['c',63,58,4]]}]},
- row:{lab:['Stretch','Pull'],feel:[0,50,62],poses:[
-  {n:[58,53],hp:[48,86],a:[[91,56,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',66,56,64,86],['c',91,56,3]]},
-  {n:[56,52],hp:[48,86],a:[[62,62,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',66,56,64,86],['c',62,62,3]]}]},
- press:{lab:['Stretch','Press'],feel:[0,50,60],poses:[
-  {n:[43,52],hp:[45,86],a:[[56,58,-1]],l:[[74,116,1]],p:[['l',34,89,60,89],['L',35,46,37,88],['c',56,58,3]]},
-  {n:[43,52],hp:[45,86],a:[[76,54,-1]],l:[[74,116,1]],p:[['l',34,89,60,89],['L',35,46,37,88],['c',76,54,3]]}]},
- ohtri:{lab:['Stretch','Extend'],feel:[0,68,49],poses:[
+  {n:[58,22],hp:[58,56],a:[[62,55,-1]],l:[[58,116,1]],p:[['c',63,58,4]]}],
+  bad:{cap:'Rounded back, reaching down for depth.',pose:{n:[76,68],sp:[60,48],hp:[46,58],a:[[78,101,1]],l:[[58,116,1]],p:[['c',78,104,4]]}}},
+ row:{lab:['Stretch','Pull'],hl:['upper'],poses:[
+  {n:[58,53],hp:[48,86],a:[[91,56,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',67,56,65,86],['c',91,56,3]]},
+  {n:[56,52],hp:[48,86],a:[[62,62,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',67,56,65,86],['c',62,62,3]]}],
+  bad:{cap:'Leaning back off the pad to finish the rep.',pose:{n:[42,55],hp:[48,86],a:[[56,64,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',67,56,65,86],['c',56,64,3]]}}},
+ press:{lab:['Stretch','Press'],hl:['upper'],poses:[
+  {n:[43,52],hp:[45,86],a:[[56,58,-1]],l:[[74,116,1]],p:[['l',34,89,60,89],['L',33,46,35,88],['c',56,58,3]]},
+  {n:[43,52],hp:[45,86],a:[[76,54,-1]],l:[[74,116,1]],p:[['l',34,89,60,89],['L',33,46,35,88],['c',76,54,3]]}],
+  bad:{cap:'Shoulders rolling forward off the pad.',pose:{n:[54,55],hp:[45,86],a:[[86,57,-1]],l:[[74,116,1]],p:[['l',34,89,60,89],['L',33,46,35,88],['c',86,57,3]]}}},
+ ohtri:{lab:['Stretch','Extend'],hl:['uarm'],poses:[
   {n:[60,56],hp:[58,89],a:[[57,33,73,41]],l:[[86,117,1]],p:[['l',44,92,72,92],['l',57,33,14,114]]},
-  {n:[60,56],hp:[58,89],a:[[75,24,73,41]],l:[[86,117,1]],p:[['l',44,92,72,92],['l',75,24,14,114]]}]},
- inclinecurl:{lab:['Stretch','Curl'],feel:[0,31,70],poses:[
-  {n:[30,60],hp:[46,92],a:[[30,93,-1]],l:[[78,116,1]],p:[['L',20,48,40,98],['c',30,95,3]]},
-  {n:[30,60],hp:[46,92],a:[[41,66,30,77]],l:[[78,116,1]],p:[['L',20,48,40,98],['c',42,64,3]]}]},
- calf:{lab:['Stretch: heels low','Rise: heels high'],feel:[0,53,94],poses:[
-  {n:[58,22],hp:[58,54],a:[[60,86,-1]],l:[[58,112,58.5,83]],p:[['r',52,106,44,12],['L',55,113,76,104]]},
-  {n:[58,15],hp:[58,45],a:[[60,77,-1]],l:[[58,102,58.5,74]],p:[['r',52,106,44,12],['L',56,101,76,104]]}]},
- abs:{lab:['Start','Crunch'],feel:[1,58,74],poses:[
-  {n:[46,52],hp:[48,86],a:[[56,44,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',36,48,38,88]]},
-  {n:[62,58],hp:[48,86],a:[[72,52,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',36,48,38,88]]}]},
- inclinepress:{lab:['Stretch','Press'],feel:[0,46,76],poses:[
-  {n:[36,68],hp:[60,94],a:[[40,62,28,81]],l:[[92,116,1]],p:[['L',26,66,56,100],['c',40,60,4]]},
-  {n:[36,68],hp:[60,94],a:[[38,35,1]],l:[[92,116,1]],p:[['L',26,66,56,100],['c',38,33,4]]}]},
- splitsquat:{lab:['Stretch','Stand'],feel:[0,58,90],poses:[
-  {n:[58,48],hp:[52,81],a:[[58,81,-1]],l:[[76,116,1],[22,82,1]],p:[['r',4,86,26,30]]},
-  {n:[55,27],hp:[52,60],a:[[56,60,-1]],l:[[74,116,1],[22,82,1]],p:[['r',4,86,26,30]]}]}
+  {n:[60,56],hp:[58,89],a:[[75,24,73,41]],l:[[86,117,1]],p:[['l',44,92,72,92],['l',75,24,14,114]]}],
+  bad:{cap:'Elbows dropping forward.',pose:{n:[60,56],hp:[58,89],a:[[74,37,84,50]],l:[[86,117,1]],p:[['l',44,92,72,92],['l',74,37,14,114]]}}},
+ inclinecurl:{lab:['Stretch','Curl'],hl:['uarm'],poses:[
+  {n:[30,60],hp:[46,92],a:[[30,93,-1]],l:[[78,116,1]],p:[['L',19,48,39,98],['c',30,96,3.5]]},
+  {n:[30,60],hp:[46,92],a:[[41,66,30,77]],l:[[78,116,1]],p:[['L',19,48,39,98],['c',43,64,3.5]]}],
+  bad:{cap:'Elbows swinging forward.',pose:{n:[30,60],hp:[46,92],a:[[55,60,44,72]],l:[[78,116,1]],p:[['L',19,48,39,98],['c',57,58,3.5]]}}},
+ calf:{lab:['Stretch: heels low','Rise: heels high'],hl:['shin'],poses:[
+  {n:[58,22],hp:[58,54],a:[[60,86,-1]],l:[[58,112,58.5,83]],p:[STEP,['L',55,113,76,104]]},
+  {n:[58,15],hp:[58,45],a:[[60,77,-1]],l:[[58,102,58.5,74]],p:[STEP,['L',56,101,76,104]]}],
+  bad:{cap:'Short, bouncing reps in the middle of the range.',pose:{n:[58,18],hp:[58,50],a:[[60,82,-1]],l:[[58,107,58.5,79]],p:[STEP,['L',55,107,76,104]]}}},
+ abs:{lab:['Start','Crunch'],hl:['lower'],poses:[
+  {n:[46,52],hp:[48,86],a:[[56,44,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',35,48,37,88]]},
+  {n:[62,62],sp:[47,68],hp:[48,86],a:[[72,56,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',35,48,37,88]]}],
+  bad:{cap:'Straight back, bending at the hips.',pose:{n:[66,60],hp:[48,86],a:[[76,52,-1]],l:[[76,116,1]],p:[['l',36,89,60,89],['L',35,48,37,88]]}}},
+ inclinepress:{lab:['Stretch','Press'],hl:['upper'],poses:[
+  {n:[36,68],hp:[60,94],a:[[40,62,28,81]],l:[[92,116,1]],p:[['L',26,66,56,100],['c',40,59,4]]},
+  {n:[36,68],hp:[60,94],a:[[38,35,1]],l:[[92,116,1]],p:[['L',26,66,56,100],['c',38,32,4]]}],
+  bad:{cap:'Bench too steep: the shoulders take over.',pose:{n:[47,60],hp:[58,94],a:[[49,27,1]],l:[[90,116,1]],p:[['L',38,54,52,100],['c',49,24,4]]}}},
+ splitsquat:{lab:['Stretch','Stand'],hl:['thigh0','hip'],poses:[
+  {n:[58,48],hp:[52,81],a:[[58,81,-1]],l:[[76,116,1],[22,82,1]],p:[BOX]},
+  {n:[55,27],hp:[52,60],a:[[56,60,-1]],l:[[74,116,1],[22,82,1]],p:[BOX]}],
+  bad:{cap:'Front foot too close, knee shooting forward.',pose:{n:[50,50],hp:[52,84],a:[[54,84,-1]],l:[[62,116,1],[22,82,1]],p:[BOX]}}}
 };
-FIG.latraiseb=FIG.latraise;FIG.diamond={lab:['Lower','Push'],feel:[0,96,100],poses:FIG.pushup.poses};
+FIG.latraiseb=FIG.latraise;
+FIG.diamond={lab:['Lower','Push'],hl:['uarm','upper'],poses:FIG.pushup.poses,bad:{cap:'Hips sagging, elbows flaring out.',pose:FIG.pushup.bad.pose}};
 function ik(a,b,l1,l2,s){const dx=b[0]-a[0],dy=b[1]-a[1],hy=Math.hypot(dx,dy)||1,d=Math.min(hy,l1+l2-.01),ux=dx/hy,uy=dy/hy,
  a2=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a2*a2));return [a[0]+ux*a2+s*uy*h,a[1]+uy*a2-s*ux*h]}
-function poseSvg(P,feel,label){
- const seg=(a,b,j)=>'<polyline points="'+[a,j,b].map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+'"/>';
- let eq='',body='';
+function poseSvg(P,hl,label,bad){
+ const f=v=>v.toFixed(1),on=k=>hl&&hl.includes(k)&&!bad;
+ const ln=(a,b,w,k)=>'<line x1="'+f(a[0])+'" y1="'+f(a[1])+'" x2="'+f(b[0])+'" y2="'+f(b[1])+'" stroke-width="'+w+'"'+(k?' class="hl"':'')+'/>';
+ let eq='',legs='',body='',arms='';
  for(const q of P.p||[]){if(q[0]==='l')eq+='<line x1="'+q[1]+'" y1="'+q[2]+'" x2="'+q[3]+'" y2="'+q[4]+'" stroke-width="2"/>';
   else if(q[0]==='L')eq+='<line x1="'+q[1]+'" y1="'+q[2]+'" x2="'+q[3]+'" y2="'+q[4]+'" stroke-width="6"/>';
   else if(q[0]==='c')eq+='<circle cx="'+q[1]+'" cy="'+q[2]+'" r="'+q[3]+'" fill="currentColor" stroke="none"/>';
   else if(q[0]==='r')eq+='<rect x="'+q[1]+'" y="'+q[2]+'" width="'+q[3]+'" height="'+q[4]+'" rx="3" fill="currentColor" stroke="none" opacity=".55"/>'}
- (P.l||[]).forEach((L,i)=>{const h=(P.hs&&P.hs[i])||P.hp;body+=seg(h,[L[0],L[1]],L.length===4?[L[2],L[3]]:ik(h,[L[0],L[1]],30,30,L[2]))});
- if(P.n){body+='<line x1="'+P.n[0]+'" y1="'+P.n[1]+'" x2="'+P.hp[0]+'" y2="'+P.hp[1]+'"/>';
-  if(P.sh)body+='<line x1="'+P.sh[0][0]+'" y1="'+P.sh[0][1]+'" x2="'+P.sh[1][0]+'" y2="'+P.sh[1][1]+'"/>';
-  if(P.hs)body+='<line x1="'+P.hs[0][0]+'" y1="'+P.hs[0][1]+'" x2="'+P.hs[1][0]+'" y2="'+P.hs[1][1]+'"/>';
+ (P.l||[]).forEach((L,i)=>{const h=(P.hs&&P.hs[i])||P.hp,ft=[L[0],L[1]],k=L.length===4?[L[2],L[3]]:ik(h,ft,30,30,L[2]);
+  legs+=ln(k,ft,7.5,on('shin'))+ln(h,k,10,on('thigh')||on('thigh'+i))});
+ if(P.n){const mid=P.sp||[P.n[0]+(P.hp[0]-P.n[0])*.45,P.n[1]+(P.hp[1]-P.n[1])*.45];
+  body+=ln(mid,P.hp,12,on('lower'))+ln(P.n,mid,12.5,on('upper'));
+  if(P.sh)body+=ln(P.sh[0],P.sh[1],9,on('upper'));
+  if(P.hs)body+=ln(P.hs[0],P.hs[1],10,false);
+  if(on('hip'))body+='<circle class="hlf" cx="'+f(P.hp[0])+'" cy="'+f(P.hp[1])+'" r="7.5"/>';
   const tx=P.n[0]-P.hp[0],ty=P.n[1]-P.hp[1],tl=Math.hypot(tx,ty)||1;
-  body+='<circle cx="'+(P.n[0]+tx/tl*9).toFixed(1)+'" cy="'+(P.n[1]+ty/tl*9).toFixed(1)+'" r="6.5" fill="var(--soft)"/>';
-  (P.a||[]).forEach((A,i)=>{const s=(P.sh&&P.sh[i])||P.n,hd=[A[0],A[1]];body+=seg(s,hd,A.length===4?[A[2],A[3]]:ik(s,hd,17,16,A[2]))})}
- return '<figure><svg viewBox="0 0 130 124" role="img" aria-label="'+esc(label)+'"><line x1="2" y1="119" x2="128" y2="119" stroke="var(--line)" stroke-width="2"/>'+
-  '<g stroke="var(--muted)" color="var(--muted)" stroke-linecap="round" fill="none" opacity=".75">'+eq+'</g>'+
-  '<g stroke="var(--ink)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none">'+body+'</g>'+
-  (feel?'<circle class="feel" cx="'+feel[0]+'" cy="'+feel[1]+'" r="8"/>':'')+'</svg><figcaption>'+esc(label)+'</figcaption></figure>'}
-function howHtml(id){const h=HOW[id],f=FIG[id],ex=ALL[id];if(!h)return '';
- return '<div class="how">'+(f?'<div class="figs">'+f.poses.map((P,i)=>poseSvg(P,f.feel&&f.feel[0]===i?[f.feel[1],f.feel[2]]:null,f.lab[i])).join('')+'</div><p class="key"><i></i>Where you should feel it</p>':'')+
+  body+='<circle class="hd" cx="'+f(P.n[0]+tx/tl*10)+'" cy="'+f(P.n[1]+ty/tl*10)+'" r="7"/>';
+  (P.a||[]).forEach((A,i)=>{const s=(P.sh&&P.sh[i])||P.n,hd=[A[0],A[1]],e=A.length===4?[A[2],A[3]]:ik(s,hd,17,16,A[2]);
+   arms+=ln(e,hd,5.5,on('farm'))+ln(s,e,7,on('uarm'));
+   if(on('delt'))arms+='<circle class="hlf" cx="'+f(s[0])+'" cy="'+f(s[1])+'" r="6.5"/>'})}
+ return '<figure'+(bad?' class="bad"':'')+'><svg viewBox="0 0 130 124" role="img" aria-label="'+esc(label)+'"><line x1="2" y1="120" x2="128" y2="120" stroke="var(--line)" stroke-width="2"/>'+
+  '<g stroke="var(--muted)" color="var(--muted)" stroke-linecap="round" fill="none" opacity=".7">'+eq+'</g>'+
+  '<g class="fig" stroke-linecap="round" fill="none">'+legs+body+arms+'</g>'+
+  (bad?'<g class="xb"><circle cx="113" cy="17" r="11"/><path d="M108 12l10 10M118 12l-10 10"/></g>':'')+'</svg><figcaption>'+esc(label)+'</figcaption></figure>'}
+function howHtml(id){const h=HOW[id],f=FIG[id],ex=ALL[id];if(!h)return '';let pics='';
+ if(f){const good=f.poses.map((P,i)=>poseSvg(P,f.hl,f.lab[i],false)).join(''),bad=f.bad?poseSvg(f.bad.pose,f.hl,'Common mistake',true):'';
+  pics=f.poses.length===1?'<div class="figs">'+good+bad+'</div>'+(f.bad?'<p class="badt"><b>Avoid:</b> '+esc(f.bad.cap)+'</p>':'')
+   :'<div class="figs">'+good+'</div>'+(f.bad?'<div class="figs badrow">'+bad+'<p class="badt"><b>Avoid:</b> '+esc(f.bad.cap)+' '+esc(h.avoid)+'</p></div>':'');
+  pics+='<p class="key"><i></i>Coloured part: the muscle that should be working</p>'}
+ return '<div class="how">'+pics+
   '<p class="mus"><b>Works:</b> '+esc(h.m)+'</p><ol>'+h.how.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+
-  '<p><b>To feel it:</b> '+esc(h.feel)+'</p><p><b>Avoid:</b> '+esc(h.avoid)+'</p>'+
+  '<p><b>To feel it:</b> '+esc(h.feel)+'</p>'+(f&&f.bad?'':'<p><b>Avoid:</b> '+esc(h.avoid)+'</p>')+
   (ex&&ex.wrist?'<p class="wr">'+WRIST+'</p>':'')+
   '<p><a class="vid" href="https://www.youtube.com/results?search_query='+encodeURIComponent(h.q)+'" target="_blank" rel="noopener">Watch form videos ↗</a></p></div>'}
 const BODY_FIELDS=[['wt','Body weight','kg'],['arm','Upper arm, flexed','cm'],['chest','Chest','cm'],['thigh','Thigh, mid','cm'],['waist','Waist at navel','cm'],['mm','InBody muscle mass','kg'],['fat','InBody body fat','kg']];
@@ -452,7 +487,7 @@ function renderProgram(){
   '<li><b>Set the machine for depth.</b> Move the seat, pads or start lever so the rep begins where the muscle is already long.</li>'+
   '<li><b>Hold the body still.</b> When the hips or shoulders shift, another muscle takes over. Each guide below names the usual leak.</li>'+
   '<li><b>A strong stretch feeling is not required.</b> Some muscles, like the side of the shoulder, are felt as a squeeze. Full range, control and effort close to failure are what count.</li></ul>'+
-  '<p class="note">Each exercise below opens a guide with two positions, the steps and a link to form videos. The ring on the drawing shows where you should feel it.</p></div>'+
+  '<p class="note">Each exercise below opens a guide with drawings of the start and end positions, the most common mistake, the steps and a link to form videos. The coloured part of the figure is the muscle that should be working.</p></div>'+
   '<h2>Day A</h2>'+dayList('A')+'<h2>Day B</h2>'+dayList('B')+
   '<h2>Swap options</h2><p class="note" style="margin:0 0 10px">Well-proven exercises to rotate in when a lift stalls.</p>'+dayList('S')+
   '<h2>Rules</h2><div class="card"><p>Every set ends with one rep left at most. That effort, not the weight on the bar, is what drives growth.</p><ul class="rules">'+
