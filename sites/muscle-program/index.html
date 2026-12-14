@@ -125,6 +125,11 @@ figure.bad{outline:2px dashed var(--bad);outline-offset:-2px}figure.bad figcapti
 .syncs{display:block;width:100%;text-align:left;border:0;border-radius:10px;padding:8px 12px;margin:0 0 8px;font:600 13.5px system-ui,sans-serif;cursor:pointer;background:var(--soft);color:var(--muted)}
 .syncs.ok{color:var(--good)}.syncs.bad{color:var(--bad);outline:1px solid var(--bad)}.syncs.off{color:var(--warn)}
 .coach{white-space:pre-line;background:var(--soft);border-left:3px solid var(--accent);border-radius:10px;padding:10px 12px;margin:10px 0 0;font-size:14.5px}.coach.bad{border-left-color:var(--warn);color:var(--warn)}
+.clock{position:sticky;top:calc(6px + env(safe-area-inset-top));z-index:40;display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 14px;margin:0 0 12px;box-shadow:0 4px 14px #0003}
+.clock div{display:grid;line-height:1.15}.clock small{font-size:11px;letter-spacing:.06em;text-transform:uppercase;opacity:.7}.clock b{font-size:20px;font-variant-numeric:tabular-nums}
+.clock button{margin-left:auto;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font:700 14px system-ui,sans-serif;padding:0 16px;min-height:40px;cursor:pointer}
+.clock.live b{color:var(--bg)}.clock:not(.live){opacity:.92}
+.took{margin:4px 0 0;font-size:13.5px;color:var(--muted);font-weight:600}.took:empty{display:none}
 .tip{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:14.5px}
 .tip p{margin:0;flex:1}.tip .btn{white-space:nowrap}.tip .x{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:6px 4px;cursor:pointer;min-height:44px}
 .hint{font-size:12.5px;color:var(--muted);margin:8px 0 0}
@@ -404,9 +409,9 @@ function howHtml(id){const h=HOW[id],f=FIG[id],ex=ALL[id];if(!h)return '';let pi
 const BODY_FIELDS=[['wt','Body weight','kg'],['arm','Upper arm, flexed','cm'],['chest','Chest','cm'],['thigh','Thigh, mid','cm'],['waist','Waist at navel','cm'],['mm','InBody muscle mass','kg'],['fat','InBody body fat','kg'],['pbf','InBody body fat','%']];
 
 /* ---------- storage (three keys, synced to the account by atlas-account.js) ---------- */
-const K={log:'muscle-program-log',body:'muscle-program-body',set:'muscle-program-settings',food:'muscle-program-food',wrist:'muscle-program-wrist'};
+const K={log:'muscle-program-log',body:'muscle-program-body',set:'muscle-program-settings',food:'muscle-program-food',wrist:'muscle-program-wrist',time:'muscle-program-time'};
 const read=k=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}};
-let LOG=read(K.log),BODY=read(K.body),SET=read(K.set),FOOD=read(K.food),WPAIN=read(K.wrist);
+let LOG=read(K.log),BODY=read(K.body),SET=read(K.set),FOOD=read(K.food),WPAIN=read(K.wrist),TIMES=read(K.time);
 let syncT=null;
 let lastTry=0,lastOk=0,pendingSince=0;
 function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}
@@ -441,6 +446,23 @@ const target=()=>Object.assign({k:2300,p:100},SET.food||{});
 /* line under a set: change against last time, plus a nudge when the set ended too far from failure */
 function lineHtml(e,p,hold){const dt=deltaTxt(e,p,hold);let h=dt[0]?'<span class="'+(dt[1]||'up')+'">'+dt[0]+'</span>':'';
  if(e&&e.rir>=2)h+=(h?' · ':'')+'<span class="far">Too easy: next set, stop with 0 or 1 left</span>';return h}
+/* session clock: every set gets a timestamp when it is logged; the time between two logged sets belongs to the exercise of the later one */
+const dur=ms=>{const t=Math.max(0,Math.round(ms/1000)),h=Math.floor(t/3600),m=Math.floor(t%3600/60),x=t%60;return (h?h+':'+pad(m):m)+':'+pad(x)};
+const mins=ms=>ms<60000?'under 1 min':Math.round(ms/60000)+' min';
+function sessTime(d,day){const k=d+'|'+day,meta=TIMES[k]||{},list=entries().filter(e=>e.d===d&&e.day===day&&e.r!=null&&e.t).sort((a,b)=>a.t-b.t);
+ const st=meta.st||(list.length?list[0].t:0),last=list.length?list[list.length-1].t:0,per={};let prev=st;
+ for(const e of list){per[e.ex]=(per[e.ex]||0)+Math.max(0,e.t-prev);prev=e.t}
+ const live=!meta.en&&d===today()&&st&&Date.now()-Math.max(last,st)<45*60000;
+ return {st,last,per,live,total:!st?0:meta.en?meta.en-st:live?Date.now()-st:Math.max(0,last-st)}}
+function clockHtml(){return '<div class="clock" id="clock"><div><small>Session</small><b id="ckT">0:00</b></div><div><small>Since last set</small><b id="ckS">0:00</b></div><button type="button" id="ckB" data-clock="1">Start</button></div>'}
+function paintClock(){const el=document.getElementById('clock');if(!el)return;const t=sessTime(curDate,curDay),meta=TIMES[curDate+'|'+curDay]||{},isToday=curDate===today();
+ document.getElementById('ckT').textContent=dur(t.total);
+ document.getElementById('ckS').textContent=t.live&&t.last?dur(Date.now()-t.last):'0:00';
+ const b=document.getElementById('ckB');b.hidden=!isToday;b.textContent=!t.st?'Start':t.live?'Finish':'Resume';el.classList.toggle('live',!!t.live);
+ document.querySelectorAll('[data-took]').forEach(x=>{const v=t.per[x.dataset.took];x.textContent=v?'Time on this exercise: '+mins(v):''})}
+function clockTap(){const k=curDate+'|'+curDay,t=sessTime(curDate,curDay),m=TIMES[k]||{};
+ if(!t.st)m.st=Date.now();else if(t.live)m.en=Date.now();else{delete m.en;if(Date.now()-Math.max(t.last,t.st)>=45*60000)m.st=Date.now()-(t.last?t.last-t.st:0)}
+ TIMES[k]=m;save(K.time,TIMES);paintClock()}
 function stalledIds(ids,d){return ids.filter(id=>stalled(id,d))}
 
 /* entries: LOG[date|day|exercise|set] = {d,day,ex,s,w,r} */
@@ -489,6 +511,7 @@ function renderToday(){
  if(w===5)h+='<div class="alert"><b>Lighter week.</b> This is week 5: do half the sets on every exercise, keep the weights, and stop two reps short. Then start a new four-week block.</div>';
  {const st=stalledIds(list.map(e=>e.id),curDate);if(st.length)h+='<div class="alert"><b>Stalled for two weeks:</b> '+st.map(id=>esc(exName(id))).join(', ')+'. Swap each for a similar machine, or pick one from Swap options in the Program tab.</div>'}
  h+=tipsHtml();
+ h+=clockHtml();
  let fin=false;
  for(const ex of list){
   if(ex.opt&&!fin){fin=true;h+='<h2>Finishers (optional)</h2>'}
@@ -498,7 +521,7 @@ function renderToday(){
    '<p class="cue">'+esc(ex.cue)+' Rest '+(ex.rest/60)+' min.</p>'+
    (ex.wrist?'<p class="wr">'+WRIST+'</p>':'')+
    (last?'<p class="last">Last time ('+short(last.d)+'): '+last.sets.map(setTxt).join(' · ')+'</p>':'')+
-   '<p class="aim '+aim.c+'">'+esc(aim.t)+'</p>'+
+   '<p class="aim '+aim.c+'">'+esc(aim.t)+'</p><p class="took" data-took="'+ex.id+'"></p>'+
    '<details class="swap"><summary>How to do it</summary>'+howHtml(ex.id)+'</details>'+
    '<div class="cols" aria-hidden="true"><span></span><span>'+(ex.hold?'':'kg')+'</span><span></span><span>'+(ex.hold?'seconds':'reps')+'</span><span>'+(ex.hold?'':'effort')+'</span></div><div class="sets">';
   for(let s=1;s<=n;s++){const e=mine.find(x=>x.s===s),p=last&&last.sets.find(x=>x.s===s);
@@ -510,7 +533,7 @@ function renderToday(){
   h+='</div><p class="hint">Tap a set number to copy your last values. Tap "left?" to record how many more reps you could have done: aim for 0 or 1.</p><div class="row"><button type="button" class="btn quiet" data-add="'+ex.id+'">+ Add a set</button><button type="button" class="btn" data-coach="'+ex.id+'">Ask the AI adviser</button></div><p class="coach"'+(COACH[curDate+'|'+ex.id]?'':' hidden')+'>'+esc(COACH[curDate+'|'+ex.id]||'')+'</p>'+
    (ex.hold||ex.bw?'':'<details class="swap"><summary>Swapped the machine?</summary><input type="text" maxlength="60" data-name="'+ex.id+'" aria-label="Machine used for this slot" placeholder="'+esc(ALL[ex.id].name)+'" value="'+esc((SET.names&&SET.names[ex.id])||'')+'"><p class="note">Type the machine you use now. The history stays in this slot.</p></details>')+'</section>'}
  h+=wristHtml();
- view.innerHTML=h}
+ view.innerHTML=h;paintClock()}
 /* AI adviser: sends this exercise's sets to the accounts server, which asks Claude with a key kept on the server */
 const COACH={};
 async function askCoach(btn){const card=btn.closest('.ex'),id=card.dataset.ex,ex=ALL[id],out=card.querySelector('.coach'),show=(t,bad)=>{out.hidden=false;out.textContent=t;out.classList.toggle('bad',!!bad)};
@@ -546,10 +569,11 @@ function fillSet(row){const card=row.closest('.ex'),ex=card.dataset.ex,s=+row.da
 function storeSet(card,row){
  const ex=card.dataset.ex,s=+row.dataset.s,wi=row.querySelector('.w'),w=wi?num(wi.value):null,rr=num(row.querySelector('.r').value),r=rr==null?null:Math.round(rr);
  const id=curDate+'|'+curDay+'|'+ex+'|'+s;
- const old=LOG[id];if(w==null&&r==null)delete LOG[id];else{LOG[id]={d:curDate,day:curDay,ex,s,w,r};if(old&&old.rir!=null&&r!=null)LOG[id].rir=old.rir}
+ const old=LOG[id];if(w==null&&r==null)delete LOG[id];else{LOG[id]={d:curDate,day:curDay,ex,s,w,r};if(old&&old.rir!=null&&r!=null)LOG[id].rir=old.rir;
+  if(r!=null){if(old&&old.t)LOG[id].t=old.t;else if(curDate===today()){LOG[id].t=Date.now();const k=curDate+'|'+curDay,m=TIMES[k]||{};if(!m.st||m.en){if(!m.st)m.st=Date.now();delete m.en;TIMES[k]=m;save(K.time,TIMES)}}}}
  if(!SET.start&&r!=null){SET.start=curDate;save(K.set,SET)}
  save(K.log,LOG);
- row.classList.toggle('done',r!=null);
+ row.classList.toggle('done',r!=null);paintClock();
  const last=lastBefore(ex,curDate),p=last&&last.sets.find(x=>x.s===s);row.querySelector('.d').innerHTML=lineHtml(LOG[id],p,isHold(ex));
  const rb=row.querySelector('.rir');if(rb){const v=LOG[id]?LOG[id].rir:null;rb.textContent=rirTxt(v);rb.className='rir'+(v!=null?(v>=2?' far':' on'):'')}}
 function cycleRir(row){const card=row.closest('.ex'),id=curDate+'|'+curDay+'|'+card.dataset.ex+'|'+row.dataset.s,e=LOG[id];
@@ -622,10 +646,10 @@ function renderHistory(){
  {const st=stalledIds(logged,today());if(st.length)h+='<h2>Stalled lifts</h2><div class="alert"><b>No gain in two weeks:</b> '+st.map(id=>esc(exName(id))).join(', ')+'. Swap each for a similar machine.</div>'}
  h+=wristHistory();
  h+='<h2>Sessions ('+ss.length+')</h2>';
- ss.forEach((s,i)=>{const by={};for(const e of s.list)(by[e.ex]=by[e.ex]||[]).push(e);const tx=e=>setTxt(e)+(e.rir!=null?' ('+RIRL[e.rir]+')':'');
+ ss.forEach((s,i)=>{const by={};for(const e of s.list)(by[e.ex]=by[e.ex]||[]).push(e);const tm=sessTime(s.d,s.day);const tx=e=>setTxt(e)+(e.rir!=null?' ('+RIRL[e.rir]+')':'');
   const pd=PROGRAM[s.day]||[],order=pd.map(e=>e.id).filter(id=>by[id]).concat(Object.keys(by).filter(id=>!pd.some(e=>e.id===id)));
-  h+='<details class="sess"'+(i===0?' open':'')+'><summary><span class="day" style="margin:0;color:var(--accent-ink)">'+esc(s.day)+'</span><b>'+nice(s.d)+'</b><span>'+s.list.length+' sets</span></summary><div class="in">'+
-   order.map(id=>'<div class="l"><span>'+esc(exName(id))+'</span><span>'+by[id].sort((a,b)=>a.s-b.s).map(tx).join(' · ')+'</span></div>').join('')+
+  h+='<details class="sess"'+(i===0?' open':'')+'><summary><span class="day" style="margin:0;color:var(--accent-ink)">'+esc(s.day)+'</span><b>'+nice(s.d)+'</b><span>'+s.list.length+' sets'+(tm.total>=60000?' · '+mins(tm.total):'')+'</span></summary><div class="in">'+
+   order.map(id=>'<div class="l"><span>'+esc(exName(id))+(tm.per[id]?' <small style="color:var(--muted)">'+mins(tm.per[id])+'</small>':'')+'</span><span>'+by[id].sort((a,b)=>a.s-b.s).map(tx).join(' · ')+'</span></div>').join('')+
    '<div class="row"><button type="button" class="btn" data-open="'+s.d+'|'+s.day+'">Edit</button><button type="button" class="btn quiet" data-del="'+s.d+'|'+s.day+'">Delete session</button></div></div></details>'});
  h+='<div class="row"><button type="button" class="btn" id="csv">Download log (CSV)</button></div>';
  view.innerHTML=h}
@@ -779,6 +803,7 @@ view.addEventListener('change',e=>{const t=e.target;
 view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.fill){fillSet(b.closest('.set'));return}
  if(b.dataset.rir){cycleRir(b.closest('.set'));return}
+ if(b.dataset.clock){clockTap();return}
  if(b.dataset.coach){askCoach(b);return}
  if(b.dataset.wrist){const n=+b.dataset.wrist;if(WPAIN[curDate]===n)delete WPAIN[curDate];else WPAIN[curDate]=n;save(K.wrist,WPAIN);
   b.closest('.scale').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(WPAIN[curDate]===+x.dataset.wrist)));return}
@@ -792,7 +817,7 @@ view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
   if(n>8)return;SET.extra=SET.extra||{};SET.extra[k]=n;save(K.set,SET);render();const row=view.querySelector('.ex[data-ex="'+ex.id+'"] .set[data-s="'+n+'"] input');if(row)row.focus();return}
  if(b.dataset.open){const p=b.dataset.open.split('|');curDate=p[0];curDay=p[1];go('today');return}
  if(b.dataset.del){const p=b.dataset.del.split('|');if(!confirm('Delete the '+dayLabel(p[1])+' session of '+nice(p[0])+'? This cannot be undone.'))return;
-  for(const k of Object.keys(LOG)){const x=LOG[k];if(x&&x.d===p[0]&&x.day===p[1])delete LOG[k]}save(K.log,LOG);render();return}
+  for(const k of Object.keys(LOG)){const x=LOG[k];if(x&&x.d===p[0]&&x.day===p[1])delete LOG[k]}save(K.log,LOG);if(TIMES[b.dataset.del]){delete TIMES[b.dataset.del];save(K.time,TIMES)}render();return}
  if(b.dataset.delbody){if(!confirm('Delete the measurements of '+short(b.dataset.delbody)+'?'))return;delete BODY[b.dataset.delbody];save(K.body,BODY);render();return}
  if(b.id==='impB'){const n=importBody(document.getElementById('impT').value);if(n)render();else document.getElementById('impM').textContent='No valid lines found.';return}
  if(b.id==='csv')downloadCsv()});
@@ -808,7 +833,7 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 document.getElementById('syncS').addEventListener('click',()=>{const A=window.AtlasAccount;if(A&&A.user)pushNow();else if(A)try{A.open()}catch(e){}});
 setInterval(()=>{const A=window.AtlasAccount;if(A&&A.user&&!inAccount()&&Date.now()-lastTry>5000)pushNow();else syncStatus()},3000);
 window.addEventListener('online',pushNow);
-render();syncStatus();setTimeout(syncStatus,1200);
+render();syncStatus();setInterval(paintClock,1000);setTimeout(syncStatus,1200);
 /* show the sign-in tip once the account button is available */
 let tries=0;const chk=setInterval(()=>{const b=document.querySelector('#acctSlot .acct9');tries++;
  if(b&&!b.hidden){clearInterval(chk);canSignIn=true;if(tab==='today'&&!(window.AtlasAccount&&window.AtlasAccount.user)&&!view.querySelector('.set input:focus'))render()}
