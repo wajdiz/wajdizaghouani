@@ -65,3 +65,8 @@ Coolify does not get push events from a public repository: after a change in thi
 press Redeploy. Website changes need nothing (GitHub Pages).
 Off-site copy of backups: in the admin panel, Settings > Backups > S3 (the Backblaze B2
 bucket used for MARSAD can take it).
+
+## Home Tasks (household app)
+
+The same server also runs the private household app (/sites/household, not listed on /sites).
+Setup, the `HH_OWNER_EMAILS` variable, backups and tests: see HOUSEHOLD.md.

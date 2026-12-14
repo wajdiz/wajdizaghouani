@@ -1,0 +1,911 @@
+/* Home Tasks: household task app for the housekeeper and the family.
+   Same sign-in as the Atlas sites (localStorage "mind-atlas-auth", accounts server atlas-api).
+   The server is the source of truth. This browser keeps only: the sign-in, a copy of the
+   last screens for offline viewing, and actions waiting to be sent (clearly shown as not sent). */
+(function () {
+  "use strict";
+  // ------------------------------------------------------------ config
+  const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+  const QS = new URLSearchParams(location.search);
+  const ss = { get: (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) {} } };
+  const ls = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
+  if (LOCAL && QS.get("api")) ss.set("hh-api", QS.get("api"));
+  if (LOCAL && QS.get("now")) ss.set("hh-now", QS.get("now"));
+  const API = (LOCAL && ss.get("hh-api")) || "https://atlas-api.wajdizaghouani.com";
+  const TEST_NOW = LOCAL ? ss.get("hh-now") : null; // only for local tests
+  const AK = "mind-atlas-auth";
+  const TZ = "Asia/Qatar";
+  const $ = (s, el) => (el || document).querySelector(s);
+  const $$ = (s, el) => Array.from((el || document).querySelectorAll(s));
+  const h = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const app = $("#app"), nav = $("#nav"), sheet = $("#sheet");
+  let auth = null, me = null, rendering = 0;
+  try { auth = JSON.parse(ls.get(AK) || "null"); } catch (e) { auth = null; }
+  const textSize = ls.get("hh-text") || "";
+  if (textSize) document.documentElement.classList.add(textSize);
+
+  // ------------------------------------------------------------ words
+  const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const HK_STATUS = { due: "To do", done: "Done", help: "Waiting for family", notdone: "Not done", verified_ok: "Family checked: OK", redo: "Family asks: clean again", corrected: "Cleaned again", skipped: "Not needed" };
+  const FAM_STATUS = { due: "Due", done: "Done (not checked)", help: "Needs help", notdone: "Not done", verified_ok: "Checked OK", redo: "Redo requested", corrected: "Corrected", skipped: "Skipped" };
+  const SYM = { due: "☐", done: "✓", help: "?", notdone: "✗", verified_ok: "✓✓", redo: "↺", corrected: "✓↺", skipped: "–" };
+  const REPAIR = { reported: "Told the family", approved: "Family says: you can call", called: "Called", visit_scheduled: "Visit booked", work_done: "Work done. Family will check", closed: "Fixed and closed", cancelled: "Cancelled" };
+  const REPAIR_FAM = { reported: "Reported: needs approval", approved: "Approved: call the vendor", called: "Called", visit_scheduled: "Visit scheduled", work_done: "Work done: confirm and close", closed: "Closed", cancelled: "Cancelled" };
+  const SHOP = { requested: "Asked", approved: "Family will buy", bought: "Bought", not_needed: "Not needed", cancelled: "Cancelled" };
+  const FOOD = { use_soon: "Use soon", spoiled: "Bad or spoiled", expired: "Expired", meat_leak: "Meat juice leak", other: "Other" };
+  const FOODST = { open: "Sent to family", seen: "Family saw it", done: "Done" };
+  const URG = { normal: "Normal", soon: "Soon", today: "Today" };
+  const FREQ = { daily: "Every working day", weekly: "Every week", weekly_any: "Once a week (any day)", monthly: "Once a month (week 1-4)", every_3_months: "Every 3 months", every_6_months: "Every 6 months" };
+  const ACT = { done: "marked Done", help: "asked for help", notdone: "marked Not done", undo: "undid the report", verified_ok: "checked: OK", redo: "asked to clean again", corrected: "correction done", created_redo: "made a correction task", created_moved: "moved here", moved: "moved to another day", skipped: "skipped", help_answered: "answered", assigned: "reassigned", created_extra: "added this job", correction_undone: "correction undone" };
+  const fmtDay = (d, long) => { if (!d) return ""; const x = new Date(d + "T00:00:00Z"); return (long ? DAYS[x.getUTCDay()] : DAYS[x.getUTCDay()].slice(0, 3)) + " " + x.getUTCDate() + " " + MONTHS[x.getUTCMonth()]; };
+  const toDate = (s) => new Date(String(s).replace(" ", "T"));
+  const fmtTime = (s) => s ? toDate(s).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: TZ }) : "";
+  const fmtWhen = (s) => s ? toDate(s).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: TZ }) : "";
+  const addDays = (s, n) => { const d = new Date(s + "T00:00:00Z"); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  const dow = (s) => new Date(s + "T00:00:00Z").getUTCDay();
+  const isFam = () => me && (me.role === "supervisor" || me.role === "owner");
+  const isOwner = () => me && me.role === "owner";
+
+  // ------------------------------------------------------------ toast, sheet
+  function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("on"), 3200); }
+  function openSheet(html, onSubmit) {
+    sheet.innerHTML = `<div class="in">${html}<div class="row" style="margin-top:12px"><button class="btn line" type="button" data-close>Close</button></div></div>`;
+    if (!sheet.open) sheet.showModal();
+    const f = $("form", sheet);
+    if (f && onSubmit) f.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const b = $("button[type=submit]", f); if (b) b.disabled = true;
+      try { await onSubmit(f); } catch (err) { showErr(err, f); } finally { if (b) b.disabled = false; }
+    });
+    const first = $("input:not([type=hidden]),textarea,select", sheet); if (first && !first.classList.contains("noauto")) setTimeout(() => first.focus(), 50);
+  }
+  sheet.addEventListener("click", (e) => {
+    if (e.target === sheet || e.target.closest("[data-close]")) sheet.close();
+    const chip = e.target.closest(".chip[data-v]");
+    if (chip) { const g = chip.parentElement; $$(".chip", g).forEach((c) => c.setAttribute("aria-pressed", String(c === chip))); const inp = $("input[name=" + g.dataset.name + "]", sheet); if (inp) inp.value = chip.dataset.v; }
+  });
+  function chips(name, opts, val) {
+    return `<div class="chips" role="group" data-name="${name}">${Object.keys(opts).map((k) => `<button type="button" class="chip" data-v="${h(k)}" aria-pressed="${k === val}">${h(opts[k])}</button>`).join("")}</div><input type="hidden" name="${name}" value="${h(val || "")}">`;
+  }
+  function showErr(err, where) {
+    const msg = (err && err.message) || "Something went wrong.";
+    let p = where && $(".err", where);
+    if (where && !p) { p = document.createElement("p"); p.className = "err banner bad"; where.appendChild(p); }
+    if (p) p.textContent = msg; else toast(msg);
+  }
+
+  // ------------------------------------------------------------ network
+  async function api(method, path, body, opt) {
+    opt = opt || {};
+    const headers = {};
+    if (auth && auth.token) headers.Authorization = auth.token;
+    if (TEST_NOW) headers["X-HH-Now"] = TEST_NOW;
+    let payload;
+    if (body instanceof FormData) payload = body;
+    else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
+    let r;
+    try { r = await fetch(API + path, { method, headers, body: payload, cache: "no-store" }); }
+    catch (e) { const err = new Error("No internet. Try again later."); err.offline = true; throw err; }
+    if (opt.blob) { if (!r.ok) { const err = new Error("Photo not available."); err.status = r.status; throw err; } return r.blob(); }
+    let j = null; try { j = await r.json(); } catch (e) {}
+    if (r.status === 401 && path.indexOf("/api/hh/") === 0) { signOut(true); render(); }
+    if (!r.ok) { const err = new Error((j && j.message) || "Something went wrong."); err.status = r.status; err.data = j && j.data; throw err; }
+    return j;
+  }
+  // GET with an offline copy
+  async function get(path) {
+    const key = "hh-c:" + (auth && auth.record ? auth.record.id : "") + ":" + path;
+    try {
+      const j = await api("GET", path);
+      ls.set(key, JSON.stringify({ t: Date.now(), j }));
+      setOffline(false);
+      return j;
+    } catch (err) {
+      if (!err.offline) throw err;
+      setOffline(true);
+      const c = ls.get(key);
+      if (c) { const o = JSON.parse(c); o.j._cached = o.t; return o.j; }
+      throw err;
+    }
+  }
+  let offline = false;
+  function setOffline(v) { if (offline !== v) { offline = v; paintQueue(); } }
+
+  // ------------------------------------------------------------ queue of actions not yet sent
+  const qKey = () => "hh-q:" + (auth && auth.record ? auth.record.id : "");
+  const loadQ = () => { try { return JSON.parse(ls.get(qKey()) || "[]"); } catch (e) { return []; } };
+  const saveQ = (q) => { if (!ls.set(qKey(), JSON.stringify(q))) { const small = q.map((x) => Object.assign({}, x, { photo: null })); ls.set(qKey(), JSON.stringify(small)); toast("Photo too big to keep offline. The rest will be sent."); } };
+  const cid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
+  function pendingFor(id) { return loadQ().filter((x) => x.ref === id); }
+  // send one action: queue it first, then try. The UI shows "Sending" until the server answers.
+  async function act(path, body, ref, photoData) {
+    body = Object.assign({ client_id: cid() }, body);
+    const item = { id: body.client_id, path, body, ref: ref || "", photo: photoData || null, at: Date.now(), tries: 0 };
+    const q = loadQ(); q.push(item); saveQ(q); paintQueue();
+    const res = await sendItem(item);
+    return res;
+  }
+  async function sendItem(item) {
+    let body = item.body;
+    if (item.photo) { const fd = new FormData(); for (const k in item.body) fd.set(k, item.body[k]); fd.set("photo", dataToBlob(item.photo), "photo.jpg"); body = fd; }
+    try {
+      const r = await api("POST", item.path, body);
+      dropQ(item.id); setOffline(false);
+      return { ok: true, data: r };
+    } catch (err) {
+      if (err.offline) { bumpQ(item.id); setOffline(true); return { ok: false, queued: true }; }
+      if (err.status >= 500 || err.status === 429) { bumpQ(item.id); return { ok: false, queued: true }; }
+      dropQ(item.id); // the server said no: show why, do not retry
+      return { ok: false, error: err };
+    } finally { paintQueue(); }
+  }
+  function dropQ(id) { saveQ(loadQ().filter((x) => x.id !== id)); }
+  function bumpQ(id) { const q = loadQ(); const x = q.find((y) => y.id === id); if (x) { x.tries++; saveQ(q); } }
+  let flushing = false;
+  async function flush() {
+    if (flushing || !auth) return; flushing = true;
+    try {
+      for (const it of loadQ()) {
+        const r = await sendItem(it);
+        if (r.queued) break;
+        if (r.error) toast("Not saved: " + r.error.message);
+      }
+    } finally { flushing = false; }
+    if (!loadQ().length && document.visibilityState === "visible") softRefresh();
+  }
+  window.addEventListener("online", flush);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") flush(); });
+  setInterval(() => { if (loadQ().length) flush(); }, 20000);
+  function paintQueue() {
+    const n = loadQ().length;
+    let b = $("#qbar");
+    if (!n && !offline) { if (b) b.remove(); return; }
+    if (!b) { b = document.createElement("div"); b.id = "qbar"; b.className = "banner warn noprint"; b.setAttribute("role", "status"); app.prepend(b); }
+    b.innerHTML = (offline ? "No internet. " : "") + (n ? `${n} ${n === 1 ? "thing is" : "things are"} <u>not sent yet</u>. ${offline ? "They will send when the internet is back." : "Sending…"} <button class="linkbtn" data-a="flush">Try now</button>` : "You see a saved copy.");
+  }
+  function dataToBlob(d) { const [m, b64] = d.split(","); const bin = atob(b64); const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return new Blob([u], { type: m.split(":")[1].split(";")[0] }); }
+  async function shrinkPhoto(file) {
+    if (!file) return null;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+      const s = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement("canvas"); c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.78);
+    } catch (e) {
+      return await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(file); });
+    } finally { URL.revokeObjectURL(url); }
+  }
+  async function photoOf(f) { const inp = $("input[type=file]", f); return inp && inp.files && inp.files[0] ? shrinkPhoto(inp.files[0]) : null; }
+  const photoInput = (label) => `<label class="f">${h(label || "Photo (you can skip)")}<input class="i noauto" type="file" name="photo" accept="image/*" capture="environment"></label><p class="small muted">Only the job or the problem. No people, no bedrooms, no papers.</p>`;
+  async function showPhoto(id, el) {
+    try { const b = await api("GET", "/api/hh/photo/" + id, undefined, { blob: true }); const img = document.createElement("img"); img.className = "ph"; img.alt = "Photo"; img.src = URL.createObjectURL(b); el.replaceWith(img); }
+    catch (e) { el.textContent = e.message; }
+  }
+
+  // ------------------------------------------------------------ sign-in (shared with the Atlas sites)
+  function saveAuth(r) { auth = { token: r.token, record: { id: r.record.id, email: r.record.email, name: r.record.name || "", verified: !!r.record.verified } }; ls.set(AK, JSON.stringify(auth)); }
+  function signOut(quiet) { auth = null; me = null; ls.del(AK); if (!quiet) toast("Signed out."); }
+  async function refreshAuth() {
+    try { saveAuth(await api("POST", "/api/collections/users/auth-refresh")); return true; }
+    catch (e) { if (e.offline) return true; if (e.status === 401 || e.status === 403 || e.status === 404) signOut(true); return false; }
+  }
+  function joinCode() { const m = location.hash.match(/join=([A-Za-z0-9-]+)/); return m ? m[1].toUpperCase() : ""; }
+  function viewSignIn(mode) {
+    nav.hidden = true;
+    const code = joinCode();
+    mode = mode || (code ? "new" : "in");
+    app.innerHTML = `<div class="top"><h1>Home Tasks<span class="sub">Household jobs, shopping and repairs</span></h1></div>
+    ${code ? `<div class="banner info">You have a code: <b>${h(code)}</b>. ${mode === "new" ? "Make your account first." : "Sign in first."}</div>` : ""}
+    <div class="card"><form id="sf" novalidate>
+      <h2>${mode === "new" ? "Make your account" : mode === "reset" ? "New password" : "Sign in"}</h2>
+      ${mode === "new" ? '<label class="f">Your name<input class="i" name="name" autocomplete="name" maxlength="80" required></label>' : ""}
+      <label class="f">Email<input class="i" name="email" type="email" autocomplete="email" inputmode="email" required></label>
+      ${mode === "reset" ? "" : `<label class="f">Password<input class="i" name="password" type="password" autocomplete="${mode === "new" ? "new-password" : "current-password"}" minlength="8" required></label>`}
+      <button class="btn go full" type="submit" style="margin-top:14px">${mode === "new" ? "Make account" : mode === "reset" ? "Send me a link" : "Sign in"}</button>
+      <p class="err banner bad" hidden></p>
+    </form>
+    <div class="row" style="margin-top:6px">
+      ${mode !== "in" ? '<button class="linkbtn" data-mode="in">I have an account: sign in</button>' : ""}
+      ${mode === "in" && code ? '<button class="linkbtn" data-mode="new">Make a new account</button>' : ""}
+      ${mode === "in" ? '<button class="linkbtn" data-mode="reset">Forgot password?</button>' : ""}
+    </div></div>
+    <p class="small muted">This is a private page for one household. You stay signed in on this phone. Your account is the same as on the other wajdizaghouani.com sites.</p>`;
+    $$("[data-mode]").forEach((b) => b.addEventListener("click", () => viewSignIn(b.dataset.mode)));
+    $("#sf").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target, err = $(".err", f), btn = $("button[type=submit]", f);
+      const v = (n) => (f.elements[n] ? f.elements[n].value.trim() : "");
+      const email = v("email"), pw = f.elements.password ? f.elements.password.value : "";
+      err.hidden = true;
+      const say = (t) => { err.textContent = t; err.hidden = false; };
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return say("Please type a good email.");
+      if (mode !== "reset" && pw.length < 8) return say("The password needs at least 8 letters or numbers.");
+      if (mode === "new" && !v("name")) return say("Please type your name.");
+      btn.disabled = true;
+      try {
+        if (mode === "reset") { await api("POST", "/api/collections/users/request-password-reset", { email }); say("If this email has an account, we sent a link. Look in your email (also spam)."); err.className = "err banner ok"; return; }
+        if (mode === "new") await api("POST", "/api/collections/users/records", { name: v("name"), email, password: pw, passwordConfirm: pw });
+        saveAuth(await api("POST", "/api/collections/users/auth-with-password", { identity: email, password: pw }));
+        await start();
+      } catch (ex) {
+        let m = ex.message;
+        if (ex.status === 400 && mode === "in") m = "Wrong email or password.";
+        if (ex.data && ex.data.email) m = "This email already has an account. Sign in instead.";
+        if (ex.status === 429) m = "Too many tries. Wait one minute.";
+        say(m);
+      } finally { btn.disabled = false; }
+    });
+  }
+  function viewNoHousehold() {
+    nav.hidden = true;
+    const code = joinCode();
+    app.innerHTML = `<div class="top"><h1>Home Tasks<span class="sub">Signed in as ${h(me.user.email)}</span></h1><button class="iconbtn" data-a="signout">Sign out</button></div>
+    <div class="card"><form id="jf"><h2>Type your code</h2><p class="muted">The family gives you a code.</p>
+      <label class="f">Code<input class="i" name="code" value="${h(code)}" autocapitalize="characters" autocomplete="off" maxlength="20" required></label>
+      <button class="btn go full" type="submit" style="margin-top:12px">Join</button></form></div>
+    ${me.can_setup ? `<div class="card"><form id="hf"><h2>Owner: create the household</h2>
+      <label class="f">Household name<input class="i" name="name" value="Our home" maxlength="120"></label>
+      <label class="f">Your name in the app<input class="i" name="display_name" value="${h(me.user.name || "")}" maxlength="80"></label>
+      <button class="btn info full" type="submit" style="margin-top:12px">Create household</button></form></div>` : ""}`;
+    $("#jf").addEventListener("submit", async (e) => { e.preventDefault(); try { await api("POST", "/api/hh/join", { code: e.target.elements.code.value }); history.replaceState(null, "", location.pathname + location.search); await start(); } catch (err) { showErr(err, e.target); } });
+    const hf = $("#hf");
+    if (hf) hf.addEventListener("submit", async (e) => { e.preventDefault(); try { await api("POST", "/api/hh/setup", { name: hf.elements.name.value, display_name: hf.elements.display_name.value }); location.hash = "#settings"; await start(); } catch (err) { showErr(err, hf); } });
+  }
+
+  // ------------------------------------------------------------ navigation
+  function paintNav(route) {
+    const hk = [["today", "☀️", "Today"], ["week", "📅", "This week"], ["shop", "🛒", "Shopping"], ["problems", "🔧", "Problems"]];
+    const fam = [["dash", "🏠", "Overview"], ["cal", "📅", "Calendar"], ["tasks", "📋", "Tasks"], ["repairs", "🔧", "Repairs"], ["more", "☰", "More"]];
+    const items = isFam() ? fam : hk;
+    nav.innerHTML = items.map(([r, ic, t]) => `<a href="#${r}" ${route === r ? 'aria-current="page"' : ""}><span class="ic" aria-hidden="true">${ic}</span>${t}</a>`).join("");
+    nav.hidden = false;
+  }
+  function parseRoute() {
+    const raw = location.hash.replace(/^#/, "");
+    const [path, query] = raw.split("?");
+    const parts = path.split("/");
+    return { name: parts[0] || (isFam() ? "dash" : "today"), id: parts[1] || "", q: new URLSearchParams(query || "") };
+  }
+  let lastRoute = "";
+  async function render() {
+    const my = ++rendering;
+    if (sheet.open) sheet.close();
+    const rk = location.hash.split("?")[0];
+    if (rk !== lastRoute && me && me.member) app.innerHTML = '<p class="muted" style="padding:40px 0">Loading…</p>';
+    lastRoute = rk;
+    if (!auth) return viewSignIn();
+    if (!me) { try { me = await get("/api/hh/me"); } catch (e) { app.innerHTML = `<div class="banner bad">${h(e.message)}</div><button class="btn line" data-a="reload">Try again</button>`; return; } }
+    if (!me.member) return viewNoHousehold();
+    const r = parseRoute();
+    document.body.classList.toggle("wide", isFam() && ["cal", "print", "audit", "review"].includes(r.name));
+    paintNav(r.name === "task" ? "today" : r.name === "occ" ? "dash" : r.name);
+    const V = isFam() ? FAMV : HKV;
+    const fn = V[r.name] || V[isFam() ? "dash" : "today"];
+    try {
+      const html = await fn(r);
+      if (my !== rendering) return;
+      if (html !== undefined) app.innerHTML = html;
+      paintQueue();
+      const c = $("[data-cached]");
+      if (c) c.textContent = "Saved copy from " + fmtWhen(new Date(+c.dataset.cached).toISOString());
+      $$("[data-photo]").forEach((el) => showPhoto(el.dataset.photo, el));
+      window.scrollTo(0, r.keep ? window.scrollY : 0);
+    } catch (e) {
+      if (my !== rendering) return;
+      app.innerHTML = `<div class="banner bad" role="alert">${h(e.message)}</div><button class="btn line" data-a="reload">Try again</button>`;
+    }
+  }
+  let refreshT = 0;
+  function softRefresh() { clearTimeout(refreshT); refreshT = setTimeout(() => { const y = window.scrollY; render().then(() => window.scrollTo(0, y)); }, 150); }
+  window.addEventListener("hashchange", render);
+  const cachedNote = (d) => d && d._cached ? `<p class="small muted" data-cached="${d._cached}"></p>` : "";
+  const header = (title, sub, extra) => `<div class="top"><h1>${title}${sub ? `<span class="sub">${sub}</span>` : ""}</h1>${extra || ""}${!isFam() ? '<a class="iconbtn" href="#more" aria-label="More">☰ More</a>' : ""}</div>`;
+
+  // ------------------------------------------------------------ housekeeper views
+  function taskState(t) {
+    const pend = pendingFor(t.id);
+    if (pend.length) return `<div class="state wait" role="status">⏳ ${offline ? "Not sent yet. It will send when the internet is back." : "Sending…"}</div>`;
+    const undo = `<button class="btn line" data-a="undo" data-id="${t.id}" aria-label="Undo: ${h(t.title)}">Undo</button>`;
+    if (t.status === "done" || t.status === "corrected") return `<div class="state done">✓ ${t.status === "corrected" ? "Cleaned again" : "Done"} ${fmtTime(t.done_at)} ${undo}</div>`;
+    if (t.status === "verified_ok") return `<div class="state done">✓ Family checked: OK</div>`;
+    if (t.status === "help") return `<div class="state help">? Waiting for family ${undo}</div>`;
+    if (t.status === "notdone") return `<div class="state no">✗ Not done ${undo}</div>`;
+    if (t.status === "redo") return `<div class="state help">↺ Family asks: clean again (see the new job)</div>`;
+    if (t.status === "skipped") return `<div class="state no">– Not needed today</div>`;
+    return "";
+  }
+  function taskCard(t, canAct) {
+    const open = ["due"].includes(t.status) && !pendingFor(t.id).length;
+    const pills = [];
+    if (t.kind === "redo") pills.push('<span class="pill bad">Clean again</span>');
+    if (t.kind === "moved") pills.push('<span class="pill info">Moved here</span>');
+    if (t.kind === "extra") pills.push('<span class="pill info">Extra job</span>');
+    if (t.priority === "high") pills.push('<span class="pill warn">Important</span>');
+    if (t.help_reply) pills.push('<span class="pill ok">Family answered</span>');
+    if (t.missed) pills.push(`<span class="pill warn">From ${fmtDay(t.due_date)}</span>`);
+    if (t.window_start) pills.push(`<span class="pill">By ${fmtDay(t.due_date)}</span>`);
+    if (t.area) pills.push(`<span class="pill">${h(t.area)}</span>`);
+    return `<div class="task ${t.kind === "redo" ? "redo" : ""}" id="t-${t.id}">
+      <button class="tt" data-go="#task/${t.id}" aria-label="Open steps: ${h(t.title)}"><b>${h(t.title)}</b><span class="meta">${pills.join("")}</span></button>
+      ${open && canAct ? `<div class="acts"><button class="btn go" data-a="done" data-id="${t.id}" aria-label="Done: ${h(t.title)}">✓ Done</button>
+        <button class="btn help" data-a="help" data-id="${t.id}" aria-label="Need help: ${h(t.title)}">? Need help</button>
+        <button class="btn no" data-a="notdone" data-id="${t.id}" aria-label="Not done: ${h(t.title)}">✗ Not done</button></div>` : taskState(t)}
+    </div>`;
+  }
+  const isOpen = (t) => ["due", "help", "notdone"].includes(t.status);
+  const HKV = {
+    async today() {
+      const d = await get("/api/hh/today");
+      if (!d.working) return header("Today", fmtDay(d.date, true)) + restBlock(d) + cachedNote(d);
+      const todo = d.tasks.filter((t) => t.status === "due" && !pendingFor(t.id).length);
+      const rest = d.tasks.filter((t) => !(t.status === "due" && !pendingFor(t.id).length));
+      const done = d.counts.total - d.counts.left;
+      const pct = d.counts.total ? Math.round((done / d.counts.total) * 100) : 0;
+      return header("Today", `${fmtDay(d.date, true)} · Week ${d.cycle_week}`) + cachedNote(d) +
+        (d.notice === "break" ? '<div class="banner info">Break time. Rest now.</div>' : d.notice === "off" ? '<div class="banner info">Your work time is over. Rest.</div>' : "") +
+        `<div class="card"><b>${todo.length} jobs left</b> <span class="muted">of ${d.counts.total}</span>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${d.counts.total}" aria-valuenow="${done}" aria-label="Jobs finished today"><i style="width:${pct}%"></i></div></div>` +
+        (todo.length ? todo.map((t) => taskCard(t, true)).join("") : '<div class="banner ok">All jobs for today are reported. Thank you!</div>') +
+        (d.counts.week_left ? `<a class="card" style="display:block;text-decoration:none;color:inherit" href="#week"><b>📅 Jobs for this week: ${d.counts.week_left} left</b><br><span class="muted">Do them on any day this week.</span></a>` : "") +
+        (rest.length ? `<details class="fold"><summary>Finished and reported (${rest.length})</summary>${rest.map((t) => taskCard(t, true)).join("")}</details>` : "") +
+        `<a class="btn info full" href="#end" style="margin:14px 0">🌙 End of day: tell the family</a>`;
+    },
+    async week(r) {
+      const d = await get("/api/hh/week");
+      const today = me.today;
+      const sel = r.q.get("d") || today;
+      const day = d.days.find((x) => x.date === sel) || d.days[0];
+      return header("This week", `Week ${d.cycle_week} · ${fmtDay(d.start)} to ${fmtDay(d.end)}`) + cachedNote(d) +
+        `<div class="card"><h2>Jobs for this week</h2><p class="muted small">Do these on any working day this week.</p>
+        ${d.week_jobs.length ? d.week_jobs.map((t) => taskCard(t, t.window_start <= today)).join("") : '<p class="muted">No week jobs.</p>'}</div>
+        <div class="tabs" role="tablist">${d.days.map((x) => `<button role="tab" class="${x.working ? "" : "off"}" aria-selected="${x.date === day.date}" data-go="#week?d=${x.date}">${x.weekday.slice(0, 3)} ${+x.date.slice(8)}${x.date === today ? " •" : ""}</button>`).join("")}</div>
+        ${!day.working ? `<div class="rest"><div class="big" aria-hidden="true">🌴</div><h2>${day.rest === "friday" ? "Friday: your day off" : "Day off"}</h2><p>No jobs. Rest well.</p></div>` :
+        `<h2 style="font-size:1em">${fmtDay(day.date, true)}: ${day.tasks.filter(isOpen).length} left of ${day.tasks.length}</h2>` + day.tasks.map((t) => taskCard(t, day.date <= today)).join("")}`;
+    },
+    async task(r) {
+      const t = await get("/api/hh/occ/" + r.id);
+      const canAct = t.status === "due" && (t.window_start || t.due_date) <= me.today && me.working_today;
+      return `<div class="top"><button class="iconbtn" data-a="back">← Back</button></div>
+      <div class="card"><h2 style="font-size:1.2em">${h(t.title)}</h2><p style="margin:4px 0;display:flex;gap:6px;flex-wrap:wrap">${t.area ? `<span class="pill">${h(t.area)}</span>` : ""}<span class="pill">${h(HK_STATUS[t.status])}</span>${t.window_start ? `<span class="pill">Any day until ${fmtDay(t.due_date)}</span>` : ""}</p>
+      ${t.verify_note && t.kind !== "redo" ? `<div class="banner warn">Family says: ${h(t.verify_note)}</div>` : ""}
+      ${t.help_reply ? `<div class="banner ok">Family answer: ${h(t.help_reply)}</div>` : ""}
+      <h3 style="margin-top:12px">Steps</h3><ol class="steps">${t.steps.map((s) => `<li>${h(s)}</li>`).join("")}</ol>
+      ${t.safety.length ? `<div class="safety" role="note"><b>⚠️ Be safe</b><ul>${t.safety.map((s) => `<li>${h(s)}</li>`).join("")}</ul></div>` : ""}
+      ${t.rule_refs.length ? `<p>${t.rule_refs.filter((x) => x !== "03").map((x) => `<a href="#rule/${x}">Read the rules</a>`).slice(0, 1).join("")}</p>` : ""}
+      ${t.source_text ? `<details class="fold"><summary>Original words</summary><p>${h(t.source_text)}</p></details>` : ""}
+      </div>
+      ${canAct ? `<div class="card"><form id="df"><h3>Finished?</h3>${photoInput()}<label class="f">Note (you can skip)<input class="i noauto" name="note" maxlength="300"></label>
+        <button class="btn go full" type="submit" style="margin-top:12px">✓ Done</button></form>
+        <div class="row" style="margin-top:8px"><button class="btn help" data-a="help" data-id="${t.id}">? Need help</button><button class="btn no" data-a="notdone" data-id="${t.id}">✗ Not done</button></div></div>` : `<div class="card">${taskState(t) || "<p class='muted'>You can report this job on its day.</p>"}</div>`}
+      ${t.has_photo ? `<div class="card"><p data-photo="${h(lastPhoto(t))}">Loading photo…</p></div>` : ""}`;
+    },
+    async shop() {
+      const [s, f] = await Promise.all([get("/api/hh/shopping"), get("/api/hh/food")]);
+      const open = s.items.filter((x) => x.status === "requested" || x.status === "approved");
+      const closed = s.items.filter((x) => !(x.status === "requested" || x.status === "approved")).slice(0, 20);
+      const fo = f.items.slice(0, 30);
+      return header("Food and shopping", "Tell the family") + cachedNote(s) +
+        `<div class="row"><button class="btn go" data-a="newshop">🛒 Need to buy</button><button class="btn help" data-a="newfood">🍌 Food problem</button></div>
+        <div class="card"><h2>Shopping list</h2>${open.length ? `<ul class="list">${open.map(shopLi).join("")}</ul>` : '<p class="muted">Nothing asked.</p>'}
+        ${closed.length ? `<details class="fold"><summary>Older (${closed.length})</summary><ul class="list">${closed.map(shopLi).join("")}</ul></details>` : ""}</div>
+        <div class="card"><h2>Food alerts</h2>${fo.length ? `<ul class="list">${fo.map(foodLi).join("")}</ul>` : '<p class="muted">No food alerts.</p>'}</div>
+        <div class="safety"><b>⚠️ Food safety</b><ul><li>If you are not sure food is safe, do NOT serve it. Tell the family.</li><li>Do not taste old food to check it.</li><li>If raw meat touches cooked food, stop. Do not serve that food. Ask the family.</li></ul><a href="#rule/06">All food rules</a></div>`;
+    },
+    async problems() {
+      const r = await get("/api/hh/repairs");
+      const open = r.items.filter((x) => x.status !== "closed" && x.status !== "cancelled");
+      const closed = r.items.filter((x) => x.status === "closed" || x.status === "cancelled").slice(0, 15);
+      return header("Problems and repairs", "Broken things, leaks, not working") + cachedNote(r) +
+        `<button class="btn bad full" data-a="newrepair" style="min-height:64px">⚠️ Report a problem</button>
+        <div class="safety"><b>⚠️ Be safe</b><ul><li>If it is unsafe, tell the family immediately.</li><li>Do not fix electrical problems or dangerous leaks yourself.</li><li>Call maintenance ONLY when the family says yes.</li><li>Do not agree a price, pay money or let unknown workers in.</li></ul></div>
+        ${open.map(repairCardHK).join("") || '<p class="muted">No open problems.</p>'}
+        ${closed.length ? `<details class="fold"><summary>Fixed and closed (${closed.length})</summary>${closed.map(repairCardHK).join("")}</details>` : ""}`;
+    },
+    async end() {
+      const d = await get("/api/hh/shift");
+      if (d.rest) return header("End of day", "") + '<div class="rest"><div class="big" aria-hidden="true">🌴</div><h2>Today is your day off</h2><p>No report today. Rest well.</p></div>';
+      const s = d.summary;
+      return header("End of day", fmtDay(d.date, true)) + cachedNote(d) +
+        (d.sent ? `<div class="banner ok">Sent at ${fmtTime(d.sent.created)}. You can send again if something changed.</div>` : "") +
+        `<div class="card"><h2>Jobs not finished (${s.unfinished.length})</h2>${s.unfinished.length ? `<ul class="list">${s.unfinished.map((x) => `<li>${h(x.title)} <span class="pill">${h(HK_STATUS[x.status])}</span></li>`).join("")}</ul>` : '<p class="muted">All reported. Good work!</p>'}</div>
+        <div class="card"><h2>Food to use soon</h2>${s.food.length ? `<ul class="list">${s.food.map((x) => `<li>${h(x.item)}: ${h(FOOD[x.issue])}</li>`).join("")}</ul>` : '<p class="muted">None.</p>'}</div>
+        <div class="card"><h2>To buy</h2>${s.shopping.length ? `<ul class="list">${s.shopping.map((x) => `<li>${h(x.item)} ${x.quantity ? "(" + h(x.quantity) + ")" : ""}</li>`).join("")}</ul>` : '<p class="muted">Nothing.</p>'}</div>
+        <div class="card"><h2>Repairs</h2>${s.repairs.length ? `<ul class="list">${s.repairs.map((x) => `<li>${h(x.room)}: ${h(x.description)} <span class="pill">${h(REPAIR[x.status])}</span></li>`).join("")}</ul>` : '<p class="muted">None.</p>'}</div>
+        <form id="ef" class="card"><label class="f">Anything else? (you can skip)<textarea class="i noauto" name="note" maxlength="1000" placeholder="Example: Not enough time for the windows."></textarea></label>
+        <button class="btn go full" type="submit" style="margin-top:12px">📨 Send to the family</button></form>`;
+    },
+    async mine() {
+      const d = await get("/api/hh/mine");
+      return header("My work", "Last 14 days") + cachedNote(d) + `<div class="card"><ul class="list">${d.items.map((t) => `<li><b>${h(t.title)}</b><br><span class="small muted">${fmtDay(t.due_date)} · Done ${fmtTime(t.done_at)}</span> ${t.verify_result === "ok" ? '<span class="pill ok">Family: OK</span>' : t.verify_result === "redo" ? '<span class="pill bad">Family: clean again</span>' : ""}${t.verify_note ? `<br><span class="small">${h(t.verify_note)}</span>` : ""}</li>`).join("") || '<li class="muted">Nothing yet.</li>'}</ul></div>`;
+    },
+    rules: rulesView, rule: ruleView, more: moreView, help: helpView,
+  };
+  function restBlock(d) { return `<div class="rest"><div class="big" aria-hidden="true">🌴</div><h2>${d.rest === "friday" ? "Today is Friday. Your day off." : "Today is a day off."}</h2><p>No jobs and no report today. Rest well.</p></div>`; }
+  function lastPhoto(t) { return t.events ? (t.events.filter((e) => e.photo).slice(-1)[0] || {}).photo || "" : ""; }
+  const shopLi = (x) => `<li><b>${h(x.item)}</b>${x.quantity ? " · " + h(x.quantity) : ""} <span class="pill ${x.urgency === "today" ? "bad" : x.urgency === "soon" ? "warn" : ""}">${h(URG[x.urgency])}</span> <span class="pill ${x.status === "bought" ? "ok" : ""}">${h(SHOP[x.status])}</span>${x.times_asked > 1 ? ` <span class="small muted">asked ${x.times_asked} times</span>` : ""}${x.reply ? `<br><span class="small">Family: ${h(x.reply)}</span>` : ""}
+    ${x.status === "requested" && auth && x.requested_by === auth.record.id ? ` <button class="linkbtn" data-a="shopcancel" data-id="${x.id}">Cancel</button>` : ""}</li>`;
+  const foodLi = (x) => `<li><b>${h(x.item)}</b> <span class="pill ${x.issue === "use_soon" ? "warn" : "bad"}">${h(FOOD[x.issue])}</span> <span class="pill">${h(FOODST[x.status])}</span>${x.note ? `<br><span class="small">${h(x.note)}</span>` : ""}${x.reply ? `<br><span class="small"><b>Family:</b> ${h(x.reply)}</span>` : ""}</li>`;
+  function repairCardHK(x) {
+    const canCall = x.vendor && x.vendor.phone && ["approved", "called", "visit_scheduled"].includes(x.status);
+    return `<div class="card"><h3>${h(x.room || "Problem")}: ${h(x.description)}</h3>
+      <p style="display:flex;gap:6px;flex-wrap:wrap;margin:4px 0"><span class="pill ${x.urgency === "safety" ? "bad" : x.urgency === "urgent" ? "warn" : ""}">${x.urgency === "safety" ? "Danger" : x.urgency === "urgent" ? "Urgent" : "Normal"}</span><span class="pill ${x.status === "closed" ? "ok" : "info"}">${h(REPAIR[x.status])}</span></p>
+      ${x.visit_at ? `<p>Visit: <b>${h(x.visit_at.replace("T", " "))}</b></p>` : ""}${x.next_followup_at && x.status !== "closed" ? `<p class="small muted">Next check: ${fmtDay(x.next_followup_at)}</p>` : ""}
+      ${x.status === "reported" ? '<p class="small muted">Wait. The family will say if you can call.</p>' : ""}
+      ${canCall ? `<div class="row" style="margin-top:8px"><a class="btn go" href="tel:${h(x.vendor.phone.replace(/[^+\d]/g, ""))}">📞 Call ${h(x.vendor.name)}</a><button class="btn line" data-a="aftercall" data-id="${x.id}">What did they say?</button></div>` : ""}
+      ${["approved", "called", "visit_scheduled"].includes(x.status) && !canCall ? `<button class="btn line" data-a="aftercall" data-id="${x.id}">Write what happened</button>` : ""}
+    </div>`;
+  }
+  async function rulesView() {
+    const d = await get("/api/hh/rules");
+    if (!d.rules.length) return header("Rules", "") + '<p class="muted">No rules yet. The owner imports them.</p>';
+    return header("House rules", "Read and follow") + cachedNote(d) + d.rules.map((r) => `<a class="card" style="display:block;text-decoration:none;color:inherit" href="#rule/${h(r.doc)}"><b>${h(r.title)}</b>${r.family_only ? ' <span class="pill">Family</span>' : ""}</a>`).join("");
+  }
+  async function ruleView(r) {
+    const d = await get("/api/hh/rules");
+    const x = d.rules.find((y) => y.doc === r.id);
+    if (!x) return '<p class="muted">Not found.</p>';
+    return `<div class="top noprint"><button class="iconbtn" data-a="back">← Back</button></div><div class="card"><h2 style="font-size:1.2em">${h(x.source_title)}</h2>
+      ${x.sections.map((s) => `${s.heading ? `<h3 style="margin-top:14px">${h(s.heading)}</h3>` : ""}${s.intro.map((p) => `<p>${h(p)}</p>`).join("")}${s.items.length ? `<ul>${s.items.map((i) => `<li>${h(i)}</li>`).join("")}</ul>` : ""}`).join("")}
+      ${x.callouts.map((c) => `<div class="safety" style="white-space:pre-line">${h(c)}</div>`).join("")}
+      <p class="small muted">From: ${h(x.source_file)}</p></div>`;
+  }
+  function moreView() {
+    const fam = isFam();
+    const links = fam ? [["#shoplist", "🛒 Shopping list"], ["#foodlist", "🍌 Food alerts"], ["#review", "🗓️ Monthly review"], ["#audit", "📜 History (audit log)"], ["#print?type=week", "🖨️ Print this week"], ["#print?type=cycle", "🖨️ Print 4-week cycle"], ["#rules", "📖 House rules"]]
+      .concat(isOwner() ? [["#people", "👥 People and accounts"], ["#settings", "⚙️ Settings"]] : [])
+      : [["#end", "🌙 End of day"], ["#rules", "📖 House rules"], ["#mine", "✔️ My work"], ["#help", "❓ How to use"]];
+    return header("More", me.household.name) + links.map(([u, t]) => `<a class="card" style="display:block;text-decoration:none;color:inherit;font-weight:800" href="${u}">${t}</a>`).join("") +
+      `<div class="card"><h3>Text size</h3><div class="chips">${[["", "A"], ["t1", "A+"], ["t2", "A++"]].map(([c, t]) => `<button class="chip" data-a="text" data-v="${c}" aria-pressed="${(ls.get("hh-text") || "") === c}">${t}</button>`).join("")}</div></div>
+      <div class="card"><p class="small muted">Signed in as ${h(me.user.name)} (${h(me.user.email)})</p><button class="btn line" data-a="signout">Sign out</button></div>`;
+  }
+  function helpView() {
+    return header("How to use", "") + `<div class="card"><ol class="steps">
+      <li><b>TODAY</b> shows your jobs for today.</li><li>Finished a job? Press <b>✓ Done</b>.</li><li>A problem with a job? Press <b>? Need help</b>. The family will answer.</li>
+      <li>Could not do it? Press <b>✗ Not done</b>. Say why if you can.</li><li>Press the job name to see the steps.</li><li><b>THIS WEEK</b>: jobs for any day this week.</li>
+      <li><b>SHOPPING</b>: tell the family what to buy, and food to use soon.</li><li><b>PROBLEMS</b>: tell the family about broken things.</li>
+      <li>Before you finish, open <b>End of day</b> and press Send.</li><li>Friday is your day off. No jobs, no report.</li>
+      <li>"Not sent yet" means no internet. Keep the app open later. It will send.</li></ol></div>`;
+  }
+
+  // ------------------------------------------------------------ family views
+  const famTask = (x, extra) => `<li><a href="#occ/${x.id}"><b>${h(x.title)}</b></a><br><span class="small muted">${fmtDay(x.due_date)}${x.done_at ? " · done " + fmtWhen(x.done_at) + " by " + h(x.done_name) : ""}${x.assigned_name ? " · " + h(x.assigned_name) : ""}</span> <span class="pill st-${x.status}">${h(FAM_STATUS[x.status])}</span>${x.done_note ? `<br><span class="small">Note: ${h(x.done_note)}</span>` : ""}${extra || ""}</li>`;
+  const verifyBtns = (x) => `<div class="row" style="margin-top:6px"><button class="btn go" style="min-height:48px;flex:0 1 auto" data-a="vok" data-id="${x.id}">OK</button><button class="btn bad" style="min-height:48px;flex:0 1 auto" data-a="vredo" data-id="${x.id}">Clean again</button></div>`;
+  const FAMV = {
+    async dash() {
+      const d = await get("/api/hh/dashboard");
+      const s = d.due_today_summary;
+      const st = (n, l, cls, href) => `<a class="stat ${n ? cls : ""}" href="${href}"><b>${n}</b><span>${l}</span></a>`;
+      const needSetup = !me.household.templates;
+      return header("Overview", `${fmtDay(d.today, true)} · Week ${d.cycle_week}`) + cachedNote(d) +
+        (needSetup && isOwner() ? '<div class="banner warn">No tasks yet. Open <a href="#settings">Settings</a> and import the V18 task list.</div>' : "") +
+        (d.rest_today ? '<div class="banner info">🌴 Rest day (Friday or day off): no tasks, reminders or overdue alerts today.</div>' : "") +
+        `<div class="grid">${st(d.due_today.length - (s.finished + s.skipped), "Due today, not reported", "warn", "#cal")}${st(d.overdue.length, "Missed", "bad", "#dash?s=missed")}${st(d.needs_help.length, "Need help", "warn", "#dash?s=help")}
+        ${st(d.needs_reclean.length, "Clean again (open)", "bad", "#dash?s=redo")}${st(d.repairs_action.length, "Repairs to act on", "warn", "#repairs")}${st(d.shopping.length, "Shopping", "warn", "#shoplist")}
+        ${st(d.food.filter((x) => x.status === "open").length, "Food alerts", "bad", "#foodlist")}${st(d.spot_checks.done, `Checks this week (target ${d.spot_checks.target})`, d.spot_checks.done >= d.spot_checks.target ? "ok" : "warn", "#dash?s=check")}</div>
+        ${!d.rest_today ? `<div class="card"><h2>Today</h2><div class="progress"><i style="width:${s.total ? Math.round((s.finished + s.skipped) / s.total * 100) : 0}%"></i></div><p class="small muted">${s.finished} finished · ${s.help} need help · ${s.notdone} not done · ${s.due} due · ${s.total} total. Workload ${d.workload_today} (limit ${d.max_tasks_per_day}).</p></div>` : ""}
+        <div class="two">
+        <div class="card" id="s-check"><h2>Spot checks: ${d.spot_checks.done} of ${d.spot_checks.target} this week</h2><p class="small muted">Check a few jobs. Done is not the same as checked.</p>
+          <button class="btn line" data-a="pick">Pick ${d.spot_checks.target} for me</button><div id="picked"></div>
+          ${d.to_verify.length ? `<details class="fold"><summary>All finished jobs this week (${d.to_verify.length})</summary><ul class="list">${d.to_verify.map((x) => famTask(x, verifyBtns(x))).join("")}</ul></details>` : '<p class="muted">Nothing finished yet this week.</p>'}</div>
+        <div class="card" id="s-help"><h2>Need help (${d.needs_help.length})</h2>${d.needs_help.length ? `<ul class="list">${d.needs_help.map((x) => famTask(x, `<div class="row" style="margin-top:6px"><button class="btn info" style="min-height:48px" data-a="reply" data-id="${x.id}">Answer</button></div>`)).join("")}</ul>` : '<p class="muted">Nobody waiting.</p>'}</div>
+        <div class="card" id="s-missed"><h2>Missed (${d.overdue.length})</h2>${d.rest_today ? '<p class="muted">Paused on rest days.</p>' : d.overdue.length ? `<p class="small muted">Approve a move to ${fmtDay(d.proposed_move_to)} or skip with a reason.</p><ul class="list">${d.overdue.slice(0, 60).map((x) => famTask(x, `<div class="row" style="margin-top:6px"><button class="btn line" style="min-height:44px" data-a="move" data-id="${x.id}" data-d="${d.proposed_move_to}">Move to ${fmtDay(d.proposed_move_to)}</button><button class="btn line" style="min-height:44px" data-a="skip" data-id="${x.id}">Skip…</button></div>`)).join("")}</ul>${d.overdue.length > 60 ? `<p class="small muted">${d.overdue.length - 60} more in the Calendar.</p>` : ""}` : '<p class="muted">Nothing missed.</p>'}</div>
+        <div class="card" id="s-redo"><h2>Clean again: open (${d.needs_reclean.length})</h2>${d.needs_reclean.length ? `<ul class="list">${d.needs_reclean.map((x) => famTask(x)).join("")}</ul>` : '<p class="muted">None.</p>'}</div>
+        <div class="card"><h2>Shopping (${d.shopping.length})</h2>${d.shopping.length ? `<ul class="list">${d.shopping.map(shopFamLi).join("")}</ul>` : '<p class="muted">Nothing asked.</p>'}</div>
+        <div class="card"><h2>Food alerts (${d.food.length})</h2>${d.food.length ? `<ul class="list">${d.food.map(foodFamLi).join("")}</ul>` : '<p class="muted">None.</p>'}</div>
+        <div class="card"><h2>Repairs</h2>${d.repairs.length ? `<ul class="list">${d.repairs.map((x) => `<li><a href="#repair/${x.id}"><b>${h(x.room)}: ${h(x.description)}</b></a><br><span class="pill ${d.repairs_action.includes(x.id) ? "warn" : ""}">${h(REPAIR_FAM[x.status])}</span>${x.next_followup_at ? ` <span class="small muted">follow up ${fmtDay(x.next_followup_at)}</span>` : ""}</li>`).join("")}</ul>` : '<p class="muted">No open repairs.</p>'}</div>
+        <div class="card"><h2>Last end-of-day report</h2>${d.last_shift ? `<p><b>${fmtDay(d.last_shift.date, true)}</b> at ${fmtTime(d.last_shift.created)} by ${h(d.last_shift.user_name)}</p>${d.last_shift.note ? `<p>“${h(d.last_shift.note)}”</p>` : ""}<p class="small muted">${d.last_shift.summary.unfinished.length} unfinished · ${d.last_shift.summary.done} of ${d.last_shift.summary.total} reported</p>` : '<p class="muted">None yet.</p>'}</div>
+        </div>
+        <div class="row"><button class="btn info" data-a="newjob">+ Extra job</button></div>`;
+    },
+    async occ(r) {
+      const t = await get("/api/hh/occ/" + r.id);
+      const photos = t.events.filter((e) => e.photo);
+      return `<div class="top"><button class="iconbtn" data-a="back">← Back</button><h1>${h(t.title)}<span class="sub">${fmtDay(t.due_date, true)}${t.window_start ? " (any day from " + fmtDay(t.window_start) + ")" : ""} · ${h(t.category)} · ${h(FREQ[t.frequency] || "Extra job")}</span></h1></div>
+      <div class="card"><p><span class="pill st-${t.status}">${h(FAM_STATUS[t.status])}</span> ${t.kind !== "routine" ? `<span class="pill info">${h(t.kind)}</span>` : ""} ${t.missed ? '<span class="pill bad">Missed</span>' : ""}</p>
+        <p class="small">Assigned to: <b>${h(t.assigned_name || "anyone")}</b></p>
+        ${t.done_by ? `<p class="small">Staff report: <b>${h(t.done_name)}</b> at ${fmtWhen(t.done_at)}${t.done_note ? ` · “${h(t.done_note)}”` : ""}</p>` : ""}
+        ${t.verify_result ? `<p class="small">Family check: <b>${t.verify_result === "ok" ? "OK" : "Redo"}</b> by ${h(t.verifier_name)} at ${fmtWhen(t.verified_at)}${t.verify_note ? ` · “${h(t.verify_note)}”` : ""}</p>` : ""}
+        ${t.parent ? `<p class="small"><a href="#occ/${t.parent}">Original task</a></p>` : ""}${t.followup ? `<p class="small"><a href="#occ/${t.followup}">Correction task</a></p>` : ""}${t.moved_to ? `<p class="small">Moved: <a href="#occ/${t.moved_to}">new copy</a></p>` : ""}
+        ${t.help_reply ? `<p class="small">Answer given: ${h(t.help_reply)}</p>` : ""}${t.skip_reason ? `<p class="small">Skip reason: ${h(t.skip_reason)}</p>` : ""}
+        <div class="row">
+        ${t.status === "done" || t.status === "corrected" ? verifyBtns(t) : ""}
+        ${t.status === "help" ? `<button class="btn info" data-a="reply" data-id="${t.id}">Answer</button>` : ""}
+        ${isOpen(t) && !t.moved_to ? `<button class="btn line" data-a="move" data-id="${t.id}">Move…</button><button class="btn line" data-a="skip" data-id="${t.id}">Skip…</button><button class="btn line" data-a="assign" data-id="${t.id}">Reassign…</button>` : ""}
+        </div></div>
+      <div class="card"><h3>Steps the housekeeper sees</h3><ol class="steps">${t.steps.map((s) => `<li>${h(s)}</li>`).join("")}</ol>${t.safety.length ? `<div class="safety"><b>Safety</b><ul>${t.safety.map((s) => `<li>${h(s)}</li>`).join("")}</ul></div>` : ""}
+        ${t.source_text ? `<p class="small muted">Original V18 words (${h(t.source_file)}): ${h(t.source_text)}</p>` : ""}${t.template ? `<p class="small"><a href="#tpl/${t.template}">Edit this task's template</a></p>` : ""}</div>
+      ${photos.map((p) => `<div class="card"><p data-photo="${h(p.photo)}">Loading photo…</p><p class="small muted">${fmtWhen(p.created)} by ${h(p.actor_name)}</p></div>`).join("")}
+      <div class="card"><h3>History</h3><ul class="hist">${t.events.map((e) => `<li>${fmtWhen(e.created)}: <b>${h(e.actor_name)}</b> ${h(ACT[e.action] || e.action)}${e.subject_id !== t.id ? ' <span class="small">(linked task)</span>' : ""}${e.note ? ` · “${h(e.note)}”` : ""}</li>`).join("") || "<li>Nothing yet.</li>"}</ul></div>`;
+    },
+    async cal(r) {
+      const v = r.q.get("v") || "week";
+      const base = r.q.get("d") || me.today;
+      if (v === "cycle") return cycleView(base);
+      const ws = weekStartOf(base), we = addDays(ws, 6);
+      const d = await get(`/api/hh/range?from=${ws}&to=${we}`);
+      const days = d.days;
+      const routine = d.items.filter((x) => !x.window_start);
+      const rows = {};
+      for (const x of routine) { const k = (x.kind === "routine" || x.kind === "moved") && x.template ? x.template : x.id; (rows[k] = rows[k] || { title: x.title.replace(/^Clean again: /, ""), cat: x.category, items: {} }); (rows[k].items[x.due_date] = rows[k].items[x.due_date] || []).push(x); }
+      const sel = r.q.get("day");
+      const dayList = sel ? d.items.filter((x) => x.due_date === sel || (x.window_start && x.window_start <= sel && x.due_date >= sel)) : null;
+      return calHead("week", base, ws, we) +
+        `<div class="card"><h2>Week ${d.weeks[0] ? d.weeks[0].cycle_week : ""}: ${sumLine(d.summary)}</h2></div>` +
+        (dayList ? `<div class="card"><h2>${fmtDay(sel, true)}</h2><ul class="list">${dayList.map((x) => famTask(x, x.status === "done" || x.status === "corrected" ? verifyBtns(x) : "")).join("")}</ul></div>` : "") +
+        `<div class="card scroll"><table class="tbl"><thead><tr><th style="min-width:180px">Job</th>${days.map((x) => `<th><a href="#cal?d=${base}&day=${x.date}">${x.weekday.slice(0, 3)} ${+x.date.slice(8)}</a>${x.working ? "" : "<br>OFF"}</th>`).join("")}</tr></thead><tbody>
+        ${Object.values(rows).map((row) => `<tr><td>${h(row.title)}</td>${days.map((x) => `<td>${!x.working ? "" : (row.items[x.date] || []).map((o) => `<a href="#occ/${o.id}" class="st-${o.status}" title="${h(FAM_STATUS[o.status])}" aria-label="${h(row.title)} ${x.weekday}: ${h(FAM_STATUS[o.status])}">${SYM[o.status]}${o.missed ? "!" : ""}</a>`).join(" ")}</td>`).join("")}</tr>`).join("")}
+        </tbody></table><p class="small muted">☐ due · ✓ done · ✓✓ checked OK · ? help · ✗ not done · ↺ redo · – skipped · ! missed</p></div>
+        <div class="card"><h2>Jobs for this week</h2><ul class="list">${d.items.filter((x) => x.window_start).map((x) => famTask(x, x.status === "done" || x.status === "corrected" ? verifyBtns(x) : "")).join("") || '<li class="muted">None.</li>'}</ul></div>`;
+    },
+    async tasks() {
+      const d = await get("/api/hh/templates");
+      const groups = {};
+      for (const t of d.items) (groups[t.category] = groups[t.category] || []).push(t);
+      return header("Tasks", `${d.items.filter((t) => t.active).length} active task templates`) +
+        `<div class="row"><button class="btn go" data-a="newtpl">+ New task</button><button class="btn info" data-a="newjob">+ Extra job for one day</button></div>` +
+        Object.keys(groups).map((g) => `<div class="card"><h2>${h(g)} (${groups[g].length})</h2><ul class="list">${groups[g].map((t) => `<li><a href="#tpl/${t.id}"><b>${h(t.title)}</b></a>${t.active ? "" : ' <span class="pill">Off</span>'}<br><span class="small muted">${h(schedText(t))} · ${h(t.area || "")} · v${t.version}</span></li>`).join("")}</ul></div>`).join("");
+    },
+    async tpl(r) {
+      const d = await get("/api/hh/templates/" + r.id);
+      const t = d.template;
+      return `<div class="top"><button class="iconbtn" data-a="back">← Back</button><h1>Edit task<span class="sub">${h(t.code)} · version ${t.version}</span></h1></div>
+      <form id="tf" class="card">${tplFields(t)}<label class="f">Why are you changing it? (kept in history)<input class="i" name="reason" maxlength="300"></label>
+      <button class="btn go full" type="submit" style="margin-top:12px">Save</button></form>
+      <div class="card"><h3>Original V18 words (cannot change)</h3><p>${h(t.source_text)}</p><p class="small muted">${h(t.source_file)}</p></div>
+      <div class="card"><h3>Version history</h3><ul class="hist">${d.versions.map((v) => `<li>v${v.version} · ${fmtWhen(v.created)} · ${h(v.changed_by)} · ${h(v.reason)}<br>${h(v.snapshot.title)} · ${h(schedText(v.snapshot))}</li>`).join("")}</ul></div>`;
+    },
+    async repairs() {
+      const [r, v] = await Promise.all([get("/api/hh/repairs"), get("/api/hh/vendors")]);
+      const open = r.items.filter((x) => x.status !== "closed" && x.status !== "cancelled");
+      const closed = r.items.filter((x) => x.status === "closed" || x.status === "cancelled");
+      return header("Repairs", "Reported → approved → called → visit → work done → closed") +
+        `<button class="btn line" data-a="newrepair">+ Report a problem</button>` +
+        (open.map((x) => repairCardFam(x, v.items)).join("") || '<p class="muted">No open repairs.</p>') +
+        (closed.length ? `<details class="fold"><summary>Closed (${closed.length})</summary>${closed.map((x) => repairCardFam(x, v.items)).join("")}</details>` : "") +
+        `<div class="card"><h2>Approved vendors</h2><ul class="list">${v.items.map((x) => `<li><b>${h(x.name)}</b> · ${h(x.trade)} · <a href="tel:${h(x.phone)}">${h(x.phone)}</a>${x.active ? "" : ' <span class="pill">Off</span>'}${isOwner() ? ` <button class="linkbtn" data-a="vendor" data-id="${x.id}">Edit</button>` : ""}</li>`).join("") || '<li class="muted">None yet.</li>'}</ul>${isOwner() ? '<button class="btn line" data-a="vendor">+ Add vendor</button>' : ""}</div>`;
+    },
+    async repair(r) {
+      const [x, v] = await Promise.all([get("/api/hh/repairs/" + r.id), get("/api/hh/vendors")]);
+      return `<div class="top"><button class="iconbtn" data-a="back">← Back</button></div>` + repairCardFam(x, v.items) +
+        `<div class="card"><h3>History</h3><ul class="hist">${x.events.map((e) => `<li>${fmtWhen(e.created)}: <b>${h(e.actor_name)}</b> ${h(e.action)}${e.to && e.to !== e.from ? " → " + h(REPAIR_FAM[e.to] || e.to) : ""}${e.note ? ` · “${h(e.note)}”` : ""}${e.data && e.data.cost ? " · cost " + h(e.data.cost) : ""}${e.photo ? ` <span data-photo="${h(e.photo)}"></span>` : ""}</li>`).join("")}</ul></div>`;
+    },
+    async shoplist() {
+      const d = await get("/api/hh/shopping");
+      const open = d.items.filter((x) => x.status === "requested" || x.status === "approved");
+      return header("Shopping", "") + `<button class="btn line" data-a="newshop">+ Add item</button><div class="card"><h2>Open (${open.length})</h2><ul class="list">${open.map(shopFamLi).join("") || '<li class="muted">Nothing.</li>'}</ul></div>
+      <div class="card"><h2>History</h2><ul class="list">${d.items.filter((x) => !open.includes(x)).slice(0, 100).map(shopFamLi).join("") || '<li class="muted">Nothing.</li>'}</ul></div>`;
+    },
+    async foodlist() {
+      const d = await get("/api/hh/food");
+      return header("Food alerts", "") + `<div class="card"><ul class="list">${d.items.map(foodFamLi).join("") || '<li class="muted">None.</li>'}</ul></div>`;
+    },
+    async people() {
+      if (!isOwner()) return '<p class="muted">Owner only.</p>';
+      const d = await get("/api/hh/members");
+      return header("People and accounts", "") +
+        `<div class="card"><ul class="list">${d.members.map((m) => `<li><b>${h(m.name)}</b> <span class="pill">${m.role === "supervisor" ? "family" : h(m.role)}</span>${m.active ? "" : ' <span class="pill bad">Off</span>'}<br><span class="small muted">${h(m.email)}</span>
+          ${m.user !== me.user.id ? `<div class="row" style="margin-top:6px"><button class="linkbtn" data-a="mrename" data-id="${m.id}" data-v="${h(m.name)}">Rename</button>${m.role !== "owner" ? `<button class="linkbtn" data-a="mrole" data-id="${m.id}" data-v="${m.role === "housekeeper" ? "supervisor" : "housekeeper"}">Make ${m.role === "housekeeper" ? "family" : "housekeeper"}</button><button class="linkbtn" data-a="mactive" data-id="${m.id}" data-v="${m.active ? "0" : "1"}">${m.active ? "Turn off" : "Turn on"}</button>` : ""}${m.role === "housekeeper" ? `<button class="linkbtn" data-a="mpw" data-id="${m.id}">New password</button>` : ""}</div>` : ""}</li>`).join("")}</ul></div>
+        <div class="card"><h2>Invite someone</h2><p class="small muted">They open the link on their phone, make an account (or sign in) and join. The code works once, for 7 days.</p>
+          <div class="row"><button class="btn go" data-a="invite" data-v="housekeeper">Invite housekeeper</button><button class="btn info" data-a="invite" data-v="supervisor">Invite family member</button></div><div id="invout"></div>
+          ${d.invites.length ? `<p class="small muted">${d.invites.length} unused code(s).</p>` : ""}</div>
+        <div class="card"><form id="caf"><h2>Or make the housekeeper's account yourself</h2><p class="small muted">Use this if she has no easy email access. Give her the email and password on paper. Her phone stays signed in.</p>
+          <label class="f">Name<input class="i" name="display_name" maxlength="80" required></label><label class="f">Email (her email, or one you choose)<input class="i" name="email" type="email" required></label>
+          <label class="f">Password (8+ characters)<input class="i" name="password" minlength="8" required></label><button class="btn go full" type="submit" style="margin-top:12px">Make account</button></form></div>`;
+    },
+    async settings() {
+      if (!isOwner()) return '<p class="muted">Owner only.</p>';
+      const d = await get("/api/hh/settings");
+      const s = d.settings;
+      const days = [0, 1, 2, 3, 4, 6];
+      return header("Settings", me.household.name) +
+        `<form id="stf" class="card"><h2>Working time</h2><p class="small muted">Agree these with the housekeeper. Friday is always a full rest day.</p>
+        <label class="f">Household name<input class="i" name="name" value="${h(d.name)}" maxlength="120"></label>
+        <div class="row"><label class="f">Work starts<input class="i" type="time" name="work_start" value="${h(s.work_start)}"></label><label class="f">Work ends<input class="i" type="time" name="work_end" value="${h(s.work_end)}"></label></div>
+        <label class="f">Breaks (one per line, like 13:00-14:00)<textarea class="i" name="breaks">${h((s.breaks || []).map((b) => b.start + "-" + b.end).join("\n"))}</textarea></label>
+        <label class="f">Other rest days each week (Friday is always off)</label><div class="chips">${days.map((x) => `<label class="chip"><input type="checkbox" name="rest" value="${x}" ${s.rest_days.includes(x) ? "checked" : ""}> ${DAYS[x]}</label>`).join("")}</div>
+        <label class="f">Days off (holidays, leave): one date per line, like 2026-12-18<textarea class="i" name="off_dates">${h((s.off_dates || []).join("\n"))}</textarea></label>
+        <h2 style="margin-top:16px">Calendar</h2>
+        <div class="row"><label class="f">Week starts on<select class="i" name="week_starts">${days.map((x) => `<option value="${x}" ${+s.week_starts === x ? "selected" : ""}>${DAYS[x]}</option>`).join("")}</select></label>
+        <label class="f">Week 1 starts on (4-week cycle)<input class="i" type="date" name="cycle_start" value="${h(s.cycle_start)}"></label></div>
+        <h2 style="margin-top:16px">Checks and limits</h2>
+        <div class="row"><label class="f">Spot checks per week<input class="i" type="number" min="0" max="50" name="spot_checks_per_week" value="${s.spot_checks_per_week}"></label>
+        <label class="f">Max tasks per day (warning)<input class="i" type="number" min="1" max="200" name="max_tasks_per_day" value="${s.max_tasks_per_day}"></label>
+        <label class="f">Keep photos (days, 0 = forever)<input class="i" type="number" min="0" max="1000" name="photo_retention_days" value="${s.photo_retention_days}"></label></div>
+        <label class="f">Jobs go to<select class="i" name="default_assignee"><option value="">Anyone (first housekeeper who reports)</option>${me.people.map((p) => `<option value="${p.id}" ${s.default_assignee === p.id ? "selected" : ""}>${h(p.name)}</option>`).join("")}</select></label>
+        <button class="btn go full" type="submit" style="margin-top:14px">Save settings</button></form>
+        <div class="card"><h2>Task list (V18)</h2><p>${me.household.templates} task templates. ${me.household.seed_digest ? "Imported seed " + h(me.household.seed_digest) + "." : "Not imported yet."}</p>
+        <label class="f">Import household_seed_v18.json (safe to repeat: existing tasks are kept)<input class="i" type="file" accept="application/json,.json" id="seedfile"></label><button class="btn info" data-a="import">Import</button></div>`;
+    },
+    async audit(r) {
+      const from = r.q.get("from") || addDays(me.today, -14), to = r.q.get("to") || me.today, type = r.q.get("type") || "";
+      const d = await get(`/api/hh/events?from=${from}&to=${to}${type ? "&type=" + type : ""}`);
+      window.__audit = d.items;
+      return header("History (audit log)", "Every change is kept. Nothing can be edited or deleted.") +
+        `<form id="af" class="card noprint"><div class="row"><label class="f">From<input class="i" type="date" name="from" value="${from}"></label><label class="f">To<input class="i" type="date" name="to" value="${to}"></label>
+        <label class="f">Type<select class="i" name="type">${["", "task", "shopping", "food", "repair", "template", "settings", "member", "shift"].map((x) => `<option ${x === type ? "selected" : ""} value="${x}">${x || "all"}</option>`).join("")}</select></label></div>
+        <div class="row"><button class="btn line" type="submit">Show</button><button class="btn line" type="button" data-a="csvaudit">Download CSV</button><button class="btn line" type="button" data-a="print">Print</button></div></form>
+        <div class="card scroll"><table class="tbl"><thead><tr><th>When</th><th>Who</th><th>What</th><th>Item</th><th>Change</th><th>Note</th></tr></thead><tbody>
+        ${d.items.map((e) => `<tr><td>${fmtWhen(e.created)}</td><td>${h(e.actor_name)}</td><td>${h(e.subject_type)}</td><td>${e.subject_type === "task" ? `<a href="#occ/${e.subject_id}">${h(e.subject_id)}</a>` : h(e.subject_id)}</td><td>${h(e.action)}${e.from || e.to ? ` (${h(e.from)}→${h(e.to)})` : ""}</td><td>${h(e.note)}</td></tr>`).join("")}</tbody></table></div>`;
+    },
+    async review(r) { return reviewView(r.q.get("d") || me.today); },
+    async print(r) { return printView(r.q.get("type") || "week", r.q.get("d") || me.today); },
+    rules: rulesView, rule: ruleView, more: moreView,
+  };
+  function weekStartOf(d) { const ws = (me.settings.week_starts || 0); return addDays(d, -((dow(d) - ws + 7) % 7)); }
+  function cycleStartOf(d) { const base = weekStartOf(me.settings.cycle_start); const wk = Math.floor((Date.parse(weekStartOf(d)) - Date.parse(base)) / 6048e5); const w = ((wk % 4) + 4) % 4; return addDays(base, (wk - w) * 7); }
+  const sumLine = (s) => `${s.finished} of ${s.total - s.skipped - s.moved} finished · ${s.verified_ok} checked OK · ${s.redo} redo · ${s.missed} missed · ${s.help} help · ${s.notdone} not done`;
+  function calHead(v, base, from, to) {
+    const step = v === "week" ? 7 : 28;
+    return header("Calendar", `${fmtDay(from)} to ${fmtDay(to)}`) + `<div class="row noprint"><a class="btn line" href="#cal?v=${v}&d=${addDays(base, -step)}">← Back</a><a class="btn line" href="#cal?v=${v}&d=${me.today}">Today</a><a class="btn line" href="#cal?v=${v}&d=${addDays(base, step)}">Next →</a></div>
+      <div class="tabs noprint" role="tablist"><button role="tab" aria-selected="${v === "week"}" data-go="#cal?v=week&d=${base}">Week</button><button role="tab" aria-selected="${v === "cycle"}" data-go="#cal?v=cycle&d=${base}">4 weeks</button>
+      <button data-go="#print?type=${v === "week" ? "week" : "cycle"}&d=${base}">🖨️ Print</button><button data-a="csv" data-from="${from}" data-to="${to}">⬇️ CSV</button></div>`;
+  }
+  async function cycleView(base) {
+    const cs = cycleStartOf(base), ce = addDays(cs, 27);
+    const d = await get(`/api/hh/range?from=${cs}&to=${ce}`);
+    const monthly = d.items.filter((x) => x.window_start);
+    return calHead("cycle", base, cs, ce) +
+      `<div class="card"><h2>4-week total: ${sumLine(d.summary)}</h2><p class="small muted">Six working days a week. Friday off.</p></div>
+      <div class="card scroll"><table class="tbl"><thead><tr><th>Week</th><th>Dates</th><th>Planned</th><th>Finished</th><th>Checked OK</th><th>Redo</th><th>Missed</th><th>Help</th><th>Not done</th><th>Skipped</th></tr></thead><tbody>
+      ${d.weeks.map((w) => `<tr><td><b>Week ${w.cycle_week}</b></td><td><a href="#cal?v=week&d=${w.start}">${fmtDay(w.start)}</a></td><td>${w.summary.total - w.summary.moved}</td><td>${w.summary.finished}</td><td>${w.summary.verified_ok}</td><td>${w.summary.redo}</td><td>${w.summary.missed}</td><td>${w.summary.help}</td><td>${w.summary.notdone}</td><td>${w.summary.skipped}</td></tr>`).join("")}</tbody></table></div>
+      <div class="card"><h2>Monthly and weekly jobs</h2><table class="tbl"><thead><tr><th>When</th><th>Task</th><th>Status</th></tr></thead><tbody>${monthly.map((x) => `<tr><td>${x.cycle_week ? "Week " + x.cycle_week : "Cycle"}</td><td><a href="#occ/${x.id}">${h(x.title)}</a></td><td class="st-${x.status}">${h(FAM_STATUS[x.status])}${x.missed ? " (missed)" : ""}</td></tr>`).join("")}</tbody></table></div>
+      ${d.weeks.map((w) => w.incomplete.length ? `<details class="fold card"><summary>Week ${w.cycle_week}: ${w.incomplete.length} incomplete</summary><ul class="list">${w.incomplete.map((x) => `<li><a href="#occ/${x.id}">${h(x.title)}</a> · ${fmtDay(x.due_date)} · ${h(FAM_STATUS[x.status])}</li>`).join("")}</ul></details>` : "").join("")}`;
+  }
+  async function reviewView(base) {
+    const cs = cycleStartOf(base), ce = addDays(cs, 27);
+    const [d, ev, rep, shop] = await Promise.all([get(`/api/hh/range?from=${cs}&to=${ce}`), get(`/api/hh/events?from=${cs}&to=${ce}&type=task`), get("/api/hh/repairs"), get("/api/hh/shopping")]);
+    const checks = ev.items.filter((e) => e.action === "verified_ok" || e.action === "redo");
+    const byId = Object.fromEntries(d.items.map((x) => [x.id, x]));
+    const unfinishedMonthly = d.items.filter((x) => x.window_start && ["due", "help", "notdone"].includes(x.status) && !x.moved_to);
+    const probs = d.items.filter((x) => x.kind !== "redo" && (x.missed || x.status === "redo" || x.status === "notdone"));
+    const reps = rep.items.filter((x) => x.created.slice(0, 10) >= addDays(cs, -1) || (x.status !== "closed" && x.status !== "cancelled"));
+    return header("Monthly review", `4-week cycle ${fmtDay(cs)} to ${fmtDay(ce)}`) +
+      `<div class="row noprint"><a class="btn line" href="#review?d=${addDays(cs, -28)}">← Back</a><a class="btn line" href="#review?d=${addDays(cs, 28)}">Next →</a><button class="btn line" data-a="print">🖨️ Print</button></div>
+      <div class="card"><h2>A. Family spot checks (target ${me.settings.spot_checks_per_week} a week)</h2><table class="tbl"><thead><tr><th>Week</th><th>Job checked</th><th>Result</th><th>By</th></tr></thead><tbody>
+      ${checks.slice().reverse().map((e) => { const x = byId[e.subject_id]; return `<tr><td>${x ? "Week " + x.cycle_week : ""}</td><td>${h(x ? x.title : e.subject_id)}</td><td>${e.action === "verified_ok" ? "OK" : "CLEAN AGAIN"}</td><td>${h(e.actor_name)}</td></tr>`; }).join("") || '<tr><td colspan="4">No checks yet.</td></tr>'}</tbody></table></div>
+      <div class="card"><h2>B. Jobs not done or done badly (${probs.length})</h2><table class="tbl"><thead><tr><th>Date</th><th>Job</th><th>Status</th><th>Fix by</th></tr></thead><tbody>
+      ${probs.slice(0, 300).map((x) => `<tr><td>${fmtDay(x.due_date)}</td><td>${h(x.title)}</td><td>${h(FAM_STATUS[x.status])}${x.missed ? " (missed)" : ""}</td><td>${x.followup ? "correction task" : x.moved_to ? "moved" : ""}</td></tr>`).join("") || '<tr><td colspan="4">None.</td></tr>'}</tbody></table></div>
+      <div class="card"><h2>C. Maintenance calls and follow-up</h2><table class="tbl"><thead><tr><th>Date</th><th>Problem / room</th><th>Status</th><th>Next visit</th><th>Fixed?</th></tr></thead><tbody>
+      ${reps.map((x) => `<tr><td>${fmtWhen(x.created)}</td><td>${h(x.room)}: ${h(x.description)}</td><td>${h(REPAIR_FAM[x.status])}</td><td>${h(x.visit_at || x.next_followup_at || "")}</td><td>${x.status === "closed" ? "Yes" : "No"}</td></tr>`).join("") || '<tr><td colspan="5">None.</td></tr>'}</tbody></table></div>
+      <div class="card"><h2>End of month</h2><p><b>Unfinished monthly jobs:</b> ${unfinishedMonthly.map((x) => h(x.title)).join("; ") || "none"}</p><p><b>Supplies to buy:</b> ${shop.items.filter((x) => x.status === "requested" || x.status === "approved").map((x) => h(x.item)).join("; ") || "none"}</p>
+      <p class="printonly">Staff initials: ________ Family initials: ________ Review date: ________ · Ask before paid repairs or letting workers inside.</p></div>`;
+  }
+  async function printView(type, base) {
+    if (type === "cycle") {
+      const cs = cycleStartOf(base), ce = addDays(cs, 27);
+      const d = await get(`/api/hh/range?from=${cs}&to=${ce}`);
+      const monthly = d.items.filter((x) => x.window_start);
+      return `<div class="noprint row"><button class="btn line" data-a="back">← Back</button><button class="btn go" data-a="print">🖨️ Print or save as PDF</button></div>
+        <h1 style="font-size:16pt;margin:6px 0">MONTHLY AND OCCASIONAL JOBS · ${fmtDay(cs)} to ${fmtDay(ce)}</h1><p class="small">Friday is OFF. Housekeeper: DONE only when finished. Family: CHECKED only for jobs you inspect.</p>
+        <table class="tbl"><thead><tr><th style="width:12%">When</th><th>Task</th><th style="width:14%">Done</th><th style="width:16%">Family check</th></tr></thead><tbody>
+        ${monthly.map((x) => `<tr><td>${x.cycle_week ? "WEEK " + x.cycle_week : x.frequency === "every_3_months" ? "EVERY 3 MONTHS" : x.frequency === "every_6_months" ? "EVERY 6 MONTHS" : ""}${x.frequency === "weekly_any" ? " (weekly)" : ""}</td><td>${h(x.title)}</td><td>${["done", "corrected", "verified_ok"].includes(x.status) ? "✓ " + fmtDay(x.done_at ? x.done_at.slice(0, 10) : x.due_date) : "☐"}</td><td>${x.verify_result === "ok" ? "✓ OK" : x.verify_result === "redo" ? "CLEAN AGAIN" : "☐"}</td></tr>`).join("")}</tbody></table>
+        <h2 style="font-size:12pt">Week totals</h2><table class="tbl"><thead><tr><th>Week</th><th>Planned</th><th>Finished</th><th>Checked OK</th><th>Redo</th><th>Missed</th></tr></thead><tbody>${d.weeks.map((w) => `<tr><td>Week ${w.cycle_week} (${fmtDay(w.start)})</td><td>${w.summary.total - w.summary.moved}</td><td>${w.summary.finished}</td><td>${w.summary.verified_ok}</td><td>${w.summary.redo}</td><td>${w.summary.missed}</td></tr>`).join("")}</tbody></table>`;
+    }
+    const ws = weekStartOf(base), we = addDays(ws, 6);
+    const d = await get(`/api/hh/range?from=${ws}&to=${we}`);
+    const work = d.days.filter((x) => x.working);
+    const rows = {};
+    for (const x of d.items.filter((y) => !y.window_start)) { const k = x.template || x.id; (rows[k] = rows[k] || { title: x.title, items: {} }).items[x.due_date] = x; }
+    const mark = (o) => !o ? "" : o.moved_to ? "→" : ["done", "corrected", "verified_ok"].includes(o.status) ? "✓" : o.status === "skipped" ? "–" : o.status === "help" ? "?" : o.status === "notdone" ? "✗" : "☐";
+    return `<div class="noprint row"><button class="btn line" data-a="back">← Back</button><button class="btn go" data-a="print">🖨️ Print or save as PDF</button></div>
+      <h1 style="font-size:16pt;margin:6px 0">WEEKLY CHECKLIST · Week ${d.weeks[0] ? d.weeks[0].cycle_week : ""} · ${fmtDay(ws)} to ${fmtDay(we)}</h1><p class="small">Friday = full day OFF. Tick ONLY after the job is done. Use separate cloths for toilet / bathroom / kitchen / floor.</p>
+      <table class="tbl"><thead><tr><th style="width:46%">JOB</th>${work.map((x) => `<th>${x.weekday.slice(0, 3).toUpperCase()} ${+x.date.slice(8)}</th>`).join("")}</tr></thead><tbody>
+      ${Object.values(rows).map((r) => `<tr><td>${h(r.title)}</td>${work.map((x) => `<td style="text-align:center">${mark(r.items[x.date])}</td>`).join("")}</tr>`).join("")}</tbody></table>
+      <h2 style="font-size:12pt">Jobs for this week</h2><table class="tbl"><tbody>${d.items.filter((y) => y.window_start).map((x) => `<tr><td>${h(x.title)}</td><td style="width:16%">${mark(x)}</td></tr>`).join("")}</tbody></table>`;
+  }
+  const shopFamLi = (x) => `<li><b>${h(x.item)}</b>${x.quantity ? " · " + h(x.quantity) : ""} <span class="pill ${x.urgency === "today" ? "bad" : x.urgency === "soon" ? "warn" : ""}">${h(URG[x.urgency])}</span> <span class="pill">${h(SHOP[x.status])}</span>${x.times_asked > 1 ? ` <span class="small muted">×${x.times_asked}</span>` : ""}<br><span class="small muted">${h(x.requested_name)} · ${fmtWhen(x.created)}</span>${x.note ? `<br><span class="small">${h(x.note)}</span>` : ""}${x.has_photo ? ` <button class="linkbtn" data-a="shopphoto" data-id="${x.id}">Photo</button>` : ""}
+    ${x.status === "requested" || x.status === "approved" ? `<div class="row" style="margin-top:6px">${x.status === "requested" ? `<button class="btn line" style="min-height:44px" data-a="shopst" data-v="approved" data-id="${x.id}">Approve</button>` : ""}<button class="btn go" style="min-height:44px" data-a="shopst" data-v="bought" data-id="${x.id}">Bought</button><button class="btn line" style="min-height:44px" data-a="shopst" data-v="not_needed" data-id="${x.id}">Not needed</button></div>` : ""}</li>`;
+  const foodFamLi = (x) => `<li><b>${h(x.item)}</b> <span class="pill ${x.issue === "use_soon" ? "warn" : "bad"}">${h(FOOD[x.issue])}</span> <span class="pill">${h(FOODST[x.status])}</span><br><span class="small muted">${h(x.reported_name)} · ${fmtWhen(x.created)}</span>${x.note ? `<br>${h(x.note)}` : ""}${x.reply ? `<br><span class="small">Answer: ${h(x.reply)}</span>` : ""}
+    ${x.status !== "done" ? `<div class="row" style="margin-top:6px">${x.status === "open" ? `<button class="btn line" style="min-height:44px" data-a="foodst" data-v="seen" data-id="${x.id}">Seen</button>` : ""}<button class="btn go" style="min-height:44px" data-a="foodreply" data-id="${x.id}">Answer and close</button></div>` : ""}</li>`;
+  function repairCardFam(x, vendors) {
+    const st = x.status, closed = st === "closed" || st === "cancelled";
+    return `<div class="card"><h3><a href="#repair/${x.id}">${h(x.room || "Problem")}: ${h(x.description)}</a></h3>
+      <p><span class="pill ${x.urgency === "safety" ? "bad" : x.urgency === "urgent" ? "warn" : ""}">${x.urgency === "safety" ? "Safety" : h(x.urgency)}</span> <span class="pill info">${h(REPAIR_FAM[st])}</span> <span class="small muted">by ${h(x.reported_name)} · ${fmtWhen(x.created)}</span></p>
+      ${x.vendor ? `<p class="small">Vendor: <b>${h(x.vendor.name)}</b> <a href="tel:${h(x.vendor.phone)}">${h(x.vendor.phone)}</a></p>` : ""}${x.visit_at ? `<p class="small">Visit: ${h(x.visit_at.replace("T", " "))}</p>` : ""}${x.next_followup_at && !closed ? `<p class="small">Next follow-up: ${fmtDay(x.next_followup_at)}</p>` : ""}${x.outcome ? `<p class="small">Result: ${h(x.outcome)}</p>` : ""}
+      ${x.has_photo ? `<button class="linkbtn" data-a="repphoto" data-id="${x.id}">See photo</button>` : ""}
+      ${closed ? "" : `<div class="row" style="margin-top:6px">${st === "reported" ? `<button class="btn go" data-a="rapprove" data-id="${x.id}">Approve contact…</button>` : ""}
+        ${st !== "reported" ? `<button class="btn line" data-a="aftercall" data-id="${x.id}">Log call / visit…</button>` : ""}
+        <button class="btn line" data-a="rfollow" data-id="${x.id}">Follow-up date…</button>
+        ${st === "work_done" || st !== "reported" ? `<button class="btn go" data-a="rclose" data-id="${x.id}">Confirm fixed and close</button>` : ""}
+        <button class="btn line" data-a="rnote" data-id="${x.id}">Note / cost…</button><button class="btn line" data-a="rcancel" data-id="${x.id}">Cancel…</button></div>`}
+    </div>`;
+  }
+  function schedText(t) {
+    if (t.frequency === "weekly") return "Every " + DAYS[t.weekday];
+    if (t.frequency === "monthly") return "Week " + t.week_of_month + " of each 4-week cycle";
+    if (t.frequency === "every_3_months" || t.frequency === "every_6_months") return "Every " + (t.interval_cycles || (t.frequency === "every_3_months" ? 3 : 6)) + " cycles";
+    return FREQ[t.frequency] || t.frequency;
+  }
+  function tplFields(t) {
+    t = t || { frequency: "weekly", weekday: 0, steps: [], safety: [], priority: "normal", active: true, category: "Weekly chores", area: "" };
+    const cats = ["Daily", "Weekly chores", "Appliances and tools", "Monthly and occasional"];
+    return `<label class="f">Task (short, simple English)<input class="i" name="title" value="${h(t.title || "")}" maxlength="300" required></label>
+      <label class="f">Steps (one per line)<textarea class="i" name="steps" rows="5">${h((t.steps || []).join("\n"))}</textarea></label>
+      <label class="f">Safety notes (one per line)<textarea class="i" name="safety" rows="3">${h((t.safety || []).join("\n"))}</textarea></label>
+      <div class="row"><label class="f">Category<select class="i" name="category">${cats.map((c) => `<option ${t.category === c ? "selected" : ""}>${c}</option>`).join("")}</select></label><label class="f">Area<input class="i" name="area" value="${h(t.area || "")}" maxlength="60"></label></div>
+      <div class="row"><label class="f">How often<select class="i" name="frequency">${Object.keys(FREQ).map((k) => `<option value="${k}" ${t.frequency === k ? "selected" : ""}>${FREQ[k]}</option>`).join("")}</select></label>
+      <label class="f">Weekday (for every week)<select class="i" name="weekday">${[0, 1, 2, 3, 4, 6].map((x) => `<option value="${x}" ${t.weekday === x ? "selected" : ""}>${DAYS[x]}</option>`).join("")}</select></label>
+      <label class="f">Week (for monthly)<select class="i" name="week_of_month">${[1, 2, 3, 4].map((x) => `<option value="${x}" ${t.week_of_month === x ? "selected" : ""}>Week ${x}</option>`).join("")}</select></label>
+      <label class="f">Every N cycles (3/6 months)<input class="i" type="number" min="1" max="13" name="interval_cycles" value="${h(t.interval_cycles || "")}"></label></div>
+      <div class="row"><label class="f">Priority<select class="i" name="priority">${["normal", "high", "low"].map((x) => `<option ${t.priority === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+      <label class="f"><input type="checkbox" name="active" ${t.active ? "checked" : ""}> Active</label><label class="f"><input type="checkbox" name="requires_photo" ${t.requires_photo ? "checked" : ""}> Ask for a photo</label></div>`;
+  }
+  function tplBody(f) {
+    const v = (n) => f.elements[n] ? f.elements[n].value : undefined;
+    const freq = v("frequency");
+    return { title: v("title"), steps: v("steps"), safety: v("safety"), category: v("category"), area: v("area"), frequency: freq,
+      weekday: freq === "weekly" ? v("weekday") : undefined, week_of_month: freq === "monthly" ? v("week_of_month") : undefined,
+      interval_cycles: freq.indexOf("every_") === 0 ? (v("interval_cycles") || (freq === "every_3_months" ? 3 : 6)) : undefined,
+      priority: v("priority"), active: f.elements.active.checked, requires_photo: f.elements.requires_photo.checked, reason: v("reason") };
+  }
+  function csv(rows) { return rows.map((r) => r.map((c) => { c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(",")).join("\n"); }
+  function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
+
+  // ------------------------------------------------------------ actions
+  const REASONS_HELP = { unclear: "I don't understand", supplies: "No supplies", no_time: "Not enough time", tool: "Broken tool", unsafe: "Not safe", other: "Other" };
+  const REASONS_NO = { no_time: "Not enough time", supplies: "No supplies", tool: "Broken tool", unclear: "I don't know how", other: "Other" };
+  async function doTask(id, action, note, reason, photo) {
+    const card = $("#t-" + id);
+    if (card) { const a = $(".acts", card); if (a) a.outerHTML = `<div class="state wait" role="status">⏳ Sending…</div>`; }
+    const r = await act("/api/hh/occ/" + id, { action, note: note || "", reason: reason || "" }, id, photo);
+    if (r.ok) toast(action === "done" ? "✓ Saved. Thank you!" : action === "undo" ? "Undone." : "Sent to the family.");
+    else if (r.queued) toast("Not sent yet. It will send when the internet is back.");
+    else toast(r.error.message);
+    softRefresh();
+  }
+  document.addEventListener("click", async (e) => {
+    const go = e.target.closest("[data-go]");
+    if (go) { location.hash = go.dataset.go; return; }
+    const b = e.target.closest("[data-a]");
+    if (!b) return;
+    const a = b.dataset.a, id = b.dataset.id;
+    try {
+      if (a === "done") return doTask(id, "done");
+      if (a === "undo") return doTask(id, "undo");
+      if (a === "help" || a === "notdone") {
+        const help = a === "help";
+        return openSheet(`<form><h2 id="sheetT">${help ? "What do you need?" : "Why not done?"}</h2><p class="muted small">${help ? "The family will answer." : "You can skip this."}</p>${chips("reason", help ? REASONS_HELP : REASONS_NO, "")}
+          <label class="f">Say more (you can skip)<input class="i noauto" name="note" maxlength="300"></label>${photoInput()}
+          <button class="btn ${help ? "help" : "no"} full" type="submit" style="margin-top:12px">Send</button></form>`, async (f) => {
+          const reason = f.elements.reason.value, label = (help ? REASONS_HELP : REASONS_NO)[reason] || "";
+          const note = [label, f.elements.note.value.trim()].filter(Boolean).join(": ");
+          const photo = await photoOf(f); sheet.close(); await doTask(id, a, note, reason, photo);
+        });
+      }
+      if (a === "back") { history.length > 1 ? history.back() : (location.hash = ""); return; }
+      if (a === "reload") { me = null; return render(); }
+      if (a === "flush") return flush();
+      if (a === "signout") { signOut(); return render(); }
+      if (a === "text") { document.documentElement.classList.remove("t1", "t2"); if (b.dataset.v) document.documentElement.classList.add(b.dataset.v); ls.set("hh-text", b.dataset.v); return render(); }
+      if (a === "print") return window.print();
+      if (a === "newshop") return openSheet(`<form><h2 id="sheetT">What to buy?</h2><label class="f">Item<input class="i" name="item" maxlength="120" required placeholder="Example: Dish soap"></label>
+        <label class="f">How much (you can skip)<input class="i noauto" name="quantity" maxlength="60" placeholder="Example: 2 bottles"></label><label class="f">When?</label>${chips("urgency", URG, "normal")}${photoInput()}
+        <button class="btn go full" type="submit" style="margin-top:12px">Send</button></form>`, async (f) => {
+        if (!f.elements.item.value.trim()) throw new Error("Please write what to buy.");
+        const photo = await photoOf(f);
+        const r = await act("/api/hh/shopping", { item: f.elements.item.value, quantity: f.elements.quantity.value, urgency: f.elements.urgency.value }, "", photo);
+        sheet.close(); toast(r.ok ? (r.data.duplicate ? "Already on the list. We told the family again." : "Sent to the family.") : r.queued ? "Not sent yet. It will send later." : r.error.message); softRefresh();
+      });
+      if (a === "newfood") return openSheet(`<form><h2 id="sheetT">Food problem</h2><label class="f">Which food?<input class="i" name="item" maxlength="120" required placeholder="Example: Bananas"></label>
+        <label class="f">What is the problem?</label>${chips("issue", FOOD, "use_soon")}<label class="f">Say more (you can skip)<input class="i noauto" name="note" maxlength="300"></label>${photoInput()}
+        <div class="safety"><b>⚠️</b>If you are not sure food is safe, do NOT serve it. Ask the family.</div>
+        <button class="btn help full" type="submit">Send</button></form>`, async (f) => {
+        if (!f.elements.item.value.trim()) throw new Error("Please write the food.");
+        const photo = await photoOf(f);
+        const r = await act("/api/hh/food", { item: f.elements.item.value, issue: f.elements.issue.value, note: f.elements.note.value }, "", photo);
+        sheet.close(); toast(r.ok ? "Sent to the family." : r.queued ? "Not sent yet. It will send later." : r.error.message); softRefresh();
+      });
+      if (a === "newrepair") return openSheet(`<form><h2 id="sheetT">Report a problem</h2><label class="f">Where?</label>${chips("room", { Kitchen: "Kitchen", Bathroom: "Bathroom", Bedroom: "Bedroom", "Living room": "Living room", Outside: "Outside", Other: "Other" }, "")}
+        <label class="f">What is wrong?<input class="i" name="description" maxlength="300" required placeholder="Example: Water under the sink"></label>
+        <label class="f">How bad?</label>${chips("urgency", { normal: "Normal", urgent: "Urgent", safety: "Danger" }, "normal")}${photoInput()}
+        <div class="safety"><b>⚠️</b>Danger (fire, gas, electric, big leak)? Tell the family NOW too. Do not fix it yourself.</div>
+        <button class="btn bad full" type="submit">Send</button></form>`, async (f) => {
+        if (!f.elements.description.value.trim()) throw new Error("Please say what is wrong.");
+        const photo = await photoOf(f);
+        const r = await act("/api/hh/repairs", { room: f.elements.room.value, description: f.elements.description.value, urgency: f.elements.urgency.value }, "", photo);
+        sheet.close(); toast(r.ok ? "Sent to the family." : r.queued ? "Not sent yet. It will send later." : r.error.message); softRefresh();
+      });
+      if (a === "aftercall") return openSheet(`<form><h2 id="sheetT">What happened?</h2>${chips("step", { visit: "They will come", called: "Called, no answer / call again", work_done: "Work is done", not_fixed: "Still broken" }, "visit")}
+        <label class="f">Visit day and time (if they will come)<input class="i noauto" type="datetime-local" name="visit_at"></label><label class="f">Next check day<input class="i noauto" type="date" name="next" min="${me.today}"></label>
+        <label class="f">What did they say?<input class="i noauto" name="note" maxlength="300"></label>${photoInput()}<button class="btn go full" type="submit">Save</button></form>`, async (f) => {
+        const step = f.elements.step.value, body = { step, note: f.elements.note.value };
+        if (step === "visit") { if (!f.elements.visit_at.value) throw new Error("Choose the visit day."); body.visit_at = f.elements.visit_at.value.replace("T", " "); }
+        if (f.elements.next.value) body.next_followup_at = f.elements.next.value;
+        const photo = await photoOf(f);
+        const r = await act("/api/hh/repairs/" + id, body, id, photo);
+        if (r.error) throw r.error; sheet.close(); toast(r.ok ? "Saved." : "Not sent yet. It will send later."); softRefresh();
+      });
+      if (a === "shopcancel") { const r = await act("/api/hh/shopping/" + id, { status: "cancelled" }, id); if (r.error) toast(r.error.message); return softRefresh(); }
+      // family
+      if (a === "vok") { await api("POST", `/api/hh/occ/${id}/verify`, { result: "ok" }); toast("Checked: OK"); return softRefresh(); }
+      if (a === "vredo") return openSheet(`<form><h2 id="sheetT">Clean again</h2><p class="small muted">The Done record stays. A new correction job goes to the housekeeper in working hours.</p><label class="f">What is wrong? (she will see this)<input class="i" name="note" maxlength="300" placeholder="Example: Dust under the sofa"></label><button class="btn bad full" type="submit" style="margin-top:12px">Ask to clean again</button></form>`, async (f) => {
+        const r = await api("POST", `/api/hh/occ/${id}/verify`, { result: "redo", note: f.elements.note.value }); sheet.close(); toast("Correction job made for " + fmtDay(r.followup.due_date)); softRefresh(); });
+      if (a === "reply") return openSheet(`<form><h2 id="sheetT">Answer</h2><label class="f">Your answer (simple English)<input class="i" name="note" maxlength="300" required></label><button class="btn info full" type="submit" style="margin-top:12px">Send</button></form>`, async (f) => {
+        await api("POST", `/api/hh/occ/${id}/reply`, { note: f.elements.note.value }); sheet.close(); toast("Answer sent. The job is back on her list."); softRefresh(); });
+      if (a === "move") return openSheet(`<form><h2 id="sheetT">Move to another day</h2><p class="small muted">The original stays in history as missed. Friday is not allowed.</p><label class="f">Day<input class="i" type="date" name="date" value="${h(b.dataset.d || "")}" min="${me.today}" required></label><button class="btn go full" type="submit" style="margin-top:12px">Move</button></form>`, async (f) => {
+        if (dow(f.elements.date.value) === 5) throw new Error("Friday is a rest day. Choose another day.");
+        await api("POST", `/api/hh/occ/${id}/move`, { date: f.elements.date.value }); sheet.close(); toast("Moved."); softRefresh(); });
+      if (a === "skip") return openSheet(`<form><h2 id="sheetT">Skip this task</h2><label class="f">Reason (required)<input class="i" name="reason" maxlength="300" required></label><button class="btn line full" type="submit" style="margin-top:12px">Skip</button></form>`, async (f) => {
+        await api("POST", `/api/hh/occ/${id}/skip`, { reason: f.elements.reason.value }); sheet.close(); toast("Skipped."); softRefresh(); });
+      if (a === "assign") return openSheet(`<form><h2 id="sheetT">Give this task to</h2><select class="i" name="user"><option value="">Anyone</option>${me.people.map((p) => `<option value="${p.id}">${h(p.name)}</option>`).join("")}</select><button class="btn go full" type="submit" style="margin-top:12px">Save</button></form>`, async (f) => {
+        await api("POST", `/api/hh/occ/${id}/assign`, { user: f.elements.user.value }); sheet.close(); toast("Saved."); softRefresh(); });
+      if (a === "pick") { const r = await api("GET", "/api/hh/spotcheck"); $("#picked").innerHTML = r.items.length ? `<ul class="list">${r.items.map((x) => famTask(x, verifyBtns(x))).join("")}</ul>` : '<p class="muted">No finished jobs to check yet this week.</p>'; return; }
+      if (a === "newjob") return openSheet(`<form><h2 id="sheetT">Extra job</h2><label class="f">Job (simple English)<input class="i" name="title" maxlength="300" required></label><label class="f">Steps (one per line, you can skip)<textarea class="i" name="steps"></textarea></label>
+        <div class="row"><label class="f">Day<input class="i" type="date" name="date" min="${me.today}" required value="${me.working_today ? me.today : ""}"></label><label class="f">Priority<select class="i" name="priority"><option>normal</option><option>high</option><option>low</option></select></label></div>
+        <input type="hidden" name="force" value=""><button class="btn go full" type="submit" style="margin-top:12px">Add job</button></form>`, async (f) => {
+        if (dow(f.elements.date.value) === 5) throw new Error("Friday is a rest day. Choose another day.");
+        try {
+          await api("POST", "/api/hh/jobs", { title: f.elements.title.value, steps: f.elements.steps.value, date: f.elements.date.value, priority: f.elements.priority.value, force: !!f.elements.force.value });
+        } catch (err) {
+          if (err.status === 409 && err.data && err.data.warning === "workload") { f.elements.force.value = "1"; $("button[type=submit]", f).textContent = "Add anyway"; throw err; }
+          throw err;
+        }
+        sheet.close(); toast("Job added."); softRefresh();
+      });
+      if (a === "newtpl") return openSheet(`<form><h2 id="sheetT">New task</h2>${tplFields()}<button class="btn go full" type="submit" style="margin-top:12px">Add task</button></form>`, async (f) => {
+        const r = await api("POST", "/api/hh/templates", tplBody(f)); sheet.close(); toast("Task added. It starts today."); location.hash = "#tpl/" + r.template.id; });
+      if (a === "shopst") { await api("POST", "/api/hh/shopping/" + id, { status: b.dataset.v }); toast("Saved."); return softRefresh(); }
+      if (a === "foodst") { await api("POST", "/api/hh/food/" + id, { status: b.dataset.v }); return softRefresh(); }
+      if (a === "foodreply") return openSheet(`<form><h2 id="sheetT">Answer about this food</h2>${chips("q", { "Use it today": "Use it today", "Throw it away": "Throw it away", "Keep it": "Keep it", "I will check": "I will check" }, "")}
+        <label class="f">Or write (simple English)<input class="i noauto" name="reply" maxlength="300"></label><button class="btn go full" type="submit" style="margin-top:12px">Send and close</button></form>`, async (f) => {
+        await api("POST", "/api/hh/food/" + id, { status: "done", reply: f.elements.reply.value || f.elements.q.value }); sheet.close(); softRefresh(); });
+      if (a === "rapprove") { const v = await api("GET", "/api/hh/vendors"); return openSheet(`<form><h2 id="sheetT">Approve contact</h2><p class="small muted">The housekeeper may then call this vendor. She cannot agree prices or pay.</p>
+        <label class="f">Vendor<select class="i" name="vendor"><option value="">(none: family will call)</option>${v.items.filter((x) => x.active).map((x) => `<option value="${x.id}">${h(x.name)} · ${h(x.trade)}</option>`).join("")}</select></label><label class="f">Note to her<input class="i noauto" name="note" maxlength="300"></label>
+        <button class="btn go full" type="submit" style="margin-top:12px">Approve</button></form>`, async (f) => { await api("POST", "/api/hh/repairs/" + id, { step: "approve", vendor: f.elements.vendor.value, note: f.elements.note.value }); sheet.close(); softRefresh(); }); }
+      if (a === "rfollow") return openSheet(`<form><h2 id="sheetT">Follow-up date</h2><input class="i" type="date" name="d" min="${me.today}" required><button class="btn go full" type="submit" style="margin-top:12px">Save</button></form>`, async (f) => { await api("POST", "/api/hh/repairs/" + id, { step: "followup", next_followup_at: f.elements.d.value }); sheet.close(); softRefresh(); });
+      if (a === "rclose") return openSheet(`<form><h2 id="sheetT">Confirm fixed and close</h2><label class="f">Note<input class="i noauto" name="note" maxlength="300"></label><button class="btn go full" type="submit" style="margin-top:12px">Close repair</button></form>`, async (f) => { await api("POST", "/api/hh/repairs/" + id, { step: "close", note: f.elements.note.value }); sheet.close(); softRefresh(); });
+      if (a === "rcancel") return openSheet(`<form><h2 id="sheetT">Cancel repair</h2><label class="f">Reason<input class="i" name="note" maxlength="300" required></label><button class="btn bad full" type="submit" style="margin-top:12px">Cancel repair</button></form>`, async (f) => { await api("POST", "/api/hh/repairs/" + id, { step: "cancel", note: f.elements.note.value }); sheet.close(); softRefresh(); });
+      if (a === "rnote") return openSheet(`<form><h2 id="sheetT">Note or cost</h2><label class="f">Note<input class="i" name="note" maxlength="300" required></label><label class="f">Agreed cost (family only)<input class="i noauto" name="cost" maxlength="60"></label><button class="btn go full" type="submit" style="margin-top:12px">Save</button></form>`, async (f) => { const body = { step: "note", note: f.elements.note.value }; if (f.elements.cost.value) body.cost = f.elements.cost.value; await api("POST", "/api/hh/repairs/" + id, body); sheet.close(); softRefresh(); });
+      if (a === "repphoto" || a === "shopphoto") { location.hash = a === "repphoto" ? "#repair/" + id : "#audit?type=shopping"; return; }
+      if (a === "vendor") { const v = id ? (await api("GET", "/api/hh/vendors")).items.find((x) => x.id === id) : { active: true };
+        return openSheet(`<form><h2 id="sheetT">${id ? "Edit" : "Add"} vendor</h2><label class="f">Name<input class="i" name="name" value="${h(v.name || "")}" required></label><label class="f">Phone<input class="i" name="phone" type="tel" value="${h(v.phone || "")}"></label>
+          <label class="f">Trade<input class="i" name="trade" value="${h(v.trade || "")}" placeholder="Plumber, AC, Electrician"></label><label class="f">Notes<input class="i" name="notes" value="${h(v.notes || "")}"></label><label class="f"><input type="checkbox" name="active" ${v.active ? "checked" : ""}> Active</label>
+          <button class="btn go full" type="submit" style="margin-top:12px">Save</button></form>`, async (f) => { await api("POST", "/api/hh/vendors" + (id ? "/" + id : ""), { name: f.elements.name.value, phone: f.elements.phone.value, trade: f.elements.trade.value, notes: f.elements.notes.value, active: f.elements.active.checked }); sheet.close(); softRefresh(); }); }
+      if (a === "invite") { const r = await api("POST", "/api/hh/invites", { role: b.dataset.v }); const link = location.origin + location.pathname + "#join=" + r.code;
+        $("#invout").innerHTML = `<div class="banner ok">Code: <b style="font-size:1.3em;letter-spacing:.08em">${h(r.code)}</b><br>Link: <a href="${h(link)}">${h(link)}</a><br><span class="small">Works once, for 7 days. Send it only to this person.</span></div>`; return; }
+      if (a === "mrename") return openSheet(`<form><h2 id="sheetT">Rename</h2><input class="i" name="n" value="${h(b.dataset.v)}" maxlength="80"><button class="btn go full" type="submit" style="margin-top:12px">Save</button></form>`, async (f) => { await api("POST", `/api/hh/members/${id}/rename`, { display_name: f.elements.n.value }); sheet.close(); me = null; render(); });
+      if (a === "mrole") { await api("POST", `/api/hh/members/${id}/role`, { role: b.dataset.v }); return softRefresh(); }
+      if (a === "mactive") { await api("POST", `/api/hh/members/${id}/active`, { active: b.dataset.v === "1" }); return softRefresh(); }
+      if (a === "mpw") { if (!confirm("Make a new password for her? The old one stops working.")) return; const r = await api("POST", `/api/hh/members/${id}/password`, {});
+        return openSheet(`<h2 id="sheetT">New password</h2><p>Write it on paper for her:</p><p style="font-size:1.6em;font-weight:800;letter-spacing:.05em">${h(r.password)}</p><p class="small muted">Shown once. It is not saved anywhere you can see again.</p>`); }
+      if (a === "import") { const fi = $("#seedfile"); if (!fi.files[0]) return toast("Choose the seed file first."); const seed = JSON.parse(await fi.files[0].text()); const r = await api("POST", "/api/hh/import", { seed }); toast(`Imported: ${r.added} new, ${r.kept} kept.`); me = null; return render(); }
+      if (a === "csv") { const d = await api("GET", `/api/hh/range?from=${b.dataset.from}&to=${b.dataset.to}`);
+        download(`household_tasks_${b.dataset.from}_${b.dataset.to}.csv`, csv([["date", "window_start", "cycle_week", "category", "task", "kind", "status", "missed", "assigned", "done_by", "done_at_qatar", "done_note", "verify_result", "verified_by", "verified_at_qatar", "verify_note", "skip_reason"]]
+          .concat(d.items.map((x) => [x.due_date, x.window_start, x.cycle_week, x.category, x.title, x.kind, x.status, x.missed ? "yes" : "", x.assigned_name, x.done_name, fmtWhen(x.done_at), x.done_note, x.verify_result, x.verifier_name, fmtWhen(x.verified_at), x.verify_note, x.skip_reason])))); return; }
+      if (a === "csvaudit") { download("household_history.csv", csv([["time_qatar", "who", "type", "item", "action", "from", "to", "note"]].concat((window.__audit || []).map((e) => [fmtWhen(e.created), e.actor_name, e.subject_type, e.subject_id, e.action, e.from, e.to, e.note])))); return; }
+    } catch (err) { showErr(err); }
+  });
+  document.addEventListener("submit", async (e) => {
+    const f = e.target;
+    if (f.closest("dialog")) return;
+    if (f.id === "df") { e.preventDefault(); const id = parseRoute().id; const photo = await photoOf(f); await doTask(id, "done", f.elements.note.value, "", photo); history.back(); return; }
+    if (f.id === "ef") { e.preventDefault(); const r = await act("/api/hh/shift", { note: f.elements.note.value }, "shift"); toast(r.ok ? "Sent. Thank you! Rest well." : r.queued ? "Not sent yet. It will send when the internet is back." : r.error.message); return softRefresh(); }
+    if (f.id === "tf") { e.preventDefault(); try { await api("POST", "/api/hh/templates/" + parseRoute().id, tplBody(f)); toast("Saved. Future days use the new version."); softRefresh(); } catch (err) { showErr(err, f); } return; }
+    if (f.id === "caf") { e.preventDefault(); try { await api("POST", "/api/hh/members", { display_name: f.elements.display_name.value, email: f.elements.email.value, password: f.elements.password.value }); toast("Account made."); me = null; render(); } catch (err) { showErr(err, f); } return; }
+    if (f.id === "af") { e.preventDefault(); location.hash = `#audit?from=${f.elements.from.value}&to=${f.elements.to.value}&type=${f.elements.type.value}`; return; }
+    if (f.id === "stf") { e.preventDefault();
+      try {
+        const breaks = f.elements.breaks.value.split("\n").map((l) => l.trim()).filter(Boolean).map((l) => { const m = l.match(/^(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})$/); if (!m) throw new Error("Breaks look like 13:00-14:00"); const p = (s) => s.padStart(5, "0"); return { start: p(m[1]), end: p(m[2]) }; });
+        const rest = $$("input[name=rest]:checked", f).map((x) => +x.value).concat([5]);
+        await api("POST", "/api/hh/settings", { name: f.elements.name.value, work_start: f.elements.work_start.value, work_end: f.elements.work_end.value, breaks, rest_days: rest,
+          off_dates: f.elements.off_dates.value.split("\n").map((s) => s.trim()).filter(Boolean), week_starts: f.elements.week_starts.value, cycle_start: f.elements.cycle_start.value,
+          spot_checks_per_week: f.elements.spot_checks_per_week.value, max_tasks_per_day: f.elements.max_tasks_per_day.value, photo_retention_days: f.elements.photo_retention_days.value, default_assignee: f.elements.default_assignee.value });
+        toast("Settings saved."); me = null; render();
+      } catch (err) { showErr(err, f); }
+    }
+  });
+
+  // ------------------------------------------------------------ start
+  async function start() {
+    me = null;
+    if (auth) { await refreshAuth(); }
+    await render();
+    flush();
+  }
+  if ("serviceWorker" in navigator && !LOCAL) navigator.serviceWorker.register("sw.js").catch(() => {});
+  window.HH = { flush, queue: loadQ };
+  start();
+})();

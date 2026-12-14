@@ -1,0 +1,14 @@
+{
+ "name": "Home Tasks",
+ "short_name": "Home Tasks",
+ "description": "Household jobs, shopping and repairs.",
+ "start_url": "/sites/household/",
+ "scope": "/sites/household/",
+ "display": "standalone",
+ "background_color": "#f6f4ef",
+ "theme_color": "#f6f4ef",
+ "icons": [
+  {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+ ]
+}
