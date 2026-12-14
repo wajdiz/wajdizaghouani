@@ -16,7 +16,7 @@ export async function call(token, method, path, body, opt = {}) {
     if (body instanceof FormData) payload = body;
     else if (body !== undefined) { headers["Content-Type"] = "application/json"; payload = JSON.stringify(body); }
     const r = await fetch(API + path, { method, headers, body: payload });
-    if (r.status === 429 && tries < 20) { await sleep(1500); continue; }
+    if (r.status === 429 && tries < 60) { await sleep(1500); continue; }
     const text = await r.text();
     let j = null; try { j = JSON.parse(text); } catch (e) { j = text; }
     if (opt.raw) return { status: r.status, body: j, headers: r.headers, ok: r.ok };

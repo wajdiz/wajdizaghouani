@@ -227,7 +227,7 @@ function occJSON(c, o, tm, full) {
     verify_note: o.getString("verify_note"), parent: o.getString("parent"), followup: o.getString("followup"), moved_to: o.getString("moved_to"),
     help_reply: o.getString("help_reply"), skip_reason: o.getString("skip_reason"), has_photo: !!o.getString("photo"),
     requires_photo: t ? t.getBool("requires_photo") : false, sort: t ? t.getInt("sort") : 9999,
-    missed: !!OPEN[st] && due < c.today && !o.getString("moved_to"),
+    missed: !!OPEN[st] && due < c.today && !o.getString("moved_to") && !!o.getString("assigned"),
   };
   const steps = js(o, "steps");
   out.steps = steps && steps.length ? steps : (t ? (js(t, "steps") || []) : []);
@@ -646,6 +646,7 @@ function templateHistory(c, id) {
 // ---------------------------------------------------------------- household setup, members, invites
 function setup(c) {
   if (c.hh) fail(409, "You already have a household.");
+  if (firstHousehold() && $os.getenv("HH_TEST_MODE") !== "1") fail(409, "The household already exists. Use Join as admin.");
   const allowed = str($os.getenv("HH_OWNER_EMAILS")).toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
   const email = c.user.email().toLowerCase();
   if (allowed.indexOf(email) < 0) fail(403, "This account cannot create a household. Ask the owner for an invite.");
@@ -695,9 +696,28 @@ function importSeed(c) {
   });
   return { ok: true, added, kept, total: added + kept };
 }
+function ownerListed(c) { return str($os.getenv("HH_OWNER_EMAILS")).toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).indexOf(c.user.email().toLowerCase()) >= 0; }
+function firstHousehold() { const l = $app.findRecordsByFilter("hh_households", "id != ''", "created", 1, 0); return l.length ? l[0] : null; }
+// An admin email listed in HH_OWNER_EMAILS joins the existing household as admin (owner role).
+function joinAdmin(c) {
+  if (c.hh) fail(409, "You are already in a household.");
+  if (!ownerListed(c)) fail(403, "This account is not on the admin list.");
+  if (!c.user.verified()) fail(403, "Please confirm your email first (check your inbox).");
+  const hh = firstHousehold(); if (!hh) fail(404, "No household yet. Create it instead.");
+  $app.runInTransaction((tx) => {
+    const m = new Record(tx.findCollectionByNameOrId("hh_members"));
+    m.set("household", hh.id); m.set("user", c.uid); m.set("role", "owner"); m.set("display_name", str(body(c.e).display_name, 80) || c.user.getString("name"));
+    m.set("active", true); m.set("created_by", c.uid);
+    tx.save(m);
+    c.hh = hh; c.names[c.uid] = m.getString("display_name") || "Admin";
+    event(tx, c, "member", m.id, "joined", "", "", "", { data: { role: "owner", via: "admin list" } });
+  });
+  return { ok: true };
+}
 function me(c) {
-  if (!c.hh) return { member: false, can_setup: str($os.getenv("HH_OWNER_EMAILS")).toLowerCase().split(",").map((s) => s.trim()).indexOf(c.user.email().toLowerCase()) >= 0,
-    user: { id: c.uid, name: c.user.getString("name"), email: c.user.email(), verified: c.user.verified() } };
+  if (!c.hh) { const listed = ownerListed(c), hh = listed ? firstHousehold() : null;
+    return { member: false, can_setup: listed && (!hh || $os.getenv("HH_TEST_MODE") === "1"), can_join_admin: listed && !!hh,
+    user: { id: c.uid, name: c.user.getString("name"), email: c.user.email(), verified: c.user.verified() } }; }
   const st = c.st;
   const out = { member: true, role: c.role, user: { id: c.uid, name: nameOf(c, c.uid), email: c.user.email() },
     household: { id: c.hh.id, name: c.hh.getString("name"), start_date: c.hh.getString("start_date"), seed_digest: c.hh.getString("seed_digest"),
@@ -725,7 +745,7 @@ function hashCode(code) { return $security.sha256("hh-invite:" + code.toUpperCas
 function invite(c) {
   need(c, "owner");
   const b = body(c.e), role = str(b.role);
-  if (role !== "housekeeper" && role !== "supervisor") fail(400, "Choose housekeeper or family.");
+  if (["housekeeper", "supervisor", "owner"].indexOf(role) < 0) fail(400, "Choose housekeeper, family or admin.");
   const code = $security.randomStringWithAlphabet(10, "ABCDEFGHJKLMNPQRSTUVWXYZ23456789");
   $app.runInTransaction((tx) => {
     const r = new Record(tx.findCollectionByNameOrId("hh_invites"));
@@ -756,7 +776,7 @@ function join(c) {
     const st = settingsOf(hh);
     if (inv.getString("role") === "housekeeper" && !st.default_assignee) {
       st.default_assignee = c.uid; hh.set("settings", st); tx.save(hh);
-      for (const o of tx.findRecordsByFilter("hh_occurrences", "household = {:h} && assigned = '' && status = 'due'", "", 0, 0, { h: hh.id })) { o.set("assigned", c.uid); tx.save(o); }
+      for (const o of tx.findRecordsByFilter("hh_occurrences", "household = {:h} && assigned = '' && status = 'due' && due_date >= {:d}", "", 0, 0, { h: hh.id, d: localParts(nowFor(c.e, hh), hh).date })) { o.set("assigned", c.uid); tx.save(o); }
     }
     c.hh = hh; c.names[c.uid] = m.getString("display_name");
     event(tx, c, "member", m.id, "joined", "", "", "", { data: { role: m.getString("role") } });
@@ -773,7 +793,7 @@ function memberPost(c, id, what) {
     const r = tx.findRecordById("hh_members", m.id);
     if (what === "rename") { r.set("display_name", str(b.display_name, 80)); tx.save(r); event(tx, c, "member", r.id, "renamed", "", "", r.getString("display_name")); }
     else if (what === "role") {
-      const role = str(b.role); if (["housekeeper", "supervisor"].indexOf(role) < 0) fail(400, "Bad role.");
+      const role = str(b.role); if (["housekeeper", "supervisor", "owner"].indexOf(role) < 0) fail(400, "Bad role.");
       const was = r.getString("role"); r.set("role", role); tx.save(r); event(tx, c, "member", r.id, "role_changed", was, role, "");
     } else if (what === "active") {
       r.set("active", !!b.active); tx.save(r); event(tx, c, "member", r.id, b.active ? "activated" : "deactivated", "", "", "");
@@ -809,7 +829,7 @@ function createAccount(c) {
     const st = settingsOf(hh);
     if (!st.default_assignee) {
       st.default_assignee = u.id; hh.set("settings", st); tx.save(hh);
-      for (const o of tx.findRecordsByFilter("hh_occurrences", "household = {:h} && assigned = '' && status = 'due'", "", 0, 0, { h: hh.id })) { o.set("assigned", u.id); tx.save(o); }
+      for (const o of tx.findRecordsByFilter("hh_occurrences", "household = {:h} && assigned = '' && status = 'due' && due_date >= {:d}", "", 0, 0, { h: hh.id, d: c.today })) { o.set("assigned", u.id); tx.save(o); }
     }
     c.names[u.id] = name;
     event(tx, c, "member", m.id, "account_created", "", "", name, { data: { role: "housekeeper" } });
@@ -1118,6 +1138,37 @@ function spotPick(c) {
   return { items: pool.slice(0, Math.max(1, c.st.spot_checks_per_week || 2)) };
 }
 
+// Move or skip every missed task at once (supervisor approval in one step).
+function missedBulk(c) {
+  need(c, "supervisor");
+  const b = body(c.e), what = str(b.action), reason = str(b.reason, 300);
+  if (what !== "move" && what !== "skip") fail(400, "Choose move or skip.");
+  if (!isWorking(c.today, c.st)) fail(409, "Rest day: nothing to do today.");
+  if (what === "skip" && !reason) fail(400, "Please write a reason.");
+  const to = nextWorking(c.today, c.st, false);
+  const list = $app.findRecordsByFilter("hh_occurrences", "household = {:h} && due_date < {:d} && due_date >= {:a} && moved_to = '' && assigned != '' && (status = 'due' || status = 'help' || status = 'notdone')", "due_date", 0, 0,
+    { h: c.hh.id, d: c.today, a: addDays(c.today, -28) });
+  let n = 0;
+  $app.runInTransaction((tx) => {
+    const col = tx.findCollectionByNameOrId("hh_occurrences");
+    for (const r of list) {
+      const o = tx.findRecordById("hh_occurrences", r.id);
+      const cur = o.getString("status");
+      if (what === "skip") { o.set("skip_reason", reason); setStatus(tx, c, o, "skipped", "skipped", reason); n++; continue; }
+      const m = new Record(col);
+      for (const k of ["household", "template", "title", "priority", "assigned"]) m.set(k, o.get(k));
+      m.set("steps", js(o, "steps") || []); m.set("kind", "moved"); m.set("due_date", to); m.set("status", "due"); m.set("parent", o.id);
+      m.set("created_by", c.uid); m.set("cycle_week", cycleInfo(to, c.st).week);
+      tx.save(m);
+      o.set("moved_to", m.id); tx.save(o);
+      event(tx, c, "task", o.id, "moved", cur, cur, reason, { data: { to: m.id, date: to, bulk: true } });
+      event(tx, c, "task", m.id, "created_moved", "", "due", reason, { data: { from: o.id } });
+      n++;
+    }
+  });
+  return { ok: true, count: n, date: what === "move" ? to : "" };
+}
+
 // ---------------------------------------------------------------- nightly job
 function nightly(app) {
   for (const hh of app.findRecordsByFilter("hh_households", "id != ''", "", 0, 0)) {
@@ -1147,6 +1198,7 @@ function route(e, method) {
     case "me": out = me(c); break;
     case "setup": if (G) fail(405, "POST only"); out = setup(c); break;
     case "join": if (G) fail(405, "POST only"); out = join(c); break;
+    case "joinadmin": if (G) fail(405, "POST only"); out = joinAdmin(c); break;
     case "import": need(c, "owner"); out = importSeed(c); break;
     case "today": need(c, "housekeeper"); { const d = q(e, "date") || c.today; parseDay(d); if (ROLES[c.role] < 2 && (d < addDays(c.today, -6) || d > addDays(c.today, 6))) fail(403, "You can see this week only."); out = dayView(c, d); } break;
     case "week": need(c, "housekeeper"); { const d = q(e, "date") || c.today; parseDay(d); if (ROLES[c.role] < 2 && Math.abs(daysBetween(c.today, d)) > 7) fail(403, "You can see this week only."); out = weekView(c, d); } break;
@@ -1176,6 +1228,7 @@ function route(e, method) {
     case "photo": photo(c, id); return;
     case "events": out = events(c); break;
     case "spotcheck": out = spotPick(c); break;
+    case "missed": if (G) fail(405, "POST only"); out = missedBulk(c); break;
     default: fail(404, "Unknown address.");
   }
   return e.json(200, out);

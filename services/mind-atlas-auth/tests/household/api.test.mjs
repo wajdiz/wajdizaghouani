@@ -430,6 +430,35 @@ test("Owner account tools: create housekeeper account and reset its password", a
   S.hk.pw = r.password;
 });
 
+test("Admins: listed email joins as admin; invites can make admins; bulk move of missed jobs", async () => {
+  const wife = await makeUser("wife@test.local", "Wife");
+  const pre = await call(wife.token, "GET", "/api/hh/me", undefined, now(TUE));
+  assert.equal(pre.member, false);
+  assert.equal(pre.can_join_admin, true);
+  assert.equal(await status(S.out.token, "POST", "/api/hh/joinadmin", {}, now(TUE)), 403, "not on the list");
+  await call(wife.token, "POST", "/api/hh/joinadmin", { display_name: "Wife" }, now(TUE));
+  const w = await call(wife.token, "GET", "/api/hh/me", undefined, now(TUE));
+  assert.equal(w.role, "owner");
+  assert.equal(w.household.id, (await call(S.owner.token, "GET", "/api/hh/me", undefined, now(TUE))).household.id, "joins the existing household");
+  const inv = await call(w.token || wife.token, "POST", "/api/hh/invites", { role: "owner" }, now(TUE));
+  const extra = await makeUser("admin2@test.local", "Second admin");
+  await call(extra.token, "POST", "/api/hh/join", { code: inv.code }, now(TUE));
+  assert.equal((await call(extra.token, "GET", "/api/hh/me", undefined, now(TUE))).role, "owner");
+  // bulk move: every missed job goes to the next working day, never Friday
+  const day = "2026-12-14"; // Monday: Sunday 13 Dec jobs are missed -> moved to Tuesday 15 Dec
+  const before = await call(S.owner.token, "GET", "/api/hh/dashboard", undefined, now(day));
+  assert.ok(before.overdue.length > 20);
+  assert.ok(before.overdue.every((x) => x.assigned), "only assigned jobs count as missed");
+  assert.equal(await status(S.hk.token, "POST", "/api/hh/missed", { action: "move" }, now(day)), 403);
+  const r = await call(wife.token, "POST", "/api/hh/missed", { action: "move" }, now(day));
+  assert.equal(r.date, "2026-12-15");
+  assert.equal(r.count, before.overdue.length);
+  const after = await call(S.owner.token, "GET", "/api/hh/dashboard", undefined, now(day));
+  assert.equal(after.overdue.length, 0);
+  assert.equal(await status(S.owner.token, "POST", "/api/hh/missed", { action: "skip" }, now(day)), 400, "skip needs a reason");
+  assert.equal(await status(S.owner.token, "POST", "/api/hh/missed", { action: "move" }, now("2026-12-18")), 409, "nothing on Friday");
+});
+
 test("AT9: data persists across a server restart (run.sh restarts, then this file checks)", async () => {
   fs.writeFileSync(process.env.HH_STATE, JSON.stringify({ persist: S.persist, hk: S.hk, owner: S.owner }));
 });

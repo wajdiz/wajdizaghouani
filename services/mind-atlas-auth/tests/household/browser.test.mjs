@@ -159,8 +159,8 @@ test("AT12: readable and usable at 320px; keyboard and screen-reader basics", as
   }
   // a sheet (Need help) at 320px
   await p.goto(url(SUNDAY, "#today"));
-  await p.getByRole("button", { name: /^Need help: / }).first().click();
-  await p.getByRole("heading", { name: "What do you need?" }).waitFor();
+  await p.getByRole("button", { name: /^Problem: / }).first().click();
+  await p.getByRole("heading", { name: "What is wrong?" }).waitFor();
   await checkFits(p, "help sheet");
   await p.getByRole("button", { name: "Close" }).click();
   // keyboard only: Tab to the first Done button and press Enter
@@ -180,13 +180,73 @@ test("AT12: readable and usable at 320px; keyboard and screen-reader basics", as
   // family screens at 320px
   const owner = await tok(S.owner);
   const q = await page({ auth: owner, ctx: { viewport: { width: 320, height: 640 } } });
-  for (const h of ["#dash", "#tasks", "#repairs", "#more", "#shoplist", "#people", "#settings"]) {
+  for (const h of ["#dash", "#tasks", "#repairs", "#more", "#shoplist", "#people", "#settings", "#cal"]) {
     await q.goto(url(SUNDAY, h));
     await q.waitForSelector("#app h1");
     await q.waitForTimeout(150);
     await checkFits(q, "family " + h);
   }
   await p.context().close(); await q.context().close();
+});
+
+test("Housekeeper sends shopping, a food alert and a problem from the phone", async () => {
+  const hk = await tok(S.hk);
+  const p = await page({ auth: hk, ctx: { viewport: { width: 360, height: 760 } } });
+  const now = { now: new Date(SUNDAY).toISOString() };
+  await p.goto(url(SUNDAY, "#shop"));
+  await p.getByRole("button", { name: /Need to buy/ }).click();
+  await p.getByLabel("What?").fill("Rice 5 kg");
+  await p.getByRole("button", { name: "Today" }).click();
+  await p.getByRole("button", { name: "Send" }).click();
+  await p.getByText("Rice 5 kg").waitFor();
+  await p.getByRole("button", { name: /Food problem/ }).click();
+  await p.getByLabel("Which food?").fill("Milk");
+  await p.getByRole("button", { name: "Expired" }).click();
+  await p.getByRole("button", { name: "Send" }).click();
+  await p.locator("li", { hasText: "Milk" }).first().waitFor();
+  await p.goto(url(SUNDAY, "#problems"));
+  await p.getByRole("button", { name: /Report a problem/ }).click();
+  await p.getByRole("button", { name: "Bathroom" }).click();
+  await p.getByLabel("What is wrong?").fill("Tap drips");
+  await p.getByRole("button", { name: "Send" }).click();
+  await p.getByText(/Tap drips/).waitFor();
+  const owner = await tok(S.owner);
+  const d = await call(owner.token, "GET", "/api/hh/dashboard", undefined, now);
+  assert.ok(d.shopping.some((x) => x.item === "Rice 5 kg" && x.urgency === "today"));
+  assert.ok(d.food.some((x) => x.item === "Milk" && x.issue === "expired"));
+  assert.ok(d.repairs.some((x) => x.description === "Tap drips" && x.room === "Bathroom"));
+  await p.context().close();
+});
+
+test("Practice: an admin tries the housekeeper screens and nothing is saved", async () => {
+  const owner = await tok(S.owner);
+  const p = await page({ auth: owner });
+  await p.goto(url(SUNDAY, "#more"));
+  await p.getByRole("button", { name: /Try as housekeeper/ }).click();
+  await p.getByText(/Practice\./).first().waitFor();
+  await p.getByRole("heading", { name: /Today/ }).waitFor();
+  assert.equal(await p.locator("nav a", { hasText: "Shopping" }).count(), 1, "housekeeper tabs");
+  const b = p.getByRole("button", { name: /^Done: / }).first();
+  const label = await b.getAttribute("aria-label");
+  await b.click();
+  await p.getByText(/practice: not saved/).waitFor();
+  await p.waitForFunction((l) => !document.querySelector(`[aria-label="${l}"]`), label);
+  const day = await call(owner.token, "GET", "/api/hh/today?date=2026-12-20", undefined, { now: new Date(SUNDAY).toISOString() });
+  const t = day.tasks.find((x) => "Done: " + x.title === label);
+  assert.equal(t.status, "due", "server unchanged");
+  const ev = await call(owner.token, "GET", "/api/hh/occ/" + t.id, undefined, { now: new Date(SUNDAY).toISOString() });
+  assert.equal(ev.events.length, 0, "no history written");
+  // practice shopping
+  await p.goto(url(SUNDAY, "#shop"));
+  await p.getByRole("button", { name: /Need to buy/ }).click();
+  await p.getByLabel("What?").fill("Practice sponge");
+  await p.getByRole("button", { name: "Send" }).click();
+  await p.getByText("Practice sponge").waitFor();
+  const shop = await call(owner.token, "GET", "/api/hh/shopping", undefined, { now: new Date(SUNDAY).toISOString() });
+  assert.ok(!shop.items.some((x) => x.item === "Practice sponge"), "shopping not sent");
+  await p.getByRole("button", { name: "Exit practice" }).click();
+  await p.getByRole("heading", { name: /^Home/ }).waitFor();
+  await p.context().close();
 });
 
 test("Friday: the housekeeper sees a rest day, no jobs and no report", async () => {
@@ -200,8 +260,7 @@ test("Friday: the housekeeper sees a rest day, no jobs and no report", async () 
   const owner = await tok(S.owner);
   const q = await page({ auth: owner });
   await q.goto(url(FRIDAY, "#dash"));
-  await q.getByText(/Rest day \(Friday or day off\)/).waitFor();
-  await q.getByText("Paused on rest days.").waitFor();
+  await q.getByText(/Rest day\. No tasks and no alerts today\./).waitFor();
   await p.context().close(); await q.context().close();
 });
 

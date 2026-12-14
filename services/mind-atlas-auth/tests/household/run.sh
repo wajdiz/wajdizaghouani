@@ -13,7 +13,7 @@ TMP=$(mktemp -d)
 export HH_API=http://127.0.0.1:8097 HH_STATE=$TMP/state.json HH_SEED HH_CATALOG
 start() {
   if curl -sf $HH_API/api/health >/dev/null 2>&1; then echo "Port 8097 is already in use. Stop that server first."; exit 1; fi
-  HH_TEST_MODE=1 HH_OWNER_EMAILS=owner@test.local,other@test.local "$PB" serve --http=127.0.0.1:8097 --dir="$TMP/data" \
+  HH_TEST_MODE=1 HH_OWNER_EMAILS=owner@test.local,other@test.local,wife@test.local "$PB" serve --http=127.0.0.1:8097 --dir="$TMP/data" \
     --migrationsDir="$SVC/pb_migrations" --hooksDir="$SVC/pb_hooks" --origins="*" >>"$TMP/server.log" 2>&1 &
   PID=$!
   for i in $(seq 1 50); do curl -sf $HH_API/api/health >/dev/null 2>&1 && return 0; sleep 0.2; done
