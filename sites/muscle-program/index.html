@@ -104,6 +104,8 @@ nav.tabs button[aria-current=page]{color:var(--accent);background:var(--soft)}
 .rest[hidden]{display:none}
 .rest button{border:0;border-radius:999px;background:var(--bg);color:var(--ink);font:700 13.5px system-ui,sans-serif;padding:8px 14px;cursor:pointer;min-height:36px}
 .rest.over{background:var(--good);color:#fff}
+.rest.warn{background:var(--accent);color:var(--accent-ink)}.rest #restS{background:none;color:inherit;border:1px solid currentColor;opacity:.85;padding:8px 10px}
+.rest{white-space:nowrap;gap:8px;padding-left:14px}
 .wr{margin:8px 0 0;font-size:13.5px;font-weight:600;color:var(--warn);border:1px solid var(--warn);border-radius:10px;padding:8px 10px}
 .how{font-size:14.5px;padding:4px 0 2px}.how p{margin:8px 0 0}.how ol{margin:8px 0 0;padding-left:20px}.how li{margin:0 0 4px}
 .figs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 0}
@@ -154,7 +156,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 <footer>Made by <a href="/">Wajdi Zaghouani</a>. Educational content only, not medical advice. Exercise illustrations marked Everkinetic are from the <a href="https://github.com/everkinetic/data">Everkinetic open data project</a>, used unmodified under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Your log is saved on this device. Sign in with your Atlas account to keep it on every device.</footer>
 </div>
 
-<div class="rest" id="rest" hidden role="status"><span id="restT">Rest 2:00</span><button type="button" id="restX">Skip</button></div>
+<div class="rest" id="rest" hidden role="status"><span id="restT">Rest 2:00</span><button type="button" id="restS" aria-pressed="true">Sound on</button><button type="button" id="restX">Skip</button></div>
 
 <nav class="tabs" aria-label="Sections"><div>
  <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6M8 6v12M16 6v12M20 9v6M8 12h8"/></svg>Log</button>
@@ -540,12 +542,25 @@ function cycleRir(row){const card=row.closest('.ex'),id=curDate+'|'+curDay+'|'+c
 
 /* ---------- rest timer ---------- */
 const restEl=document.getElementById('rest'),restT=document.getElementById('restT');let restEnd=0,restI=null;
-function startRest(sec){restEnd=Date.now()+sec*1000;restEl.hidden=false;restEl.classList.remove('over');clearInterval(restI);tick();restI=setInterval(tick,500)}
+/* timer sounds, scheduled on the audio clock so they stay on time: a soft tick at the start, two high beeps at 10 seconds left, a rising chime at the end */
+let AC=null,sounds=[],soundOn=true;try{soundOn=localStorage.getItem('mp-sound')!=='off'}catch(e){}
+function unlockAudio(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C()}if(AC.state==='suspended')AC.resume()}catch(e){}}
+document.addEventListener('touchend',unlockAudio,{passive:true});document.addEventListener('click',unlockAudio);
+function tone(t,f,d,v,type){const o=AC.createOscillator(),g=AC.createGain();o.type=type||'sine';o.frequency.value=f;g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+0.02);g.gain.exponentialRampToValueAtTime(0.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+0.05);sounds.push(o)}
+function cancelSounds(){sounds.forEach(o=>{try{o.stop()}catch(e){}});sounds=[]}
+function scheduleSounds(sec){cancelSounds();if(!soundOn)return;unlockAudio();if(!AC)return;const t=AC.currentTime+0.03;
+ tone(t,660,0.09,0.2);
+ if(sec>12){tone(t+sec-10,1568,0.11,0.5,'square');tone(t+sec-10+0.18,1568,0.11,0.5,'square')}
+ tone(t+sec,784,0.2,0.6);tone(t+sec+0.22,988,0.2,0.6);tone(t+sec+0.44,1319,0.55,0.6)}
+function paintSound(){const b=document.getElementById('restS');b.textContent=soundOn?'Sound on':'Sound off';b.setAttribute('aria-pressed',String(soundOn))}
+function startRest(sec){restEnd=Date.now()+sec*1000;restEl.hidden=false;restEl.classList.remove('over','warn');clearInterval(restI);clearTimeout(restI);scheduleSounds(sec);tick();restI=setInterval(tick,500)}
 function tick(){const left=Math.round((restEnd-Date.now())/1000);
- if(left<=0){restT.textContent='Rest done, next set';restEl.classList.add('over');clearInterval(restI);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
+ if(left<=0){restT.textContent='Rest done, next set';restEl.classList.remove('warn');restEl.classList.add('over');clearInterval(restI);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}
   restI=setTimeout(()=>{restEl.hidden=true},6000);return}
- restT.textContent='Rest '+Math.floor(left/60)+':'+pad(left%60)}
-document.getElementById('restX').addEventListener('click',()=>{clearInterval(restI);clearTimeout(restI);restEl.hidden=true});
+ restEl.classList.toggle('warn',left<=10);restT.textContent='Rest '+Math.floor(left/60)+':'+pad(left%60)}
+document.getElementById('restX').addEventListener('click',()=>{clearInterval(restI);clearTimeout(restI);cancelSounds();restEl.hidden=true});
+document.getElementById('restS').addEventListener('click',()=>{soundOn=!soundOn;try{localStorage.setItem('mp-sound',soundOn?'on':'off')}catch(e){}paintSound();
+ if(soundOn){const left=Math.round((restEnd-Date.now())/1000);if(left>1)scheduleSounds(left)}else cancelSounds()});paintSound();
 
 /* ---------- history tab ---------- */
 function chart(ex){const h=exHistory(ex);if(h.length<2)return '<p class="note">Log this exercise in two sessions to see the trend.</p>';
