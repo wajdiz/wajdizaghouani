@@ -1,0 +1,23 @@
+{
+ "name": "Muscle Program",
+ "short_name": "Muscle Log",
+ "description": "Four-week muscle program with a training log.",
+ "start_url": "/sites/muscle-program/",
+ "scope": "/sites/muscle-program/",
+ "display": "standalone",
+ "background_color": "#f6f3ee",
+ "theme_color": "#f6f3ee",
+ "icons": [
+  {
+   "src": "icon-180.png",
+   "sizes": "180x180",
+   "type": "image/png"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any maskable"
+  }
+ ]
+}

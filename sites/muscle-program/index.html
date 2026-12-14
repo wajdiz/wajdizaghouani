@@ -5,16 +5,25 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Muscle Program and Training Log | Wajdi Zaghouani</title>
 <meta name="description" content="A four-week, machine-based full-body muscle gain program with a training log: illustrated how-to guides for every exercise, weight and reps for every set, your history and track body measurements. Sign in to keep the log on every device.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Muscle Log">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
 <meta name="theme-color" content="#f6f3ee" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
 <style>
 :root{--bg:#f6f3ee;--card:#fff;--ink:#1d1d1b;--muted:#5d5b55;--line:#e3ddd2;--soft:#efe9dd;--accent:#b8472d;--accent-ink:#fff;--good:#2e7d32;--warn:#9a6a12;--field:#fff;--fig:#3b3a36;--bad:#b3261e}
 @media (prefers-color-scheme:dark){:root{--bg:#161513;--card:#201f1c;--ink:#f1ede4;--muted:#a9a59b;--line:#35332e;--soft:#2a2925;--accent:#e8704f;--accent-ink:#1a1210;--good:#7fc784;--warn:#e0b25a;--field:#161513;--fig:#d8d3c8;--bad:#f2867c}}
 *{box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+button,input,select,summary,a{touch-action:manipulation}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
 a{color:inherit}
-.wrap{max-width:760px;margin:auto;padding:0 16px}
+.wrap{max-width:760px;margin:auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 header.top{display:flex;align-items:center;gap:10px;padding:14px 0 6px}
 header.top .home{font-weight:700;text-decoration:none;color:var(--muted);font-size:14px;padding:8px 0}
 header.top .slot{margin-left:auto;display:flex}
@@ -39,15 +48,15 @@ input[type=date],select{background:var(--field);color:var(--ink);border:1px soli
 .ex .aim{margin:4px 0 0;font-size:14px;font-weight:600;color:var(--good)}
 .ex .aim.stall{color:var(--warn)}
 .sets{margin:12px 0 0;display:grid;gap:8px}
-.set{display:grid;grid-template-columns:28px 1fr auto 1fr 64px;align-items:center;gap:8px}
-.set .n{width:28px;height:28px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:13px;font-weight:700}
+.set{display:grid;grid-template-columns:38px 1fr auto 1fr 60px;align-items:center;gap:8px}
+.set .n{width:38px;height:38px;border-radius:50%;border:0;padding:0;background:var(--soft);color:var(--ink);display:grid;place-items:center;font-size:15px;font-weight:700;cursor:pointer}
 .set.done .n{background:var(--accent);color:var(--accent-ink)}
 .set input{width:100%;min-width:0;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:11px 8px;font-size:18px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums;min-height:48px}
 .set input:focus,input[type=date]:focus,select:focus,.f input:focus{outline:2px solid var(--accent);outline-offset:1px}
 .set .x{color:var(--muted);font-size:13px;white-space:nowrap}
 .set .d{font-size:12.5px;font-weight:700;color:var(--good);text-align:right;font-variant-numeric:tabular-nums}
 .set .d.dn{color:var(--muted)}
-.cols{display:grid;grid-template-columns:28px 1fr auto 1fr 64px;gap:8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;margin:12px 0 -6px}
+.cols{display:grid;grid-template-columns:38px 1fr auto 1fr 60px;gap:8px;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center;margin:12px 0 -6px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
 .btn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:10px 14px;font-weight:600;font-size:14.5px;cursor:pointer;min-height:44px}
 .btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -101,9 +110,12 @@ figure.bad{outline:2px dashed var(--bad);outline-offset:-2px}figure.bad figcapti
 .key{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}.key i{width:22px;height:9px;border-radius:5px;background:var(--accent);display:inline-block}
 .vid{display:inline-block;font-weight:700;color:var(--accent);padding:8px 0}
 .sess .in .wr{margin-top:8px}
+.tip{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:14.5px}
+.tip p{margin:0;flex:1}.tip .btn{white-space:nowrap}.tip .x{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:6px 4px;cursor:pointer;min-height:44px}
+.hint{font-size:12.5px;color:var(--muted);margin:8px 0 0}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding:14px 0 0;margin:26px 0 0}
 [hidden]{display:none!important}
-@media (max-width:380px){.set,.cols{grid-template-columns:24px 1fr auto 1fr 50px;gap:6px}.set .n{width:24px;height:24px}}
+@media (max-width:380px){.set,.cols{grid-template-columns:34px 1fr auto 1fr 48px;gap:6px}.set .n{width:34px;height:34px}}
 @media (prefers-reduced-motion:no-preference){.btn,.seg button,nav.tabs button{transition:background .15s,color .15s}}
 </style>
 </head>
@@ -387,6 +399,7 @@ function renderToday(){
   '<label class="sr"><input type="date" id="date" value="'+curDate+'" max="'+today()+'" aria-label="Session date"></label></div>';
  h+='<div class="strip">'+(w?(w===5?'<span class="chip warn">Week 5: lighter week, half the sets</span>':'<span class="chip">Week '+w+(w<=4?' of 4':'')+'</span>'):'')+
   '<span class="chip">Sessions this week: '+thisWeek+' of 3</span><span class="chip">End each set with one rep left</span></div>';
+ h+=tipsHtml();
  let fin=false;
  for(const ex of list){
   if(ex.opt&&!fin){fin=true;h+='<h2>Finishers (optional)</h2>'}
@@ -400,13 +413,27 @@ function renderToday(){
    '<details class="swap"><summary>How to do it</summary>'+howHtml(ex.id)+'</details>'+
    '<div class="cols" aria-hidden="true"><span></span><span>'+(ex.hold?'':'kg')+'</span><span></span><span>'+(ex.hold?'seconds':'reps')+'</span><span></span></div><div class="sets">';
   for(let s=1;s<=n;s++){const e=mine.find(x=>x.s===s),p=last&&last.sets.find(x=>x.s===s),dt=deltaTxt(e,p,ex.hold);
-   h+='<div class="set'+(e&&e.r!=null?' done':'')+'" data-s="'+s+'"><span class="n">'+s+'</span>'+
-    (ex.hold?'<span></span><span class="x">hold</span>':'<input class="w" inputmode="decimal" autocomplete="off" aria-label="Set '+s+' weight in kg" placeholder="'+(p&&p.w?fmt(p.w):ex.bw?'+kg':'kg')+'" value="'+(e&&e.w!=null?fmt(e.w):'')+'"><span class="x">×</span>')+
-    '<input class="r" inputmode="numeric" autocomplete="off" aria-label="Set '+s+(ex.hold?' seconds':' reps')+'" placeholder="'+(p&&p.r!=null?p.r:ex.hold?'sec':'reps')+'" value="'+(e&&e.r!=null?e.r:'')+'">'+
+   h+='<div class="set'+(e&&e.r!=null?' done':'')+'" data-s="'+s+'"><button type="button" class="n" data-fill="1" aria-label="Set '+s+': copy your last values">'+s+'</button>'+
+    (ex.hold?'<span></span><span class="x">hold</span>':'<input class="w" inputmode="decimal" autocomplete="off" enterkeyhint="next" aria-label="Set '+s+' weight in kg" placeholder="'+(p&&p.w?fmt(p.w):ex.bw?'+kg':'kg')+'" value="'+(e&&e.w!=null?fmt(e.w):'')+'"><span class="x">×</span>')+
+    '<input class="r" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-label="Set '+s+(ex.hold?' seconds':' reps')+'" placeholder="'+(p&&p.r!=null?p.r:ex.hold?'sec':'reps')+'" value="'+(e&&e.r!=null?e.r:'')+'">'+
     '<span class="d '+dt[1]+'">'+dt[0]+'</span></div>'}
-  h+='</div><div class="row"><button type="button" class="btn quiet" data-add="'+ex.id+'">+ Add a set</button></div>'+
+  h+='</div><p class="hint">Tap a set number to copy your last values, then change what differs.</p><div class="row"><button type="button" class="btn quiet" data-add="'+ex.id+'">+ Add a set</button></div>'+
    (ex.hold||ex.bw?'':'<details class="swap"><summary>Swapped the machine?</summary><input type="text" maxlength="60" data-name="'+ex.id+'" aria-label="Machine used for this slot" placeholder="'+esc(ALL[ex.id].name)+'" value="'+esc((SET.names&&SET.names[ex.id])||'')+'"><p class="note">Type the machine you use now. The history stays in this slot.</p></details>')+'</section>'}
  view.innerHTML=h}
+/* iPhone: sign-in and home-screen tips, shown only when useful */
+const TIPK='mp-tips-hidden';let tipsOff={};try{tipsOff=JSON.parse(localStorage.getItem(TIPK))||{}}catch(e){}
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const standalone=window.navigator.standalone===true||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches);
+let canSignIn=false;
+function tipsHtml(){let h='';
+ if(canSignIn&&!(window.AtlasAccount&&window.AtlasAccount.user))h+='<div class="tip"><p><b>Sign in once.</b> Your log is then kept in your account and you stay signed in on this phone.</p><button type="button" class="btn pri" data-signin="1">Sign in</button></div>';
+ if(isIOS&&!standalone&&!tipsOff.home)h+='<div class="tip"><p><b>Add to your Home Screen.</b> In Safari tap Share, then "Add to Home Screen". It opens like an app, full screen, and keeps you signed in.</p><button type="button" class="x" data-tipoff="home" aria-label="Hide this tip">×</button></div>';
+ return h}
+function fillSet(row){const card=row.closest('.ex'),ex=card.dataset.ex,s=+row.dataset.s,wi=row.querySelector('.w'),ri=row.querySelector('.r');
+ if((wi&&wi.value)||ri.value){(wi&&!wi.value?wi:ri).focus();return}
+ const mine=setsFor(curDate,ex,curDay).filter(e=>e.s<s&&e.r!=null),last=lastBefore(ex,curDate),src=mine.length?mine[mine.length-1]:last&&(last.sets.find(x=>x.s===s)||last.sets[last.sets.length-1]);
+ if(!src){(wi||ri).focus();return}
+ if(wi&&src.w!=null)wi.value=fmt(src.w);ri.value=src.r;storeSet(card,row);if(curDate===today())startRest(ALL[ex].rest)}
 function storeSet(card,row){
  const ex=card.dataset.ex,s=+row.dataset.s,wi=row.querySelector('.w'),w=wi?num(wi.value):null,rr=num(row.querySelector('.r').value),r=rr==null?null:Math.round(rr);
  const id=curDate+'|'+curDay+'|'+ex+'|'+s;
@@ -523,6 +550,9 @@ view.addEventListener('change',e=>{const t=e.target;
  if(t.id==='chartEx'){chartEx=t.value;render();return}
  if(t.id==='start'){if(t.value)SET.start=t.value;else delete SET.start;save(K.set,SET)}});
 view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.fill){fillSet(b.closest('.set'));return}
+ if(b.dataset.signin){try{window.AtlasAccount.open()}catch(e){}return}
+ if(b.dataset.tipoff){tipsOff[b.dataset.tipoff]=1;try{localStorage.setItem(TIPK,JSON.stringify(tipsOff))}catch(e){}b.closest('.tip').remove();return}
  if(b.dataset.day){curDay=b.dataset.day;render();return}
  if(b.dataset.add){const k=curDate+'|'+curDay+'|'+b.dataset.add,ex=ALL[b.dataset.add],card=b.closest('.ex'),n=card.querySelectorAll('.set').length+1;
   if(n>8)return;SET.extra=SET.extra||{};SET.extra[k]=n;save(K.set,SET);render();const row=view.querySelector('.ex[data-ex="'+ex.id+'"] .set[data-s="'+n+'"] input');if(row)row.focus();return}
@@ -534,7 +564,17 @@ view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
 view.addEventListener('submit',e=>{if(e.target.id!=='bodyF')return;e.preventDefault();const f=e.target,d=f.elements.d.value||today(),o={};
  for(const x of BODY_FIELDS){const v=num(f.elements[x[0]].value);if(v!=null)o[x[0]]=v}
  if(!Object.keys(o).length)return;BODY[d]=o;save(K.body,BODY);render()});
+view.addEventListener('focusin',e=>{const t=e.target;if(t.matches&&t.matches('.set input')&&t.value)setTimeout(()=>{try{t.select()}catch(x){}},0)});
+view.addEventListener('keydown',e=>{if(e.key!=='Enter'||!e.target.matches('.set input'))return;e.preventDefault();
+ const all=[...view.querySelectorAll('.set input')],i=all.indexOf(e.target);if(e.target.classList.contains('w')&&all[i+1])all[i+1].focus();else e.target.blur()});
+/* keep the screen awake while the page is open, where the phone allows it */
+let wake=null;async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')keepAwake()});keepAwake();
 render();
+/* show the sign-in tip once the account button is available */
+let tries=0;const chk=setInterval(()=>{const b=document.querySelector('#acctSlot .acct9');tries++;
+ if(b&&!b.hidden){clearInterval(chk);canSignIn=true;if(tab==='today'&&!(window.AtlasAccount&&window.AtlasAccount.user)&&!view.querySelector('.set input:focus'))render()}
+ else if(tries>20)clearInterval(chk)},500);
 })();
 </script>
 <script src="/sites/shared/atlas-account.js" data-collection="muscle_program_progress" data-prefixes="muscle-program-" data-site="Muscle Program" data-mount="#acctSlot"></script>
