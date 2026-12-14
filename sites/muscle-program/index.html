@@ -89,8 +89,8 @@ ul.rules{margin:0;padding-left:20px}ul.rules li{margin:0 0 8px}
 svg.chart{width:100%;height:auto;display:block;margin:8px 0 0}
 .note{font-size:13.5px;color:var(--muted);margin:10px 0 0}
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom));display:flex;justify-content:center}
-nav.tabs div{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:min(760px,100%)}
-nav.tabs button{border:0;background:none;color:var(--muted);font:700 13.5px system-ui,sans-serif;padding:8px 4px;border-radius:12px;cursor:pointer;min-height:54px;display:grid;gap:2px;place-items:center}
+nav.tabs div{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;width:min(760px,100%)}
+nav.tabs button{border:0;background:none;color:var(--muted);font:700 12.5px system-ui,sans-serif;padding:8px 4px;border-radius:12px;cursor:pointer;min-height:54px;display:grid;gap:2px;place-items:center}
 nav.tabs button svg{width:22px;height:22px}
 nav.tabs button[aria-current=page]{color:var(--accent);background:var(--soft)}
 .rest{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:var(--bg);border-radius:999px;padding:8px 8px 8px 18px;display:flex;align-items:center;gap:12px;font-weight:700;font-variant-numeric:tabular-nums;box-shadow:0 8px 24px #0004}
@@ -113,6 +113,12 @@ figure.bad{outline:2px dashed var(--bad);outline-offset:-2px}figure.bad figcapti
 .tip{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:14.5px}
 .tip p{margin:0;flex:1}.tip .btn{white-space:nowrap}.tip .x{border:0;background:none;color:var(--muted);font-size:22px;line-height:1;padding:6px 4px;cursor:pointer;min-height:44px}
 .hint{font-size:12.5px;color:var(--muted);margin:8px 0 0}
+.rk{display:grid;grid-template-columns:34px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.rk:first-of-type{border-top:0}
+.tier{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-weight:800;font-size:16px;color:#fff}
+.tier.S{background:#b8472d}.tier.A{background:#9a6a12}.tier.B{background:#5d5b55}
+.rk b{font-size:15.5px}.rk p{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px;background:var(--soft);color:var(--ink);vertical-align:middle;white-space:nowrap}
+.tag.w{background:none;border:1px solid var(--warn);color:var(--warn)}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding:14px 0 0;margin:26px 0 0}
 [hidden]{display:none!important}
 @media (max-width:380px){.set,.cols{grid-template-columns:34px 1fr auto 1fr 48px;gap:6px}.set .n{width:34px;height:34px}}
@@ -136,6 +142,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
  <button type="button" data-tab="today"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9v6M8 6v12M16 6v12M20 9v6M8 12h8"/></svg>Log</button>
  <button type="button" data-tab="history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l3-4 3 2 5-7"/></svg>History</button>
  <button type="button" data-tab="body"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18v6H3zM7 9v3M11 9v4M15 9v3M19 9v4"/></svg>Body</button>
+ <button type="button" data-tab="best"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8"/></svg>Best</button>
  <button type="button" data-tab="program"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 4h12v16H6zM9 9h6M9 13h6M9 17h3"/></svg>Program</button>
 </div></nav>
 
@@ -373,7 +380,7 @@ function stalled(ex,d){const h=exHistory(ex).filter(x=>x.d<=d);if(h.length<3)ret
 function week(d){if(!SET.start)return null;const n=Math.floor((toDate(d)-toDate(SET.start))/864e5/7)+1;return n<1?null:n}
 
 /* ---------- state ---------- */
-let tab=(location.hash||'').slice(1);if(!['today','history','body','program'].includes(tab))tab='today';
+let tab=(location.hash||'').slice(1);if(!['today','history','body','best','program'].includes(tab))tab='today';
 let curDate=today(),curDay=null,chartEx=null;
 function pickDay(){const s=sessions();const t=s.find(x=>x.d===curDate);if(t)return t.day;const prev=s.find(x=>x.d<curDate);return prev?(prev.day==='A'?'B':'A'):'A'}
 curDay=pickDay();
@@ -535,9 +542,33 @@ function renderProgram(){
   '<tr><td>Creatine monohydrate</td><td>3 to 5 g daily, if your nutritionist agrees</td></tr></tbody></table></div></div>'+
   '<h2>What to expect</h2><div class="card"><p>Four weeks adds about 200 to 300 g of muscle, which is inside the InBody margin of error. The weekly sign of progress is more reps or more weight in your log. Judge the scan trend over three months.</p></div>'}
 
+/* ---------- best exercises tab: top three per muscle group ---------- */
+/* [name, tier, why, program id or '', wrist caution] */
+const BEST=[
+ ['Chest',[['Machine chest press','S','Stable, easy to take to failure, deep stretch when the handles start beside the chest.','press',1],['Incline dumbbell press','S','Long range and a deep stretch, with extra work for the upper chest.','inclinepress',1],['Pec deck or cable fly, full stretch','A','Loads the chest at long length with almost no triceps or wrist limit.','pecdeck',0]]],
+ ['Lats',[['Lat pulldown, neutral or wide grip','S','Full overhead stretch, easy to load in small steps.','pulldown',0],['Pull-up or chin-up','A','Same movement with body weight, harder to keep in the growth rep range.','',1],['Single-arm cable row, elbow close to the side','A','Long reach forward stretches the lat on every rep.','',0]]],
+ ['Upper back',[['Chest-supported machine row','S','The pad removes the lower back, so the upper back is the limit.','row',0],['Seated cable row, wide grip','A','Good stretch and squeeze, but body swing can creep in.','',0],['T-bar row, chest supported','A','Heavy loading with support for the torso.','',0]]],
+ ['Side of the shoulders',[['Cable lateral raise','S','The cable keeps tension at the bottom, where a dumbbell has none.','latraiseb',0],['Lateral raise machine','S','Stable, no grip needed, easy to take to failure.','latraise',0],['Dumbbell lateral raise','A','Works well, but the bottom of the rep is unloaded.','',1]]],
+ ['Rear of the shoulders',[['Reverse pec deck','S','Stable and isolates the rear shoulder through a long range.','',0],['Reverse cable crossover','S','Tension across the whole range, one arm at a time.','',0],['Rope face pull','A','Also trains the upper back and rotator cuff.','',0]]],
+ ['Front of the shoulders',[['Machine shoulder press','S','Stable overhead pressing that is easy to progress.','',1],['Seated dumbbell press','A','Longer range, but balance limits the load.','',1],['Incline press, any kind','A','Front shoulders already work hard in every incline press.','inclinepress',1]]],
+ ['Biceps',[['Preacher curl, machine or dumbbell','S','Hardest at the bottom, where the biceps is longest.','',1],['Cable curl with the arm behind the body','S','Stretch at the shoulder and steady cable tension.','',1],['Incline dumbbell curl','A','Arms hang behind the body for a deep stretch.','inclinecurl',1]]],
+ ['Triceps',[['Overhead cable extension','S','Trains the long head at long length. One study found clearly more growth than pushdowns.','ohtri',0],['Cable pushdown','A','Easy on the elbows and simple to progress.','pushdown',0],['Lying triceps extension','A','Good stretch behind the head, harder on the elbows.','',1]]],
+ ['Quads',[['Hack squat','S','Deep knee bend with back support, safe to push to failure.','',0],['Leg press, deep range','A','Same idea with a little less knee travel.','legpress',0],['Leg extension, leaning back','A','The only common lift that trains the quad muscle crossing the hip.','legext',0]]],
+ ['Hamstrings',[['Seated leg curl','S','Hips bent, so the hamstrings work at long length. It beat the lying curl in a direct comparison.','legcurl',0],['Romanian deadlift','S','Heavy loaded stretch at the hip.','rdl',1],['Lying leg curl','A','Still very good, with less stretch.','',0]]],
+ ['Glutes',[['Bulgarian split squat or walking lunge','S','Deep stretch of the glute under load.','splitsquat',0],['Hip thrust','A','Heavy loading at the top, where the glute is short.','hipthrust',0],['45-degree back extension, rounded upper back','A','Simple to load and easy on the lower back.','',0]]],
+ ['Calves',[['Standing calf raise, paused at the bottom','S','Straight knee trains the whole calf. Standing beat seated in a direct comparison.','calf',0],['Calf raise on the leg press','A','Same straight-knee position, easy to load.','',0],['Seated calf raise','B','Bent knee takes the largest calf muscle out of the lift.','',0]]],
+ ['Abs',[['Cable crunch','S','Loaded spine flexion that can be progressed like any lift.','',0],['Ab crunch machine','A','Same movement on a fixed path.','abs',0],['Hanging leg raise','A','Hard on the lower abs, limited by grip.','',1]]]
+];
+function renderBest(){
+ view.innerHTML='<h2>Best exercises for muscle growth</h2><div class="card"><p>The top three for each muscle group. Tiers reward a deep stretch under load, a stable setup that lets you reach failure safely, and easy small jumps in weight.</p>'+
+  '<p class="note" style="margin-top:0"><b>S</b> first choice · <b>A</b> excellent · <b>B</b> useful, but something above it does the job better.</p>'+
+  '<p class="note">These are informed judgements drawn from training research, not exact measurements. The gap between an S and an A is small next to effort and consistency, so the best exercise is the one you can do hard, pain-free, every week.</p></div>'+
+  BEST.map(g=>'<h2>'+g[0]+'</h2><div class="card">'+g[1].map(e=>'<div class="rk"><span class="tier '+e[1]+'" aria-label="Tier '+e[1]+'">'+e[1]+'</span><div><b>'+esc(e[0])+'</b>'+(e[3]?'<span class="tag">In your program</span>':'')+(e[4]?'<span class="tag w">Wrist caution</span>':'')+'<p>'+esc(e[2])+'</p></div></div>').join('')+'</div>').join('')+
+  '<h2>What ranks low</h2><div class="card"><p>Holds such as planks, hollow holds and wall sits build strength and endurance in one position, but little size. Exercises on unstable surfaces rank low too, because balance gives out before the muscle does.</p></div>'}
+
 /* ---------- render + events ---------- */
 function render(){document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- ({today:renderToday,history:renderHistory,body:renderBody,program:renderProgram})[tab]()}
+ ({today:renderToday,history:renderHistory,body:renderBody,best:renderBest,program:renderProgram})[tab]()}
 function go(t){tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)go(b.dataset.tab)});
 view.addEventListener('input',e=>{const t=e.target;
