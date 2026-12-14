@@ -70,6 +70,26 @@ with CSV, print week and 4-week sheets, people, settings).
 Print: Calendar > Print, or More > Print. Use the browser's Print dialog and choose
 *Save as PDF* for a PDF.
 
+## 3b. Admins, practice, cooking and phone alerts
+
+- **Admins:** emails in `HH_OWNER_EMAILS` (Coolify) or in Settings > "Admins who can join without a code"
+  sign in, confirm their email and press **Join as admin**. People > Invite admin also works with a code.
+- **Practice:** Home or More > **Try as housekeeper** shows her screens. Taps are kept only in that
+  browser tab; nothing is saved or sent. "Exit practice" goes back.
+- **Tasks:** switch a job off to remove it from today on (history stays); "+ Add a job" for every day,
+  one day a week, once a week, once a month (week 1-4) or one day only.
+- **Cooking:** the Cooking tab reads the recipe bank of Dorm Kitchen Atlas live
+  (`/sites/dorm-kitchen-atlas/`), so new recipes there appear here. Each planned meal (every weekday or
+  one date; breakfast, lunch, dinner, snack; number of people) becomes a cooking job with ingredients,
+  steps and the food safety rules. On Dorm Kitchen Atlas, family members of the household see
+  "Add to home menu" on each recipe (`sites/household/kitchen-link.js`); students see nothing.
+- **Phone alerts:** More > Phone alerts > Turn on, then install the free ntfy app and press
+  "Connect this phone". The housekeeper gets "jobs left" reminders at the times in Settings, a
+  "send End of day" reminder, and a message when the family answers, asks to clean again, approves a
+  repair call or adds a job for today. Never on Friday, in breaks or outside work time. Family members
+  get help requests, problems (danger is urgent), food problems, shopping needed today and the End of day
+  report. Alerts go through ntfy.sh (or `HH_NTFY_URL`) and can also go by email.
+
 ## 4. Backups and data
 
 - PocketBase makes a backup every night at 02:00, kept 14 days, on the same server
@@ -115,8 +135,7 @@ The test-only clock header (`X-HH-Now`) works only when `HH_TEST_MODE=1`.
 
 ## 6. Known limits
 
-- Reminders are on screen only (break and end-of-work notices, counts). No push or email
-  reminders are sent.
+- Phone pop-ups need the free ntfy app (web push from the server is not possible in PocketBase hooks).
 - No separate PIN login: the long sign-in on her own phone replaces it.
 - English only (simple English), with a text-size setting.
 - Browser tests run in Chromium. iPhone Safari was not tested automatically; check it once
