@@ -34,8 +34,8 @@ h2{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--mute
 .chip{background:var(--soft);border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:600}
 .chip.warn{background:transparent;border:1px solid var(--warn);color:var(--warn)}
 .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 14px}
-.seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
-.seg button{border:0;background:none;color:var(--muted);font:700 15px system-ui,sans-serif;padding:10px 18px;border-radius:9px;cursor:pointer;min-height:44px}
+.seg{display:flex;flex-wrap:wrap;background:var(--soft);border-radius:12px;padding:4px;gap:4px}
+.seg button{border:0;background:none;color:var(--muted);font:700 15px system-ui,sans-serif;padding:10px 14px;flex:1;white-space:nowrap;border-radius:9px;cursor:pointer;min-height:44px}
 .seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0002}
 input,select,button{font:inherit}
 input[type=date],select{background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;font-size:16px}
@@ -80,7 +80,7 @@ ul.rules{margin:0;padding-left:20px}ul.rules li{margin:0 0 8px}
 .sess .in{padding:0 16px 14px}
 .sess .l{display:flex;gap:10px;justify-content:space-between;padding:7px 0;border-top:1px solid var(--line);font-size:14.5px}
 .sess .l span:last-child{font-variant-numeric:tabular-nums;text-align:right;color:var(--muted)}
-.day{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:14px}
+.day{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border-radius:8px;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:13px}
 .empty{color:var(--muted);background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:18px;margin:0 0 12px}
 .f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .f label{font-size:13px;font-weight:600;color:var(--muted)}
@@ -122,6 +122,8 @@ figure.bad{outline:2px dashed var(--bad);outline-offset:-2px}figure.bad figcapti
 .rk b{font-size:15.5px}.rk p{margin:2px 0 0;font-size:14px;color:var(--muted)}
 .tag{display:inline-block;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 8px;margin-left:6px;background:var(--soft);color:var(--ink);vertical-align:middle;white-space:nowrap}
 .tag.w{background:none;border:1px solid var(--warn);color:var(--warn)}
+.splitc{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px;color:var(--ink);cursor:pointer}
+.splitc[aria-pressed=true]{border-color:var(--accent)}.splitc b{font-size:17px}.splitc p{margin:6px 0 0;font-size:14px;color:var(--muted)}.splitc .tag{margin-left:8px}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding:14px 0 0;margin:26px 0 0}
 [hidden]{display:none!important}
 @media (max-width:380px){.set,.cols{grid-template-columns:34px 1fr auto 1fr 48px;gap:6px}.set .n{width:34px;height:34px}}
@@ -132,7 +134,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 <div class="wrap">
 <header class="top"><a class="home" href="/sites/">← All sites</a><div class="slot" id="acctSlot"></div></header>
 <h1>Muscle Program</h1>
-<p class="sub">Four weeks, three full-body sessions a week. Log every set, see how to do each exercise, and beat last time.</p>
+<p class="sub">A four-week muscle gain program. Log every set, see how to do each exercise, and beat last time.</p>
 
 <main id="view"></main>
 
@@ -187,6 +189,24 @@ const PROGRAM={
  ]
 };
 const ALL={};for(const d of ['A','B','S'])for(const e of PROGRAM[d])if(!ALL[e.id])ALL[e.id]=e;
+/* other splits reuse the same exercises, so every slot keeps its guide and its history */
+const U=(id,sets,o)=>Object.assign({},ALL[id],{sets,opt:0},o||{});
+PROGRAM.U1=[U('pecdeck',4),U('pulldown',3),U('press',3),U('row',3),U('latraise',3),U('ohtri',3),U('hammer',3),U('pushup',2,{opt:1})];
+PROGRAM.L1=[U('legpress',3),U('legcurl',3),U('legext',3),U('hipthrust',3),U('calf',3),U('abs',3),U('plank',2,{opt:1}),U('wallsit',2,{opt:1})];
+PROGRAM.U2=[U('row',3),U('pecdeck',3),U('pulldown',3),U('press',3),U('latraiseb',3),U('pushdown',3),U('inclinecurl',3),U('diamond',2,{opt:1})];
+PROGRAM.L2=[U('rdl',3),U('legpress',3),U('legext',3),U('legcurl',3),U('calf',3),U('abs',3),U('hollow',2,{opt:1})];
+const SPLITS={
+ full:{name:'Full body, 3 days',tag:'Your current program',per:3,days:[['A','Day A'],['B','Day B']],
+  why:'Every muscle is trained three times a week with fresh sets, and the wrist load is spread across the week. The default choice.',
+  week:['Training days: for example Sunday, Tuesday, Thursday. Week 1 runs A, B, A and week 2 runs B, A, B, then repeat.','Cardio classes: one a week, two at most.','Rest: at least two full rest days a week.'],
+  time:'Allow about 75 minutes, or up to 90 with the finishers.'},
+ ul:{name:'Upper / Lower, 4 days',tag:'Next step if the upper body stalls',per:4,days:[['U1','Upper 1'],['L1','Lower 1'],['U2','Upper 2'],['L2','Lower 2']],
+  why:'Every muscle twice a week, with room for more chest, back, shoulder and arm sets in each session. Upper days put all the wrist work in one session, so watch the cautions.',
+  week:['Training days: for example Sunday Upper 1, Monday Lower 1, Wednesday Upper 2, Thursday Lower 2.','Cardio classes: one a week, on a day off.','Rest: at least two full rest days a week.'],
+  time:'Allow about 60 to 75 minutes.'}
+};
+const DAYLAB={};for(const k in SPLITS)for(const d of SPLITS[k].days)DAYLAB[d[0]]=d[1];
+const dayLabel=d=>DAYLAB[d]||('Day '+d);
 const WRIST='Wrist caution: this one loads the wrists. Stop the set if it hurts, and skip it for now if the wrist feels worse the next day.';
 /* how-to: m = muscles, how = steps, feel = how to find the stretch or squeeze, avoid = common mistake, q = video search */
 const HOW={
@@ -393,7 +413,9 @@ function week(d){if(!SET.start)return null;const n=Math.floor((toDate(d)-toDate(
 /* ---------- state ---------- */
 let tab=(location.hash||'').slice(1);if(!['today','history','body','best','program'].includes(tab))tab='today';
 let curDate=today(),curDay=null,chartEx=null;
-function pickDay(){const s=sessions();const t=s.find(x=>x.d===curDate);if(t)return t.day;const prev=s.find(x=>x.d<curDate);return prev?(prev.day==='A'?'B':'A'):'A'}
+const split=()=>SPLITS[SET.split]||SPLITS.full;
+function pickDay(){const ds=split().days.map(d=>d[0]),s=sessions().filter(x=>ds.includes(x.day));const t=s.find(x=>x.d===curDate);if(t)return t.day;
+ const prev=s.find(x=>x.d<curDate);return prev?ds[(ds.indexOf(prev.day)+1)%ds.length]:ds[0]}
 curDay=pickDay();
 const view=document.getElementById('view');
 
@@ -413,10 +435,10 @@ function renderToday(){
  const list=PROGRAM[curDay],w=week(curDate);
  const wkStart=iso(new Date(toDate(curDate).getTime()-((toDate(curDate).getDay()+7)%7)*864e5));
  const thisWeek=sessions().filter(s=>s.d>=wkStart&&s.d<=iso(new Date(toDate(wkStart).getTime()+6*864e5))).length;
- let h='<div class="bar"><div class="seg" role="group" aria-label="Training day">'+['A','B'].map(d=>'<button type="button" data-day="'+d+'" aria-pressed="'+(d===curDay)+'">Day '+d+'</button>').join('')+'</div>'+
+ let h='<div class="bar"><div class="seg" role="group" aria-label="Training day">'+split().days.map(d=>'<button type="button" data-day="'+d[0]+'" aria-pressed="'+(d[0]===curDay)+'">'+d[1]+'</button>').join('')+'</div>'+
   '<label class="sr"><input type="date" id="date" value="'+curDate+'" max="'+today()+'" aria-label="Session date"></label></div>';
  h+='<div class="strip">'+(w?(w===5?'<span class="chip warn">Week 5: lighter week, half the sets</span>':'<span class="chip">Week '+w+(w<=4?' of 4':'')+'</span>'):'')+
-  '<span class="chip">Sessions this week: '+thisWeek+' of 3</span><span class="chip">End each set with one rep left</span></div>';
+  '<span class="chip">Sessions this week: '+thisWeek+' of '+split().per+'</span><span class="chip">End each set with one rep left</span></div>';
  h+=tipsHtml();
  let fin=false;
  for(const ex of list){
@@ -491,8 +513,8 @@ function renderHistory(){
   '<div class="scroll"><table class="tbl" style="margin-top:8px"><thead><tr><th>Date</th><th>Sets</th></tr></thead><tbody>'+hx.slice().reverse().map(x=>'<tr><td style="white-space:nowrap">'+short(x.d)+'</td><td>'+x.sets.map(setTxt).join(' · ')+'</td></tr>').join('')+'</tbody></table></div></div>';
  h+='<h2>Sessions ('+ss.length+')</h2>';
  ss.forEach((s,i)=>{const by={};for(const e of s.list)(by[e.ex]=by[e.ex]||[]).push(e);
-  const order=PROGRAM[s.day].map(e=>e.id).filter(id=>by[id]).concat(Object.keys(by).filter(id=>!PROGRAM[s.day].some(e=>e.id===id)));
-  h+='<details class="sess"'+(i===0?' open':'')+'><summary><span class="day" style="margin:0;color:var(--accent-ink)">'+s.day+'</span><b>'+nice(s.d)+'</b><span>'+s.list.length+' sets</span></summary><div class="in">'+
+  const pd=PROGRAM[s.day]||[],order=pd.map(e=>e.id).filter(id=>by[id]).concat(Object.keys(by).filter(id=>!pd.some(e=>e.id===id)));
+  h+='<details class="sess"'+(i===0?' open':'')+'><summary><span class="day" style="margin:0;color:var(--accent-ink)">'+esc(s.day)+'</span><b>'+nice(s.d)+'</b><span>'+s.list.length+' sets</span></summary><div class="in">'+
    order.map(id=>'<div class="l"><span>'+esc(exName(id))+'</span><span>'+by[id].sort((a,b)=>a.s-b.s).map(setTxt).join(' · ')+'</span></div>').join('')+
    '<div class="row"><button type="button" class="btn" data-open="'+s.d+'|'+s.day+'">Edit</button><button type="button" class="btn quiet" data-del="'+s.d+'|'+s.day+'">Delete session</button></div></div></details>'});
  h+='<div class="row"><button type="button" class="btn" id="csv">Download log (CSV)</button></div>';
@@ -521,9 +543,10 @@ function renderBody(){
 /* ---------- program tab ---------- */
 function dayList(d){return PROGRAM[d].map(e=>'<details class="sess"><summary><b>'+esc(e.name)+'</b><span>'+e.sets+' × '+e.lo+' to '+e.hi+(e.hold?' s':'')+'</span></summary><div class="in"><p class="cue" style="margin:0 0 6px;color:var(--muted)">'+esc(e.cue)+(e.opt?' Optional.':'')+'</p>'+howHtml(e.id)+'</div></details>').join('')}
 function renderProgram(){
- view.innerHTML='<h2>Weekly layout</h2><div class="card"><p>Three full-body sessions a week, alternating Day A and Day B, for four weeks. Allow about 75 minutes, or up to 90 with the finishers.</p><ul class="rules">'+
-  '<li>Training days: for example Sunday, Tuesday, Thursday. Week 1 runs A, B, A and week 2 runs B, A, B, then repeat.</li>'+
-  '<li>Cardio classes: one a week, two at most.</li><li>Rest: at least two full rest days a week.</li></ul>'+
+ const sp=split(),cur=SPLITS[SET.split]?SET.split:'full';
+ view.innerHTML='<h2>Choose your split</h2>'+Object.keys(SPLITS).map(k=>'<button type="button" class="splitc" data-split="'+k+'" aria-pressed="'+(k===cur)+'"><b>'+SPLITS[k].name+'</b><span class="tag">'+SPLITS[k].tag+'</span><p>'+SPLITS[k].why+'</p></button>').join('')+
+  '<p class="note" style="margin:0 0 4px">Both splits use the same exercises, so your history carries over when you switch. Studies that compare splits find about the same muscle growth when the weekly sets are equal, so no split is proven best for a body type. These two are the ones that fit the evidence: each muscle trained at least twice a week, with sets you can take close to failure. Push, pull, legs and one-muscle-a-day splits are left out: they train each muscle once a week unless you lift six days, which is less than the two or three times that works best.</p>'+
+  '<h2>Weekly layout</h2><div class="card"><p>'+sp.name+', for four weeks. '+sp.time+'</p><ul class="rules">'+sp.week.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
   '<div class="f" style="margin-top:12px"><label class="wide">Program start date<input type="date" id="start" value="'+(SET.start||'')+'" max="'+today()+'"></label></div></div>'+
   '<h2>If you do not feel the stretch</h2><div class="card"><ul class="rules">'+
   '<li><b>Take weight off.</b> A load that is too heavy shortens the range without you noticing. Drop 20 to 30 percent and use the full range.</li>'+
@@ -533,7 +556,7 @@ function renderProgram(){
   '<li><b>Hold the body still.</b> When the hips or shoulders shift, another muscle takes over. Each guide below names the usual leak.</li>'+
   '<li><b>A strong stretch feeling is not required.</b> Some muscles, like the side of the shoulder, are felt as a squeeze. Full range, control and effort close to failure are what count.</li></ul>'+
   '<p class="note">Each exercise below opens a guide with an anatomical illustration where one is available, drawings of the start and end positions, the most common mistake, the steps and a link to form videos. The coloured part of the figure is the muscle that should be working.</p></div>'+
-  '<h2>Day A</h2>'+dayList('A')+'<h2>Day B</h2>'+dayList('B')+
+  sp.days.map(d=>'<h2>'+d[1]+'</h2>'+dayList(d[0])).join('')+
   '<h2>Swap options</h2><p class="note" style="margin:0 0 10px">Well-proven exercises to rotate in when a lift stalls.</p>'+dayList('S')+
   '<h2>Rules</h2><div class="card"><p>Every set ends with one rep left at most. That effort, not the weight on the bar, is what drives growth.</p><ul class="rules">'+
   '<li><b>Effort:</b> on leg machines and the pec deck, take the last set to full failure.</li>'+
@@ -596,11 +619,12 @@ view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  if(b.dataset.fill){fillSet(b.closest('.set'));return}
  if(b.dataset.signin){try{window.AtlasAccount.open()}catch(e){}return}
  if(b.dataset.tipoff){tipsOff[b.dataset.tipoff]=1;try{localStorage.setItem(TIPK,JSON.stringify(tipsOff))}catch(e){}b.closest('.tip').remove();return}
+ if(b.dataset.split){SET.split=b.dataset.split;save(K.set,SET);curDay=pickDay();render();return}
  if(b.dataset.day){curDay=b.dataset.day;render();return}
  if(b.dataset.add){const k=curDate+'|'+curDay+'|'+b.dataset.add,ex=ALL[b.dataset.add],card=b.closest('.ex'),n=card.querySelectorAll('.set').length+1;
   if(n>8)return;SET.extra=SET.extra||{};SET.extra[k]=n;save(K.set,SET);render();const row=view.querySelector('.ex[data-ex="'+ex.id+'"] .set[data-s="'+n+'"] input');if(row)row.focus();return}
  if(b.dataset.open){const p=b.dataset.open.split('|');curDate=p[0];curDay=p[1];go('today');return}
- if(b.dataset.del){const p=b.dataset.del.split('|');if(!confirm('Delete the Day '+p[1]+' session of '+nice(p[0])+'? This cannot be undone.'))return;
+ if(b.dataset.del){const p=b.dataset.del.split('|');if(!confirm('Delete the '+dayLabel(p[1])+' session of '+nice(p[0])+'? This cannot be undone.'))return;
   for(const k of Object.keys(LOG)){const x=LOG[k];if(x&&x.d===p[0]&&x.day===p[1])delete LOG[k]}save(K.log,LOG);render();return}
  if(b.dataset.delbody){if(!confirm('Delete the measurements of '+short(b.dataset.delbody)+'?'))return;delete BODY[b.dataset.delbody];save(K.body,BODY);render();return}
  if(b.id==='csv')downloadCsv()});
