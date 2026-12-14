@@ -133,6 +133,7 @@ figure.bad{outline:2px dashed var(--bad);outline-offset:-2px}figure.bad figcapti
 .splitc[aria-pressed=true]{border-color:var(--accent)}.splitc b{font-size:17px}.splitc p{margin:6px 0 0;font-size:14px;color:var(--muted)}.splitc .tag{margin-left:8px}
 .mh{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:start}.mh svg{width:100%;height:auto;background:var(--soft);border-radius:14px}.mh ol{margin:0;padding-left:20px;font-size:14.5px}.mh li{margin:0 0 8px}
 @media (max-width:360px){.mh{grid-template-columns:1fr}.mh svg{max-width:170px;margin:auto}}
+.tr{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}.tr:first-child{border-top:0}.tr b{font-size:15px}.tr p{margin:2px 0 0;font-size:13.5px;color:var(--muted);font-variant-numeric:tabular-nums}.tr .up{color:var(--good);font-weight:700}.tr .dn{color:var(--warn);font-weight:700}.tr svg{flex:none}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding:14px 0 0;margin:26px 0 0}
 [hidden]{display:none!important}
 @media (max-width:380px){.set,.cols{grid-template-columns:34px 1fr auto 1fr 58px;gap:6px}.set .n{width:34px;height:34px}}
@@ -545,6 +546,16 @@ function chart(ex){const h=exHistory(ex);if(h.length<2)return '<p class="note">L
   h.map((x,i)=>'<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(x.best).toFixed(1)+'" r="3.5" fill="var(--accent)"/>').join('')+
   '<text x="'+L+'" y="'+(H-6)+'" font-size="10" fill="var(--muted)">'+short(h[0].d)+'</text><text x="'+(W-R)+'" y="'+(H-6)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+short(h[h.length-1].d)+'</text></svg>'+
   '<p class="note">'+(isHold(ex)?'Longest hold in each session, in seconds.':'Strength score of the best set in each session: weight × (1 + reps ÷ 30), or reps alone for bodyweight moves.')+' A rising line means the program is working.</p>'}
+/* weight trend per exercise: heaviest set of each session (seconds for holds, reps for bodyweight moves) */
+function spark(v){const W=110,H=34,mn=Math.min(...v),mx=Math.max(...v),sp=mx-mn||1,X=i=>4+(W-8)*i/(v.length-1),Y=x=>H-5-(H-10)*(x-mn)/sp;
+ return '<svg viewBox="0 0 '+W+' '+H+'" width="'+W+'" height="'+H+'" aria-hidden="true"><polyline points="'+v.map((x,i)=>X(i).toFixed(1)+','+Y(x).toFixed(1)).join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="'+X(v.length-1).toFixed(1)+'" cy="'+Y(v[v.length-1]).toFixed(1)+'" r="3" fill="var(--accent)"/></svg>'}
+function weightTrends(ids){const rows=[];
+ for(const id of ids){const h=exHistory(id);if(!h.length)continue;const usesW=h.some(x=>x.sets.some(s=>s.w)),unit=isHold(id)?'s':usesW?'kg':'reps';
+  const v=h.map(x=>Math.max(...x.sets.map(s=>usesW&&!isHold(id)?(s.w||0):s.r)));rows.push([id,v,unit,h[0].d,h[h.length-1].d])}
+ if(!rows.length)return '';
+ return '<h2>Weight trend by exercise</h2><div class="card">'+rows.map(r=>{const a=r[1][0],b=r[1][r[1].length-1],d=Math.round((b-a)*100)/100;
+   return '<div class="tr"><div><b>'+esc(exName(r[0]))+'</b><p>'+fmt(a)+' to '+fmt(b)+' '+r[2]+(r[1].length>1?' · <span class="'+(d>0?'up':d<0?'dn':'')+'">'+(d>0?'+':'')+fmt(d)+' '+r[2]+'</span> since '+short(r[3]):' · first session')+'</p></div>'+(r[1].length>1?spark(r[1]):'')+'</div>'}).join('')+
+  '<p class="note">Heaviest set of each session. Holds show seconds, and bodyweight moves show reps. Reps going up at the same weight is progress too: the chart above counts both.</p></div>'}
 function wristHistory(){const ds=Object.keys(WPAIN).sort();if(!ds.length)return '';
  const done=d=>[...new Set(entries().filter(e=>e.d===d&&e.r!=null&&ALL[e.ex]&&ALL[e.ex].wrist).map(e=>e.ex))];
  const next=d=>iso(new Date(toDate(d).getTime()+864e5));
@@ -561,6 +572,7 @@ function renderHistory(){
  const hx=exHistory(chartEx);
  let h='<h2>Progress by exercise</h2><div class="card"><select id="chartEx" aria-label="Exercise">'+logged.map(id=>'<option value="'+id+'"'+(id===chartEx?' selected':'')+'>'+esc(exName(id))+'</option>').join('')+'</select>'+chart(chartEx)+
   '<div class="scroll"><table class="tbl" style="margin-top:8px"><thead><tr><th>Date</th><th>Sets</th></tr></thead><tbody>'+hx.slice().reverse().map(x=>'<tr><td style="white-space:nowrap">'+short(x.d)+'</td><td>'+x.sets.map(setTxt).join(' · ')+'</td></tr>').join('')+'</tbody></table></div></div>';
+ h+=weightTrends(logged);
  {const cut=iso(new Date(Date.now()-14*864e5)),r=entries().filter(e=>e.rir!=null&&e.d>cut),ok=r.filter(e=>e.rir<=1).length;
   if(r.length)h+='<h2>Effort, last two weeks</h2><div class="card"><div class="barl"><span>Sets ending with 0 or 1 rep left</span><span>'+ok+' of '+r.length+'</span></div><div class="barx"><i style="width:'+Math.round(ok/r.length*100)+'%"></i></div><p class="note">Aim for nearly all of them. Sets that end with two or more reps left do little for growth.</p></div>'}
  {const st=stalledIds(logged,today());if(st.length)h+='<h2>Stalled lifts</h2><div class="alert"><b>No gain in two weeks:</b> '+st.map(id=>esc(exName(id))).join(', ')+'. Swap each for a similar machine.</div>'}
@@ -633,7 +645,7 @@ function renderBody(){
  h+='<details class="sess"><summary><b>Import past scans</b><span>paste</span></summary><div class="in"><p class="note" style="margin-top:0">One scan per line: date, weight in kg, muscle mass in kg, body fat in percent. Example: 2026-12-14, 56.7, 24.7, 21.9</p><textarea id="impT" rows="6" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:15px/1.4 ui-monospace,monospace;background:var(--field);color:var(--ink)" aria-label="Past scans, one per line"></textarea><div class="row"><button type="button" class="btn pri" id="impB">Import</button><span class="note" id="impM" style="align-self:center;margin:0"></span></div></div></details>';
  h+=measureHelp();
  h+='<h2>Measurements</h2>';
- {const c=bodyChart('mm','Muscle mass','kg')+bodyChart('wt','Body weight','kg')+bodyChart('pbf','Body fat','%');if(c)h+='<div class="card">'+c+'<p class="note">Scan changes under about 0.5 kg are within the margin of error. Look at the direction over three months.</p></div>'}
+ {const c=[['mm','Muscle mass','kg'],['wt','Body weight','kg'],['pbf','Body fat','%'],['fat','Body fat','kg'],['arm','Upper arm, flexed','cm'],['chest','Chest','cm'],['thigh','Thigh, mid','cm'],['waist','Waist at navel','cm']].map(f=>bodyChart(f[0],f[1],f[2])).join('');if(c)h+='<h2>Trends</h2><div class="card">'+c+'<p class="note">Scan changes under about 0.5 kg are within the margin of error. Look at the direction over three months.</p></div>'}
  if(!ds.length)h+='<p class="empty">No measurements yet. Add the first one above, then repeat every four weeks.</p>';
  else h+='<div class="card scroll"><table class="tbl"><thead><tr><th>Date</th>'+BODY_FIELDS.map(f=>'<th class="num">'+f[1].replace('InBody body fat','Fat '+f[2]).replace('InBody ','').replace(', flexed','').replace(', mid','').replace(' at navel','')+'</th>').join('')+'<th></th></tr></thead><tbody>'+
   ds.slice().reverse().map(d=>'<tr><td style="white-space:nowrap">'+short(d)+'</td>'+BODY_FIELDS.map(f=>{const v=BODY[d][f[0]],b=first&&d!==ds[0]?first[f[0]]:null;
