@@ -20,6 +20,11 @@ cronAdd("hh_nightly", "10 21 * * *", () => {
   try { require(`${__hooks}/household_lib.js`).nightly($app); } catch (err) { console.log("hh_nightly: " + err); }
 });
 
+// Reminders to the housekeeper's phone (only on working days, inside work hours, not in breaks).
+cronAdd("hh_remind", "*/5 * * * *", () => {
+  try { require(`${__hooks}/household_lib.js`).remindRun($app, Date.now()); } catch (err) { console.log("hh_remind: " + err); }
+});
+
 // Rate limits for invite codes and the household API (on top of the server's default rules).
 onBootstrap((e) => {
   e.next();

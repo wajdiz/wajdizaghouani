@@ -35,6 +35,7 @@
   const SHOP = { requested: "Asked", approved: "Family will buy", bought: "Bought", not_needed: "Not needed", cancelled: "Cancelled" };
   const FOOD = { use_soon: "Use soon", spoiled: "Bad or spoiled", expired: "Expired", meat_leak: "Meat juice leak", other: "Other" };
   const FOODST = { open: "Sent to family", seen: "Family saw it", done: "Done" };
+  const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
   const ROLE = { owner: "Admin", supervisor: "Family", housekeeper: "Housekeeper" };
   const URG = { normal: "Normal", soon: "Soon", today: "Today" };
   const FREQ = { daily: "Every working day", weekly: "Every week", weekly_any: "Once a week (any day)", monthly: "Once a month (week 1-4)", every_3_months: "Every 3 months", every_6_months: "Every 6 months" };
@@ -98,8 +99,11 @@
   sheet.addEventListener("click", (e) => {
     if (e.target === sheet || e.target.closest("[data-close]")) sheet.close();
     const chip = e.target.closest(".chip[data-v]");
-    if (chip) { const g = chip.parentElement; $$(".chip", g).forEach((c) => c.setAttribute("aria-pressed", String(c === chip))); const inp = $("input[name=" + g.dataset.name + "]", sheet); if (inp) inp.value = chip.dataset.v; }
+    if (chip) { const g = chip.parentElement; $$(".chip", g).forEach((c) => c.setAttribute("aria-pressed", String(c === chip))); const inp = $("input[name=" + g.dataset.name + "]", sheet); if (inp) inp.value = chip.dataset.v;
+      if (g.dataset.name === "freq" || g.dataset.name === "when") $$("[data-show-for]", sheet).forEach((el) => { el.hidden = !el.dataset.showFor.split(" ").includes(chip.dataset.v); });
+      if (g.dataset.name === "rmeal" && $("#rres")) $("#rres").innerHTML = recipeList(filterRecipes($("#rq").value, chip.dataset.v)); }
   });
+  sheet.addEventListener("input", (e) => { if (e.target.id === "rq" && RECIPES) $("#rres").innerHTML = recipeList(filterRecipes(e.target.value, ($("input[name=rmeal]", sheet) || {}).value || "")); });
   function chips(name, opts, val) {
     return `<div class="chips" role="group" data-name="${name}">${Object.keys(opts).map((k) => `<button type="button" class="chip" data-v="${h(k)}" aria-pressed="${k === val}">${h(opts[k])}</button>`).join("")}</div><input type="hidden" name="${name}" value="${h(val || "")}">`;
   }
@@ -298,7 +302,7 @@
   // ------------------------------------------------------------ navigation
   function paintNav(route) {
     const hk = [["today", "☀️", "Today"], ["week", "📅", "This week"], ["shop", "🛒", "Shopping"], ["problems", "🔧", "Problems"]];
-    const fam = [["dash", "🏠", "Home"], ["cal", "📅", "Calendar"], ["tasks", "📋", "Tasks"], ["more", "☰", "More"]];
+    const fam = [["dash", "🏠", "Home"], ["cal", "📅", "Calendar"], ["tasks", "📋", "Tasks"], ["cook", "🍳", "Cooking"], ["more", "☰", "More"]];
     const items = asHK() ? hk : fam;
     nav.innerHTML = items.map(([r, ic, t]) => `<a href="#${r}" ${route === r ? 'aria-current="page"' : ""}><span class="ic" aria-hidden="true">${ic}</span>${t}</a>`).join("");
     nav.hidden = false;
@@ -360,6 +364,7 @@
   function taskCard(t, canAct) {
     const open = ["due"].includes(t.status) && !pendingFor(t.id).length;
     const pills = [];
+    if (t.cook) pills.push(`<span class="pill info">🍳 Cooking · for ${t.cook.servings}</span>`);
     if (t.kind === "redo") pills.push('<span class="pill bad">Clean again</span>');
     if (t.kind === "moved") pills.push('<span class="pill info">Moved here</span>');
     if (t.kind === "extra") pills.push('<span class="pill info">Extra job</span>');
@@ -410,6 +415,9 @@
       <div class="card"><h2 style="font-size:1.2em">${h(t.title)}</h2><p style="margin:4px 0;display:flex;gap:6px;flex-wrap:wrap">${t.area ? `<span class="pill">${h(t.area)}</span>` : ""}<span class="pill">${h(HK_STATUS[t.status])}</span>${t.window_start ? `<span class="pill">Any day until ${fmtDay(t.due_date)}</span>` : ""}</p>
       ${t.verify_note && t.kind !== "redo" ? `<div class="banner warn">Family says: ${h(t.verify_note)}</div>` : ""}
       ${t.help_reply ? `<div class="banner ok">Family answer: ${h(t.help_reply)}</div>` : ""}
+      ${t.cook ? `<div class="banner info">Cook for <b>${t.cook.servings} ${t.cook.servings === 1 ? "person" : "people"}</b>. The recipe is for 1 person: use ${t.cook.servings} times each amount.${t.cook.time ? ` About ${t.cook.time} minutes for one.` : ""}${t.cook.note ? `<br>Family says: ${h(t.cook.note)}` : ""}</div>
+      <h3 style="margin-top:12px">You need</h3><ul class="steps">${t.cook.ingredients.map((x) => `<li><b>${h(x.name)}</b>${x.amount ? `: ${h(x.amount)}${t.cook.servings > 1 ? ` <span class="muted">× ${t.cook.servings}</span>` : ""}` : ""}</li>`).join("")}</ul>
+      ${t.cook.allergens.length ? `<p class="small muted">Allergens: ${h(t.cook.allergens.join(", "))}</p>` : ""}` : ""}
       <h3 style="margin-top:12px">Steps</h3><ol class="steps">${t.steps.map((s) => `<li>${h(s)}</li>`).join("")}</ol>
       ${t.safety.length ? `<div class="safety" role="note"><b>⚠️ Be safe</b><ul>${t.safety.map((s) => `<li>${h(s)}</li>`).join("")}</ul></div>` : ""}
       ${t.rule_refs.length ? `<p>${t.rule_refs.filter((x) => x !== "03").map((x) => `<a href="#rule/${x}">Read the rules</a>`).slice(0, 1).join("")}</p>` : ""}
@@ -459,7 +467,16 @@
       const d = await get("/api/hh/mine");
       return header("My work", "Last 14 days") + cachedNote(d) + `<div class="card"><ul class="list">${d.items.map((t) => `<li><b>${h(t.title)}</b><br><span class="small muted">${fmtDay(t.due_date)} · Done ${fmtTime(t.done_at)}</span> ${t.verify_result === "ok" ? '<span class="pill ok">Family: OK</span>' : t.verify_result === "redo" ? '<span class="pill bad">Family: clean again</span>' : ""}${t.verify_note ? `<br><span class="small">${h(t.verify_note)}</span>` : ""}</li>`).join("") || '<li class="muted">Nothing yet.</li>'}</ul></div>`;
     },
-    rules: rulesView, rule: ruleView, more: moreView, help: helpView,
+    rules: rulesView, rule: ruleView, more: moreView, help: helpView, alerts: alertsView,
+    async menu() {
+      const m = await get("/api/hh/meals");
+      const items = m.items.filter((x) => x.active);
+      const days = [0, 1, 2, 3, 4, 6].filter((d) => !me.settings.rest_days.includes(d));
+      return header("Cooking", "What to cook each day") + days.map((d) => {
+        const list = items.filter((x) => x.weekday === d).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));
+        return `<div class="card"><h2>${DAYS[d]}</h2>${list.length ? `<ul class="list">${list.map((x) => `<li><b>${h(x.meal)}:</b> ${h(x.recipe_name)} <span class="small muted">for ${x.servings}</span></li>`).join("")}</ul>` : '<p class="muted">Nothing planned.</p>'}</div>`;
+      }).join("") + (items.some((x) => x.date) ? `<div class="card"><h2>Special days</h2><ul class="list">${items.filter((x) => x.date).map((x) => `<li>${fmtDay(x.date, true)}: <b>${h(x.meal)}</b> ${h(x.recipe_name)}</li>`).join("")}</ul></div>` : "");
+    },
   };
   function restBlock(d) { return `<div class="rest"><div class="big" aria-hidden="true">🌴</div><h2>${d.rest === "friday" ? "Today is Friday. Your day off." : "Today is a day off."}</h2><p>No jobs and no report today. Rest well.</p></div>`; }
   function lastPhoto(t) { return t.events ? (t.events.filter((e) => e.photo).slice(-1)[0] || {}).photo || "" : ""; }
@@ -492,9 +509,9 @@
   }
   function moreView() {
     const fam = !asHK();
-    const links = fam ? [["#repairs", "🔧 Repairs and vendors"], ["#shoplist", "🛒 Shopping list"], ["#foodlist", "🍌 Food alerts"], ["#review", "🗓️ Monthly review"], ["#print?type=week", "🖨️ Print this week"], ["#print?type=cycle", "🖨️ Print 4-week cycle"], ["#rules", "📖 House rules"], ["#audit", "📜 History"]]
+    const links = fam ? [["#alerts", "🔔 Phone alerts"], ["#repairs", "🔧 Repairs and vendors"], ["#shoplist", "🛒 Shopping list"], ["#foodlist", "🍌 Food alerts"], ["#review", "🗓️ Monthly review"], ["#print?type=week", "🖨️ Print this week"], ["#print?type=cycle", "🖨️ Print 4-week cycle"], ["#rules", "📖 House rules"], ["#audit", "📜 History"]]
       .concat(isOwner() ? [["#people", "👥 People"], ["#settings", "⚙️ Settings"]] : [])
-      : [["#end", "🌙 End of day"], ["#rules", "📖 House rules"], ["#mine", "✔️ My work"], ["#help", "❓ How to use"]];
+      : [["#end", "🌙 End of day"], ["#menu", "🍳 This week's cooking"], ["#alerts", "🔔 Phone alerts"], ["#rules", "📖 House rules"], ["#mine", "✔️ My work"], ["#help", "❓ How to use"]];
     return header("More", me.household.name) + (fam ? '<button class="btn line full" data-a="practiceon" style="margin:8px 0">👀 Try as housekeeper (practice)</button>' : "") + links.map(([u, t]) => `<a class="card" style="display:block;text-decoration:none;color:inherit;font-weight:800" href="${u}">${t}</a>`).join("") +
       `<div class="card"><h3>Text size</h3><div class="chips">${[["", "A"], ["t1", "A+"], ["t2", "A++"]].map(([c, t]) => `<button class="chip" data-a="text" data-v="${c}" aria-pressed="${(ls.get("hh-text") || "") === c}">${t}</button>`).join("")}</div></div>
       <div class="card"><p class="small muted">Signed in as ${h(me.user.name)} (${h(me.user.email)}) · ${h(ROLE[me.role])}</p><button class="btn line" data-a="signout">Sign out</button></div>`;
@@ -580,11 +597,18 @@
     },
     async tasks() {
       const d = await get("/api/hh/templates");
-      const groups = {};
-      for (const t of d.items) (groups[t.category] = groups[t.category] || []).push(t);
-      return header("Tasks", `${d.items.filter((t) => t.active).length} active task templates`) +
-        `<div class="row"><button class="btn go" data-a="newtpl">+ New task</button><button class="btn info" data-a="newjob">+ Extra job for one day</button></div>` +
-        Object.keys(groups).map((g) => `<div class="card"><h2>${h(g)} (${groups[g].length})</h2><ul class="list">${groups[g].map((t) => `<li><a href="#tpl/${t.id}"><b>${h(t.title)}</b></a>${t.active ? "" : ' <span class="pill">Off</span>'}<br><span class="small muted">${h(schedText(t))} · ${h(t.area || "")} · v${t.version}</span></li>`).join("")}</ul></div>`).join("");
+      const on = d.items.filter((t) => t.active), off = d.items.filter((t) => !t.active);
+      const row = (t) => `<li class="trow"><button class="tname" data-a="tedit" data-id="${t.id}">${h(t.title)}</button><label class="sw"><input type="checkbox" data-a="ttoggle" data-id="${t.id}" ${t.active ? "checked" : ""} aria-label="On: ${h(t.title)}"><span aria-hidden="true"></span></label></li>`;
+      const groups = [["Every day", (t) => t.frequency === "daily"]]
+        .concat([0, 1, 2, 3, 4, 6].map((w) => ["Every " + DAYS[w], (t) => t.frequency === "weekly" && t.weekday === w]))
+        .concat([["Once a week, any day", (t) => t.frequency === "weekly_any"]])
+        .concat([1, 2, 3, 4].map((w) => ["Once a month: week " + w, (t) => t.frequency === "monthly" && t.week_of_month === w]))
+        .concat([["Every 3 or 6 months", (t) => t.frequency.indexOf("every_") === 0]]);
+      return header("Tasks", `${on.length} jobs on the schedule`) +
+        `<p class="small muted">Switch a job off to remove it from the schedule. It is removed from today on; history stays. Tap a job name to change it.</p>
+        <button class="btn go full" data-a="tadd" style="margin:6px 0 4px">+ Add a job</button>` +
+        groups.map(([g, f]) => { const l = on.filter(f); return l.length ? `<details class="fold card" ${g === "Every day" ? "" : ""}><summary>${h(g)} (${l.length})</summary><ul class="list">${l.map(row).join("")}</ul></details>` : ""; }).join("") +
+        (off.length ? `<details class="fold card"><summary>Switched off (${off.length})</summary><ul class="list">${off.map(row).join("")}</ul></details>` : "");
     },
     async tpl(r) {
       const d = await get("/api/hh/templates/" + r.id);
@@ -646,6 +670,11 @@
         <label class="f">Breaks (one per line, like 13:00-14:00)<textarea class="i" name="breaks">${h((s.breaks || []).map((b) => b.start + "-" + b.end).join("\n"))}</textarea></label>
         <label class="f">Other rest days each week (Friday is always off)</label><div class="chips">${days.map((x) => `<label class="chip"><input type="checkbox" name="rest" value="${x}" ${s.rest_days.includes(x) ? "checked" : ""}> ${DAYS[x]}</label>`).join("")}</div>
         <label class="f">Days off (holidays, leave): one date per line, like 2026-12-18<textarea class="i" name="off_dates">${h((s.off_dates || []).join("\n"))}</textarea></label>
+        <h2 style="margin-top:16px">Reminders to her phone</h2><p class="small muted">Sent only on working days, inside work time, never in breaks. She turns pop-ups on in More > Phone alerts.</p>
+        <div class="row"><label class="f">"Jobs left" reminders at (like 11:00, 16:00)<input class="i" name="rem_times" value="${h((s.reminders && s.reminders.times || []).join(", "))}" placeholder="11:00, 16:00"></label>
+        <label class="f">"Send End of day" reminder at<input class="i" type="time" name="rem_end" value="${h(s.reminders && s.reminders.end || "")}"></label></div>
+        <label class="f">People to cook for (default)<input class="i" type="number" min="1" max="30" name="meal_servings" value="${s.meal_servings || 4}"></label>
+        <label class="f">Admins who can join without a code (emails)<input class="i" name="admin_emails" value="${h((s.admin_emails || []).join(", "))}" placeholder="name@example.com"></label>
         <details class="fold"><summary>More settings</summary>
         <h2 style="margin-top:8px">Calendar</h2>
         <div class="row"><label class="f">Week starts on<select class="i" name="week_starts">${days.map((x) => `<option value="${x}" ${+s.week_starts === x ? "selected" : ""}>${DAYS[x]}</option>`).join("")}</select></label>
@@ -673,7 +702,7 @@
     },
     async review(r) { return reviewView(r.q.get("d") || me.today); },
     async print(r) { return printView(r.q.get("type") || "week", r.q.get("d") || me.today); },
-    rules: rulesView, rule: ruleView, more: moreView,
+    rules: rulesView, rule: ruleView, more: moreView, alerts: alertsView, cook: cookView, menu: cookView,
   };
   function weekStartOf(d) { const ws = (me.settings.week_starts || 0); return addDays(d, -((dow(d) - ws + 7) % 7)); }
   function cycleStartOf(d) { const base = weekStartOf(me.settings.cycle_start); const wk = Math.floor((Date.parse(weekStartOf(d)) - Date.parse(base)) / 6048e5); const w = ((wk % 4) + 4) % 4; return addDays(base, (wk - w) * 7); }
@@ -785,6 +814,128 @@
   function csv(rows) { return rows.map((r) => r.map((c) => { c = String(c == null ? "" : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(",")).join("\n"); }
   function download(name, text) { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv" })); a.download = name; document.body.appendChild(a); a.click(); a.remove(); }
 
+  // ------------------------------------------------------------ simple job form (add / change)
+  const FREQ_SIMPLE = { daily: "Every day", weekly: "One day a week", weekly_any: "Once a week, any day", monthly: "Once a month", once: "One day only" };
+  function jobForm(t) {
+    t = t || { frequency: "weekly", weekday: dow(me.today) === 5 ? 6 : dow(me.today), week_of_month: 1, steps: [] };
+    const f = t.frequency.indexOf("every_") === 0 ? "monthly" : t.frequency;
+    const vis = (k) => (k.split(" ").includes(f) ? "" : "hidden");
+    return `<label class="f">The job (short, simple English)<input class="i" name="title" value="${h(t.title || "")}" maxlength="300" required placeholder="Example: Clean the balcony glass"></label>
+      <label class="f">How often?</label>${chips("freq", t.id ? Object.fromEntries(Object.entries(FREQ_SIMPLE).filter(([k]) => k !== "once")) : FREQ_SIMPLE, f)}
+      <div data-show-for="weekly" ${vis("weekly")}><label class="f">Which day?</label>${chips("weekday", { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 6: "Sat" }, String(t.weekday == null ? 0 : t.weekday))}</div>
+      <div data-show-for="monthly" ${vis("monthly")}><label class="f">Which week of the 4-week cycle?</label>${chips("week", { 1: "Week 1", 2: "Week 2", 3: "Week 3", 4: "Week 4" }, String(t.week_of_month || 1))}</div>
+      <div data-show-for="once" ${vis("once")}><label class="f">Which day?<input class="i noauto" type="date" name="date" min="${me.today}"></label></div>
+      <details class="fold"><summary>Steps (optional)</summary><label class="f">One step per line<textarea class="i noauto" name="steps" rows="4">${h((t.steps || []).join("\n"))}</textarea></label></details>`;
+  }
+  async function saveJob(f, id) {
+    const freq = f.elements.freq.value, title = f.elements.title.value.trim(), steps = f.elements.steps.value;
+    if (!title) throw new Error("Please write the job.");
+    if (freq === "once") {
+      const date = f.elements.date.value; if (!date) throw new Error("Choose the day.");
+      if (dow(date) === 5) throw new Error("Friday is a rest day. Choose another day.");
+      try { await api("POST", "/api/hh/jobs", { title, steps, date, force: !!f.dataset.force }); }
+      catch (err) { if (err.status === 409 && err.data && err.data.warning === "workload") { f.dataset.force = "1"; $("button[type=submit]", f).textContent = "Add anyway"; } throw err; }
+      return "Added for " + fmtDay(date) + ".";
+    }
+    const body = { title, steps, frequency: freq, category: { daily: "Daily", weekly: "Weekly chores", weekly_any: "Weekly chores", monthly: "Monthly and occasional" }[freq] };
+    if (freq === "weekly") body.weekday = +f.elements.weekday.value;
+    if (freq === "monthly") body.week_of_month = +f.elements.week.value;
+    if (id) { body.reason = "Changed from the Tasks list"; await api("POST", "/api/hh/templates/" + id, body); return "Saved. It applies from today."; }
+    body.area = "Extra"; await api("POST", "/api/hh/templates", body); return "Added. It starts today.";
+  }
+
+  // ------------------------------------------------------------ recipes from Dorm Kitchen Atlas (read live from that site)
+  let RECIPES = null;
+  async function loadRecipes() {
+    if (RECIPES) return RECIPES;
+    const r = await fetch("/sites/dorm-kitchen-atlas/index.html", { cache: "no-cache" });
+    if (!r.ok) throw new Error("Could not open the recipe bank.");
+    const t = await r.text();
+    const i = t.indexOf("const DATA=");
+    if (i < 0) throw new Error("Recipe bank format changed.");
+    let k = i + 11, depth = 0, inStr = false, esc = false;
+    for (; k < t.length; k++) { const ch = t[k]; if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; } if (ch === '"') inStr = true; else if (ch === "{") depth++; else if (ch === "}") { depth--; if (!depth) { k++; break; } } }
+    const D = JSON.parse(t.slice(i + 11, k)), I = D.ingredients || {};
+    RECIPES = D.recipes.map((x) => ({ id: x.id, name: x.name, cat: x.cat, meal: x.meal, cuisine: x.cuisine, time: x.time, equip: x.equip, veg: x.veg, spicy: x.spicy, allergens: x.allergens || [], steps: x.steps || [],
+      ingredients: (x.keys || []).map((key) => (I[key] ? { name: I[key][0], amount: I[key][1] } : { name: key, amount: "" }))
+        .concat((x.seasoning || []).filter((z) => !(x.keys || []).includes(z.key)).map((z) => ({ name: z.name, amount: z.amount }))) }));
+    return RECIPES;
+  }
+  function recipeList(list) {
+    return list.length ? `<ul class="list">${list.slice(0, 40).map((x) => `<li><button class="linkbtn" style="text-align:left" data-a="pickrecipe" data-id="${x.id}"><b>${h(x.name)}</b></button><br><span class="small muted">${h(x.meal)} · ${h(x.cat)} · ${x.time} min · ${h(x.equip)}${x.veg ? " · vegetarian" : ""}</span></li>`).join("")}</ul>${list.length > 40 ? `<p class="small muted">${list.length - 40} more: type more words.</p>` : ""}` : '<p class="muted">No recipe found.</p>';
+  }
+  function filterRecipes(q, meal) {
+    const words = q.toLowerCase().split(/\s+/).filter(Boolean);
+    return (RECIPES || []).filter((x) => (!meal || x.meal === meal) && words.every((w) => (x.name + " " + x.cat + " " + x.cuisine + " " + x.ingredients.map((i) => i.name).join(" ")).toLowerCase().includes(w)));
+  }
+  async function openCookAdd(pre) {
+    pre = pre || {};
+    openSheet(`<h2 id="sheetT">Add to the cooking menu</h2><p class="small muted">Recipes come from Dorm Kitchen Atlas. New recipes there show here too.</p>
+      <label class="f">Search a recipe<input class="i" id="rq" placeholder="Example: chicken rice" autocomplete="off"></label>
+      ${chips("rmeal", { "": "All", Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack: "Snack" }, pre.meal || "")}
+      <div id="rres"><p class="muted">Loading recipes…</p></div>`);
+    sheet.dataset.cook = JSON.stringify(pre);
+    try { await loadRecipes(); } catch (err) { $("#rres").innerHTML = `<p class="banner bad">${h(err.message)}</p>`; return; }
+    if (pre.recipe) return showPicked(+pre.recipe);
+    $("#rres").innerHTML = recipeList(filterRecipes("", pre.meal || ""));
+  }
+  function showPicked(id) {
+    const r = (RECIPES || []).find((x) => x.id === id); if (!r) return toast("Recipe not found.");
+    const pre = JSON.parse(sheet.dataset.cook || "{}");
+    const days = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 6: "Sat" };
+    sheet.innerHTML = `<div class="in"><form><h2 id="sheetT">${h(r.name)}</h2><p class="small muted">${h(r.meal)} · ${h(r.cat)} · ${r.time} min for 1 person · ${h(r.equip)}</p>
+      <details class="fold"><summary>Ingredients and steps</summary><ul>${r.ingredients.map((x) => `<li>${h(x.name)}${x.amount ? ": " + h(x.amount) : ""}</li>`).join("")}</ul><ol>${r.steps.map((x) => `<li>${h(x)}</li>`).join("")}</ol></details>
+      <label class="f">Which meal?</label>${chips("meal", { Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack: "Snack" }, pre.meal || r.meal)}
+      <label class="f">When?</label>${chips("when", { weekly: "Every week", once: "One day only" }, "weekly")}
+      <div data-show-for="weekly"><label class="f">Which day?</label>${chips("weekday", days, pre.weekday != null ? String(pre.weekday) : String(dow(me.today) === 5 ? 6 : dow(me.today)))}</div>
+      <div data-show-for="once" hidden><label class="f">Date<input class="i noauto" type="date" name="date" min="${me.today}"></label></div>
+      <label class="f">For how many people?<input class="i noauto" type="number" name="servings" min="1" max="30" value="${me.settings.meal_servings || 4}"></label>
+      <label class="f">Note for her (you can skip)<input class="i noauto" name="note" maxlength="300" placeholder="Example: less chilli"></label>
+      <button class="btn go full" type="submit" style="margin-top:12px">Add to the menu</button></form>
+      <div class="row" style="margin-top:12px"><button class="btn line" type="button" data-a="cookback">← Other recipe</button><button class="btn line" type="button" data-close>Close</button></div></div>`;
+    $("form", sheet).addEventListener("submit", async (e) => {
+      e.preventDefault(); const f = e.target;
+      try {
+        const body = { meal: f.elements.meal.value, recipe: r, servings: f.elements.servings.value, note: f.elements.note.value };
+        if (f.elements.when.value === "once") { if (!f.elements.date.value) throw new Error("Choose the date."); if (dow(f.elements.date.value) === 5) throw new Error("Friday is a rest day."); body.date = f.elements.date.value; }
+        else body.weekday = +f.elements.weekday.value;
+        await api("POST", "/api/hh/meals", body);
+        sheet.close(); toast("Added to the menu. It starts today."); history.replaceState(null, "", "#cook"); softRefresh();
+      } catch (err) { showErr(err, f); }
+    });
+  }
+  async function cookView(r) {
+    const m = await get("/api/hh/meals");
+    const items = m.items.filter((x) => x.active);
+    const days = [0, 1, 2, 3, 4, 6].filter((d) => !me.settings.rest_days.includes(d));
+    const fam = !asHK();
+    if (fam && r && r.q && r.q.get("add")) setTimeout(() => openCookAdd({ recipe: r.q.get("add") }), 50);
+    const cell = (x) => `<li><button class="linkbtn" style="text-align:left" data-a="mealedit" data-id="${x.id}"><b>${h(x.meal)}:</b> ${h(x.recipe_name)}</button> <span class="small muted">for ${x.servings}</span></li>`;
+    return header("Cooking menu", "Recipes from Dorm Kitchen Atlas become cooking jobs on their day") +
+      days.map((d) => {
+        const list = items.filter((x) => x.weekday === d).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));
+        return `<div class="card"><h2>Every ${DAYS[d]}</h2>${list.length ? `<ul class="list">${list.map(cell).join("")}</ul>` : '<p class="muted small">Nothing planned.</p>'}${fam ? `<button class="btn line" style="min-height:44px" data-a="cookadd" data-d="${d}">+ Add a meal</button>` : ""}</div>`;
+      }).join("") +
+      `<div class="card"><h2>One day only</h2>${items.some((x) => x.date) ? `<ul class="list">${items.filter((x) => x.date).sort((a, b) => (a.date < b.date ? -1 : 1)).map((x) => cell(x).replace("<li>", `<li>${fmtDay(x.date)} · `)).join("")}</ul>` : '<p class="muted small">None.</p>'}${fam ? '<button class="btn line" style="min-height:44px" data-a="cookadd" data-once="1">+ Add for one day</button>' : ""}</div>` +
+      (fam ? `<p class="small muted"><a href="/sites/dorm-kitchen-atlas/" target="_blank" rel="noopener">Open Dorm Kitchen Atlas</a>: on any recipe there, press "Add to home menu".</p>` : "");
+  }
+  async function alertsView() {
+    const a = await get("/api/hh/alerts");
+    const host = new URL(a.subscribe_url || "https://ntfy.sh").host;
+    const fam = !asHK();
+    return header("Phone alerts", fam ? "Get a pop-up when she needs help, reports danger or sends End of day" : "Get a pop-up reminder on this phone") +
+      `<div class="card"><h2>Pop-ups on this phone</h2>
+      ${a.on ? `<p class="banner ok">On.</p><ol class="steps"><li>Install the free <b>ntfy</b> app: <a href="https://play.google.com/store/apps/details?id=io.heckel.ntfy" target="_blank" rel="noopener">Google Play</a> or <a href="https://apps.apple.com/app/ntfy/id1625396347" target="_blank" rel="noopener">App Store</a>.</li>
+        <li>Press <a class="btn info" style="min-height:44px" href="ntfy://${h(host)}/${h(a.topic)}">Connect this phone</a>. If that does not open the app: in ntfy press +, and type this name: <b style="user-select:all">${h(a.topic)}</b></li>
+        <li><button class="btn line" style="min-height:44px" data-a="alerttest">Send a test</button></li></ol>
+        <p class="small muted">Keep this name private. Anyone with it can read the alerts. Alerts say only short things like "5 jobs left today".</p>
+        <button class="btn line" data-a="alerton" data-v="0">Turn off</button>`
+        : `<p>${fam ? "Alerts when she asks for help, reports a problem or danger, needs shopping today, or sends End of day." : "Reminders like \"5 jobs left today\", and a message when the family answers you."}</p><button class="btn go full" data-a="alerton" data-v="1">Turn on pop-ups</button>`}
+      </div>
+      <div class="card"><label class="f"><input type="checkbox" data-a="alertemail" ${a.email ? "checked" : ""}> Also send them by email</label></div>
+      ${!fam ? '<p class="small muted">No alerts on Friday, in your breaks or after your work time.</p>' : ""}`;
+  }
+
   // ------------------------------------------------------------ actions
   const REASONS_HELP = { unclear: "I don't understand", supplies: "No supplies", no_time: "No time", tool: "Broken tool", unsafe: "Not safe", other: "Other" };
   const REASONS_NO = { no_time: "Not enough time", supplies: "No supplies", tool: "Broken tool", unclear: "I don't know how", other: "Other" };
@@ -821,6 +972,27 @@
       if (a === "verify") { await api("POST", "/api/collections/users/request-verification", { email: me.user.email }); return toast("Sent. Look in your email."); }
       if (a === "joinadmin") { await api("POST", "/api/hh/joinadmin", {}); me = null; location.hash = "#dash"; return render(); }
       if (a === "flush") return flush();
+      if (a === "tadd") return openSheet(`<form><h2 id="sheetT">Add a job</h2>${jobForm()}<button class="btn go full" type="submit" style="margin-top:12px">Add</button></form>`, async (f) => { const m = await saveJob(f); sheet.close(); toast(m); softRefresh(); });
+      if (a === "tedit") { const t = (await get("/api/hh/templates")).items.find((x) => x.id === id);
+        return openSheet(`<form><h2 id="sheetT">Change this job</h2>${jobForm(t)}<p class="small muted">Original V18 words: ${h(t.source_text)}</p><button class="btn go full" type="submit" style="margin-top:12px">Save</button></form>
+          <div class="row" style="margin-top:8px"><button class="btn bad" type="button" data-a="tremove" data-id="${t.id}">${t.active ? "Remove from schedule" : "Put back on schedule"}</button><a class="btn line" href="#tpl/${t.id}">More options</a></div>`, async (f) => { const m = await saveJob(f, id); sheet.close(); toast(m); softRefresh(); }); }
+      if (a === "ttoggle" || a === "tremove") {
+        const on = a === "ttoggle" ? b.checked : !(await get("/api/hh/templates")).items.find((x) => x.id === id).active;
+        await api("POST", "/api/hh/templates/" + id, { active: on, reason: on ? "Switched on" : "Switched off" });
+        if (sheet.open) sheet.close(); toast(on ? "Back on the schedule from today." : "Removed from the schedule from today."); return softRefresh();
+      }
+      if (a === "cookadd") return openCookAdd(b.dataset.once ? {} : { weekday: b.dataset.d != null ? +b.dataset.d : null });
+      if (a === "pickrecipe") return showPicked(+id);
+      if (a === "cookback") { const pre = JSON.parse(sheet.dataset.cook || "{}"); delete pre.recipe; return openCookAdd(pre); }
+      if (a === "mealedit") { const x = (await get("/api/hh/meals")).items.find((y) => y.id === id);
+        return openSheet(`<form><h2 id="sheetT">${h(x.meal)}: ${h(x.recipe_name)}</h2><p class="small muted">${x.date ? fmtDay(x.date, true) : "Every " + DAYS[x.weekday]}</p>
+          <label class="f">For how many people?<input class="i noauto" type="number" name="servings" min="1" max="30" value="${x.servings}"></label><label class="f">Note for her<input class="i noauto" name="note" maxlength="300" value="${h(x.note)}"></label>
+          <button class="btn go full" type="submit" style="margin-top:12px">Save</button></form><button class="btn bad" style="margin-top:8px" data-a="mealremove" data-id="${x.id}">Remove from the menu</button>`,
+          async (f) => { await api("POST", "/api/hh/meals/" + id, { servings: f.elements.servings.value, note: f.elements.note.value }); sheet.close(); toast("Saved. It applies from today."); softRefresh(); }); }
+      if (a === "mealremove") { await api("POST", "/api/hh/meals/" + id, { active: false }); sheet.close(); toast("Removed from the menu from today."); return softRefresh(); }
+      if (a === "alerton") { await api("POST", "/api/hh/alerts", { on: b.dataset.v === "1" }); return softRefresh(); }
+      if (a === "alertemail") { await api("POST", "/api/hh/alerts", { email: b.checked }); return toast(b.checked ? "Email alerts on." : "Email alerts off."); }
+      if (a === "alerttest") { const r = await api("POST", "/api/hh/alerts/test", {}); return toast(r.sent ? "Test sent. Look at the phone." : "Not sent. Is the ntfy app connected?"); }
       if (a === "practiceon") { practice = true; ss.set("hh-practice", "1"); ss.set("hh-pstate", "{}"); location.hash = "#today"; return render(); }
       if (a === "practicereset") { ss.set("hh-pstate", "{}"); toast("Practice cleared."); return render(); }
       if (a === "practiceoff") { practice = false; ss.set("hh-practice", "0"); ss.set("hh-pstate", "{}"); location.hash = "#dash"; return render(); }
@@ -938,7 +1110,8 @@
         const rest = $$("input[name=rest]:checked", f).map((x) => +x.value).concat([5]);
         await api("POST", "/api/hh/settings", { name: f.elements.name.value, work_start: f.elements.work_start.value, work_end: f.elements.work_end.value, breaks, rest_days: rest,
           off_dates: f.elements.off_dates.value.split("\n").map((s) => s.trim()).filter(Boolean), week_starts: f.elements.week_starts.value, cycle_start: f.elements.cycle_start.value,
-          spot_checks_per_week: f.elements.spot_checks_per_week.value, max_tasks_per_day: f.elements.max_tasks_per_day.value, photo_retention_days: f.elements.photo_retention_days.value, default_assignee: f.elements.default_assignee.value });
+          spot_checks_per_week: f.elements.spot_checks_per_week.value, max_tasks_per_day: f.elements.max_tasks_per_day.value, photo_retention_days: f.elements.photo_retention_days.value, default_assignee: f.elements.default_assignee.value,
+          reminders: { times: f.elements.rem_times.value.split(/[\s,]+/).filter(Boolean).map((x) => x.padStart(5, "0")), end: f.elements.rem_end.value }, meal_servings: f.elements.meal_servings.value, admin_emails: f.elements.admin_emails.value });
         toast("Settings saved."); me = null; render();
       } catch (err) { showErr(err, f); }
     }

@@ -10,6 +10,16 @@ const OPEN = { due: 1, help: 1, notdone: 1 };
 const FREQS = ["daily", "weekly", "weekly_any", "monthly", "every_3_months", "every_6_months"];
 const REPAIR_FLOW = ["reported", "approved", "called", "visit_scheduled", "work_done", "closed"];
 const FRIDAY = 5;
+const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
+const MEAL_SORT = { Breakfast: 2.5, Snack: 3.5, Lunch: 4.5, Dinner: 4.6 };
+const COOK_SAFETY = [
+  "Wash your hands with soap before you start. Wear a clean apron.",
+  "Wash fruit and vegetables before cutting. Use a clean knife and board.",
+  "Keep raw meat away from bread, fruit, salad and cooked food.",
+  "Cook meat fully. Use the food thermometer: chicken 74 C, minced meat 71 C, reheated food 74 C.",
+  "Put food in the fridge within 2 hours. If the room is very hot (over 32 C), within 1 hour.",
+  "If you are not sure food is safe, do NOT serve it. Tell the family.",
+];
 
 // ---------------------------------------------------------------- small helpers
 function fail(status, msg, data) {
@@ -37,6 +47,7 @@ function defaults(today) {
     rest_days: [FRIDAY], week_starts: 0, cycle_start: today, work_start: "", work_end: "", breaks: [],
     spot_checks_per_week: 2, max_tasks_per_day: 35, photo_retention_days: 90, off_dates: [],
     default_assignee: "", notify: { in_app: true }, tz: "Asia/Qatar",
+    admin_emails: [], meal_servings: 4, reminders: { times: [], end: "" }, alerts: {},
   };
 }
 function settingsOf(hh) {
@@ -160,7 +171,8 @@ function generate(hh, st, from, to, today) {
   if (to > cap) to = cap;
   if (from > to) return 0;
   const tpls = templatesOf(hh.id, true);
-  if (!tpls.length) return 0;
+  const meals = $app.findRecordsByFilter("hh_meals", "household = {:h} && active = true", "", 0, 0, { h: hh.id });
+  if (!tpls.length && !meals.length) return 0;
   const want = []; // {t, due, win, cw}
   const seenWeek = {}, seenCycle = {};
   for (let d = from; d <= to; d = addDays(d, 1)) {
@@ -170,6 +182,10 @@ function generate(hh, st, from, to, today) {
       for (const t of tpls) {
         const f = t.getString("frequency");
         if (f === "daily" || (f === "weekly" && t.getInt("weekday") === dow(d))) want.push({ t, due: d, win: "", cw: ci.week });
+      }
+      for (const m of meals) {
+        const wd = m.get("weekday") === null ? -1 : m.getInt("weekday");
+        if ((m.getString("date") === d || (!m.getString("date") && wd === dow(d))) && d >= (m.getString("active_from") || start)) want.push({ meal: m, due: d, win: "", cw: ci.week });
       }
     }
     if (!seenWeek[ws] && wd.length) {
@@ -194,11 +210,26 @@ function generate(hh, st, from, to, today) {
   let lo = want[0].due, hi = want[0].due;
   for (const w of want) { if (w.due < lo) lo = w.due; if (w.due > hi) hi = w.due; }
   const have = {};
-  for (const o of $app.findRecordsByFilter("hh_occurrences", "household = {:h} && kind = 'routine' && due_date >= {:a} && due_date <= {:b}", "", 0, 0, { h: hh.id, a: lo, b: hi }))
+  for (const o of $app.findRecordsByFilter("hh_occurrences", "household = {:h} && (kind = 'routine' || kind = 'meal') && due_date >= {:a} && due_date <= {:b}", "", 0, 0, { h: hh.id, a: lo, b: hi }))
     have[o.getString("template") + "|" + o.getString("due_date")] = 1;
   const col = $app.findCollectionByNameOrId("hh_occurrences");
   let n = 0;
   for (const w of want) {
+    if (w.meal) {
+      const mk = "meal_" + w.meal.id + "|" + w.due;
+      if (have[mk]) continue;
+      have[mk] = 1;
+      const o = new Record(col);
+      const snap = js(w.meal, "recipe") || {};
+      o.set("household", hh.id); o.set("template", "meal_" + w.meal.id); o.set("kind", "meal");
+      o.set("title", w.meal.getString("meal") + ": " + w.meal.getString("recipe_name"));
+      o.set("steps", { cook: true, meal: w.meal.getString("meal"), servings: w.meal.getInt("servings") || 1, note: w.meal.getString("note"),
+        recipe_id: w.meal.getInt("recipe_id"), ingredients: snap.ingredients || [], steps: snap.steps || [], time: snap.time || 0, equip: snap.equip || "", allergens: snap.allergens || [] });
+      o.set("due_date", w.due); o.set("window_start", ""); o.set("cycle_week", w.cw); o.set("status", "due"); o.set("priority", "normal");
+      o.set("assigned", st.default_assignee || "");
+      try { $app.save(o); n++; } catch (err) {}
+      continue;
+    }
     const key = w.t.id + "|" + w.due;
     if (have[key] || w.due < (w.t.getString("active_from") || start)) continue;
     have[key] = 1;
@@ -230,9 +261,14 @@ function occJSON(c, o, tm, full) {
     missed: !!OPEN[st] && due < c.today && !o.getString("moved_to") && !!o.getString("assigned"),
   };
   const steps = js(o, "steps");
-  out.steps = steps && steps.length ? steps : (t ? (js(t, "steps") || []) : []);
+  out.steps = Array.isArray(steps) && steps.length ? steps : (t ? (js(t, "steps") || []) : []);
   out.safety = t ? (js(t, "safety") || []) : [];
   out.rule_refs = t ? (js(t, "rule_refs") || []) : [];
+  if (steps && !Array.isArray(steps) && steps.cook) {
+    out.cook = { meal: steps.meal, servings: steps.servings, note: steps.note, recipe_id: steps.recipe_id, ingredients: steps.ingredients || [], time: steps.time, equip: steps.equip, allergens: steps.allergens || [] };
+    out.steps = steps.steps || []; out.safety = COOK_SAFETY; out.rule_refs = ["06"]; out.category = "Cooking"; out.area = steps.meal;
+    out.frequency = "meal"; out.sort = MEAL_SORT[steps.meal] || 4.5;
+  }
   if (full) { out.source_text = t ? t.getString("source_text") : ""; out.source_file = t ? t.getString("source_file") : ""; }
   return out;
 }
@@ -406,7 +442,10 @@ function taskAction(c, id) {
     }
     res = r;
   });
-  return { ok: true, task: occJSON(c, $app.findRecordById("hh_occurrences", id), tm(), true) };
+  const fresh = $app.findRecordById("hh_occurrences", id);
+  if (action === "help") queueNotice(c, familyIds(c.hh.id), nameOf(c, c.uid) + " needs help", fresh.getString("title") + (note ? ": " + note : ""), { priority: "high", tag: "raising_hand", hash: "#dash" });
+  if (action === "notdone") queueNotice(c, familyIds(c.hh.id), "Not done: " + fresh.getString("title"), note || "No reason given.", { tag: "x", hash: "#dash" });
+  return { ok: true, task: occJSON(c, fresh, tm(), true) };
 }
 function syncParent(tx, c, child, to) {
   const p = tx.findRecordById("hh_occurrences", child.getString("parent"));
@@ -436,7 +475,9 @@ function verify(c, id) {
     const f = new Record(col);
     f.set("household", c.hh.id); f.set("template", o.getString("template")); f.set("kind", "redo");
     f.set("title", "Clean again: " + o.getString("title").replace(/^Clean again: /, ""));
-    f.set("steps", (note ? ["Family says: " + note] : []).concat(js(o, "steps") || []));
+    const os = js(o, "steps");
+    if (os && !Array.isArray(os)) { const c2 = Object.assign({}, os); c2.steps = (note ? ["Family says: " + note] : []).concat(os.steps || []); f.set("steps", c2); }
+    else f.set("steps", (note ? ["Family says: " + note] : []).concat(os || []));
     f.set("due_date", due); f.set("status", "due"); f.set("priority", "high"); f.set("parent", o.id);
     f.set("assigned", o.getString("done_by") || o.getString("assigned")); f.set("created_by", c.uid);
     f.set("cycle_week", cycleInfo(due, c.st).week);
@@ -447,6 +488,7 @@ function verify(c, id) {
     event(tx, c, "task", f.id, "created_redo", "", "due", note, { data: { parent: o.id } });
   });
   const tm = tplMap(c.hh.id);
+  if (newId) { const f = $app.findRecordById("hh_occurrences", newId); queueNotice(c, [f.getString("assigned")], "Please clean again", f.getString("title").replace(/^Clean again: /, "") + (note ? ". Family says: " + note : "") + " (" + f.getString("due_date") + ")", { toHK: true, tag: "repeat", hash: "#today" }); }
   return { ok: true, task: occJSON(c, $app.findRecordById("hh_occurrences", id), tm, true), followup: newId ? occJSON(c, $app.findRecordById("hh_occurrences", newId), tm, true) : null };
 }
 
@@ -467,6 +509,7 @@ function supervise(c, id, what) {
       if (cur !== "help") fail(409, "This task is not waiting for help.");
       o.set("help_reply", note);
       setStatus(tx, c, o, "due", "help_answered", note);
+      queueNotice(c, [o.getString("assigned")], "The family answered", o.getString("title") + ": " + note, { toHK: true, tag: "speech_balloon", hash: "#task/" + o.id });
     } else if (what === "move") {
       if (!OPEN[cur]) fail(409, "Only open tasks can be moved.");
       if (o.getString("moved_to")) fail(409, "Already moved.");
@@ -520,6 +563,7 @@ function addJob(c) {
     o.set("created_by", c.uid); o.set("cycle_week", cycleInfo(date, c.st).week);
     tx.save(o); id = o.id;
     event(tx, c, "task", o.id, "created_extra", "", "due", "", { data: { load: load + 1 } });
+    if (date === c.today) queueNotice(c, [o.getString("assigned")], "New job today", title, { toHK: true, tag: "new", hash: "#today" });
   });
   return { ok: true, load: load + 1, max, task: occJSON(c, $app.findRecordById("hh_occurrences", id), {}, true) };
 }
@@ -696,7 +740,11 @@ function importSeed(c) {
   });
   return { ok: true, added, kept, total: added + kept };
 }
-function ownerListed(c) { return str($os.getenv("HH_OWNER_EMAILS")).toLowerCase().split(",").map((s) => s.trim()).filter(Boolean).indexOf(c.user.email().toLowerCase()) >= 0; }
+function ownerListed(c) {
+  const env = str($os.getenv("HH_OWNER_EMAILS")).toLowerCase().split(",").map((s) => s.trim()).filter(Boolean);
+  const hh = firstHousehold(), extra = hh ? (settingsOf(hh).admin_emails || []) : [];
+  return env.concat(extra.map((x) => String(x).toLowerCase())).indexOf(c.user.email().toLowerCase()) >= 0;
+}
 function firstHousehold() { const l = $app.findRecordsByFilter("hh_households", "id != ''", "created", 1, 0); return l.length ? l[0] : null; }
 // An admin email listed in HH_OWNER_EMAILS joins the existing household as admin (owner role).
 function joinAdmin(c) {
@@ -853,6 +901,12 @@ function saveSettings(c) {
   if (b.off_dates !== undefined) st.off_dates = (Array.isArray(b.off_dates) ? b.off_dates : []).map((d) => { parseDay(str(d)); return str(d); });
   if (b.default_assignee !== undefined) { const a = str(b.default_assignee); if (a && !c.names[a]) fail(400, "Unknown person."); st.default_assignee = a; }
   if (b.notify !== undefined && typeof b.notify === "object") st.notify = b.notify;
+  if (b.admin_emails !== undefined) st.admin_emails = (Array.isArray(b.admin_emails) ? b.admin_emails : str(b.admin_emails, 2000).split(/[\s,]+/)).map((x) => str(x, 200).toLowerCase()).filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+  if (b.meal_servings !== undefined) { const n = parseInt(b.meal_servings, 10); if (!(n >= 1 && n <= 30)) fail(400, "People to cook for: 1 to 30."); st.meal_servings = n; }
+  if (b.reminders !== undefined) {
+    const times = (Array.isArray(b.reminders.times) ? b.reminders.times : []).map(hm).filter(Boolean).sort();
+    st.reminders = { times: times.slice(0, 6), end: hm(b.reminders.end || "") };
+  }
   if (st.rest_days.indexOf(FRIDAY) < 0) st.rest_days.push(FRIDAY);
   $app.runInTransaction((tx) => {
     const h = tx.findRecordById("hh_households", c.hh.id);
@@ -931,6 +985,7 @@ function shopping(c, id, b2) {
       tx.save(r);
       const p = savePhoto(tx, c, "shopping", r.id); if (p) { r.set("photo", p); tx.save(r); }
       event(tx, c, "shopping", r.id, "requested", "", "requested", str(b.note, 500), { client_id: cid, photo: p });
+      if (r.getString("urgency") === "today" && ROLES[c.role] < 2) queueNotice(c, familyIds(c.hh.id), "Needed today: " + item, "Shopping request from " + nameOf(c, c.uid), { tag: "shopping_cart", hash: "#shoplist" });
       out = { ok: true, item: shopJSON(c, r) };
     });
     return out;
@@ -964,6 +1019,7 @@ function food(c, id) {
       tx.save(r);
       const p = savePhoto(tx, c, "food", r.id); if (p) { r.set("photo", p); tx.save(r); }
       event(tx, c, "food", r.id, "reported", "", "open", str(b.note, 500), { client_id: cid, photo: p, data: { issue } });
+      queueNotice(c, familyIds(c.hh.id), "Food: " + item, ({ use_soon: "Use soon", spoiled: "Bad or spoiled", expired: "Expired", meat_leak: "Meat juice leak", other: "Food problem" })[issue] + (str(b.note) ? ". " + str(b.note, 200) : ""), { priority: issue === "meat_leak" || issue === "spoiled" ? "high" : "default", tag: "warning", hash: "#foodlist" });
       out = { ok: true, item: foodJSON(c, r) };
     });
     return out;
@@ -999,6 +1055,8 @@ function repairs(c, id) {
       tx.save(r);
       const p = savePhoto(tx, c, "repair", r.id); if (p) { r.set("photo", p); tx.save(r); }
       event(tx, c, "repair", r.id, "reported", "", "reported", desc, { client_id: cid, photo: p, data: { urgency: r.getString("urgency") } });
+      const u = r.getString("urgency");
+      queueNotice(c, familyIds(c.hh.id), (u === "safety" ? "DANGER: " : u === "urgent" ? "Urgent: " : "Problem: ") + str(b.room, 80), desc, { priority: u === "safety" ? "urgent" : u === "urgent" ? "high" : "default", tag: u === "safety" ? "rotating_light" : "wrench", hash: "#repair/" + r.id });
       out = { ok: true, item: repairJSON(c, true, r) };
     });
     return out;
@@ -1017,6 +1075,7 @@ function repairs(c, id) {
       const v = str(b.vendor);
       if (v) { mine(c, tx.findRecordById("hh_vendors", v)); r.set("vendor", v); }
       r.set("approved_by", c.uid); to = "approved"; data.vendor = v;
+      queueNotice(c, [r.getString("reported_by"), c.st.default_assignee].filter((x, i, a) => x && a.indexOf(x) === i), "Repair: you can call now", str(r.getString("room")) + ": " + r.getString("description") + (note ? ". " + note : ""), { toHK: true, tag: "telephone_receiver", hash: "#problems" });
     } else if (step === "called") {
       if (REPAIR_FLOW.indexOf(from) < 1) fail(403, "Wait for the family to say yes before you call.");
       if (b.next_followup_at) { parseDay(str(b.next_followup_at)); r.set("next_followup_at", str(b.next_followup_at)); }
@@ -1102,6 +1161,8 @@ function shift(c) {
     s.set("note", str(b.note, 1000)); s.set("summary", shiftSummary(c, date));
     tx.save(s);
     event(tx, c, "shift", s.id, ex.length ? "shift_resent" : "shift_sent", "", "", str(b.note, 1000), { client_id: str(b.client_id, 80) });
+    const sm = js(s, "summary") || {};
+    queueNotice(c, familyIds(c.hh.id), "End of day report", (sm.unfinished ? sm.unfinished.length : 0) + " jobs not finished." + (str(b.note) ? " Note: " + str(b.note, 300) : ""), { tag: "crescent_moon", hash: "#dash" });
     out = { ok: true, shift: shiftJSON(s) };
   });
   return out;
@@ -1169,6 +1230,172 @@ function missedBulk(c) {
   return { ok: true, count: n, date: what === "move" ? to : "" };
 }
 
+// ---------------------------------------------------------------- cooking menu
+function mealJSON(m) {
+  const wd = m.get("weekday") === null ? -1 : m.getInt("weekday");
+  return { id: m.id, weekday: m.getString("date") ? null : wd, date: m.getString("date"), meal: m.getString("meal"), recipe_id: m.getInt("recipe_id"),
+    recipe_name: m.getString("recipe_name"), recipe: js(m, "recipe") || {}, servings: m.getInt("servings") || 1, note: m.getString("note"),
+    active: m.getBool("active"), active_from: m.getString("active_from") };
+}
+function clearFutureMeal(tx, c, mealId) {
+  let n = 0;
+  for (const o of tx.findRecordsByFilter("hh_occurrences", "household = {:h} && template = {:t} && kind = 'meal' && status = 'due' && due_date > {:d}", "", 0, 0, { h: c.hh.id, t: "meal_" + mealId, d: c.today })) {
+    if (tx.findRecordsByFilter("hh_events", "subject_id = {:s}", "", 1, 0, { s: o.id }).length) continue;
+    tx.delete(o); n++;
+  }
+  // today's copy too, if nobody touched it yet (so a removed or changed meal does not stay on today's list)
+  for (const o of tx.findRecordsByFilter("hh_occurrences", "household = {:h} && template = {:t} && kind = 'meal' && status = 'due' && due_date = {:d}", "", 0, 0, { h: c.hh.id, t: "meal_" + mealId, d: c.today })) {
+    if (tx.findRecordsByFilter("hh_events", "subject_id = {:s}", "", 1, 0, { s: o.id }).length) continue;
+    tx.delete(o); n++;
+  }
+  return n;
+}
+function cleanRecipe(r) {
+  r = r || {};
+  const name = str(r.name, 200); if (!name) fail(400, "Choose a recipe.");
+  return { id: parseInt(r.id, 10) || 0, name, cat: str(r.cat, 60), cuisine: str(r.cuisine, 60), time: parseInt(r.time, 10) || 0, equip: str(r.equip, 60),
+    ingredients: (Array.isArray(r.ingredients) ? r.ingredients : []).slice(0, 40).map((x) => ({ name: str(x.name, 200), amount: str(x.amount, 120) })).filter((x) => x.name),
+    steps: (Array.isArray(r.steps) ? r.steps : []).slice(0, 40).map((x) => str(x, 600)).filter(Boolean),
+    allergens: (Array.isArray(r.allergens) ? r.allergens : []).slice(0, 20).map((x) => str(x, 60)) };
+}
+function mealsRoute(c, id) {
+  need(c, "housekeeper");
+  if (c.e.request.method === "GET") {
+    const list = $app.findRecordsByFilter("hh_meals", "household = {:h}" + (ROLES[c.role] >= 2 ? "" : " && active = true"), "created", 0, 0, { h: c.hh.id });
+    return { items: list.map(mealJSON), servings: c.st.meal_servings || 4 };
+  }
+  need(c, "supervisor");
+  const b = body(c.e);
+  let out;
+  $app.runInTransaction((tx) => {
+    if (!id) {
+      const meal = str(b.meal); if (MEALS.indexOf(meal) < 0) fail(400, "Choose breakfast, lunch, dinner or snack.");
+      const date = str(b.date);
+      let wd = -1;
+      if (date) { parseDay(date); if (!isWorking(date, c.st)) fail(400, dow(date) === FRIDAY ? "Friday is a rest day. Choose another day." : "That day is not a working day."); if (date < c.today) fail(400, "Choose today or a later day."); }
+      else { wd = parseInt(b.weekday, 10); if (!(wd >= 0 && wd <= 6)) fail(400, "Choose a day."); if (c.st.rest_days.indexOf(wd) >= 0) fail(400, wd === FRIDAY ? "Friday is a rest day. Choose another day." : "That is a rest day."); }
+      const rec = cleanRecipe(b.recipe);
+      const m = new Record(tx.findCollectionByNameOrId("hh_meals"));
+      m.set("household", c.hh.id); m.set("weekday", date ? -1 : wd); m.set("date", date); m.set("meal", meal);
+      m.set("recipe_id", rec.id); m.set("recipe_name", rec.name); m.set("recipe", rec);
+      const sv = parseInt(b.servings, 10); m.set("servings", sv >= 1 && sv <= 30 ? sv : (c.st.meal_servings || 4));
+      m.set("note", str(b.note, 500)); m.set("active", true); m.set("active_from", c.today); m.set("created_by", c.uid);
+      tx.save(m);
+      event(tx, c, "meal", m.id, "meal_added", "", "", rec.name, { data: { meal, weekday: wd, date } });
+      out = { ok: true, item: mealJSON(m) };
+      return;
+    }
+    const m = mine(c, tx.findRecordById("hh_meals", id));
+    const before = mealJSON(m);
+    if (b.active !== undefined) m.set("active", !!b.active);
+    if (b.servings !== undefined) { const sv = parseInt(b.servings, 10); if (!(sv >= 1 && sv <= 30)) fail(400, "People: 1 to 30."); m.set("servings", sv); }
+    if (b.note !== undefined) m.set("note", str(b.note, 500));
+    if (b.recipe !== undefined) { const rec = cleanRecipe(b.recipe); m.set("recipe_id", rec.id); m.set("recipe_name", rec.name); m.set("recipe", rec); }
+    m.set("active_from", c.today);
+    tx.save(m);
+    const removed = clearFutureMeal(tx, c, m.id);
+    event(tx, c, "meal", m.id, m.getBool("active") ? "meal_changed" : "meal_removed", "", "", m.getString("recipe_name"), { data: { before, after: mealJSON(m), removed_future: removed } });
+    out = { ok: true, item: mealJSON(m) };
+  });
+  return out;
+}
+
+// ---------------------------------------------------------------- phone alerts (ntfy app pop-ups and/or email)
+const NTFY = () => (str($os.getenv("HH_NTFY_URL")) || "https://ntfy.sh").replace(/\/$/, "");
+const APP_URL = "https://wajdizaghouani.com/sites/household/";
+const ascii = (t) => String(t || "").replace(/[^\x20-\x7E]/g, "").slice(0, 120);
+function familyIds(hhId) { return $app.findRecordsByFilter("hh_members", "household = {:h} && active = true && (role = 'owner' || role = 'supervisor')", "", 0, 0, { h: hhId }).map((m) => m.getString("user")); }
+function sendAlert(hh, uids, title, msg, opt) {
+  opt = opt || {};
+  const st = settingsOf(hh), A = st.alerts || {};
+  let sent = 0;
+  for (const uid of uids) {
+    const a = A[uid]; if (!a) continue;
+    if (a.topic) {
+      try {
+        const r = $http.send({ url: NTFY() + "/" + a.topic, method: "POST", body: String(msg).slice(0, 1000), timeout: 6,
+          headers: { "Title": ascii(title), "Priority": opt.priority || "default", "Tags": opt.tag || "house", "Click": APP_URL + (opt.hash || "") } });
+        if (r.statusCode < 300) sent++;
+      } catch (err) { console.log("hh alert ntfy: " + err); }
+    }
+    if (a.email) {
+      try {
+        const u = $app.findRecordById("users", uid);
+        const m = new MailerMessage({ from: { address: $app.settings().meta.senderAddress, name: "Home Tasks" }, to: [{ address: u.email() }], subject: title,
+          html: "<p>" + String(msg).replace(/[&<>]/g, (x) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[x])) + "</p><p><a href=\"" + APP_URL + "\">Open Home Tasks</a></p>" });
+        $app.newMailClient().send(m); sent++;
+      } catch (err) { console.log("hh alert email: " + err); }
+    }
+  }
+  return sent;
+}
+// Housekeeper alerts respect rest days, work hours and breaks. Family alerts go any time.
+function queueNotice(c, toUids, title, msg, opt) { (c.notices = c.notices || []).push({ to: toUids, title, msg, opt: opt || {} }); }
+function flushNotices(c) {
+  if (!c.notices || !c.hh) return;
+  for (const n of c.notices) {
+    let to = n.to.filter((u) => u && u !== c.uid);
+    if (n.opt.toHK) {
+      const now = localParts(nowFor(c.e, c.hh), c.hh);
+      if (!isWorking(now.date, c.st) || inBreakOrOff(now.hm, c.st)) continue;
+    }
+    if (to.length) sendAlert(c.hh, to, n.title, n.msg, n.opt);
+  }
+  c.notices = [];
+}
+function alertsRoute(c, b2) {
+  need(c, "housekeeper");
+  const A = c.st.alerts || {}, mineA = A[c.uid] || { topic: "", email: false };
+  const view = (a) => ({ on: !!a.topic, email: !!a.email, topic: a.topic || "", subscribe_url: a.topic ? NTFY() + "/" + a.topic : "" });
+  if (c.e.request.method === "GET") return view(mineA);
+  if (b2 === "test") {
+    const n = sendAlert(c.hh, [c.uid], "Home Tasks test", "This is a test. Alerts work on this phone.", { tag: "white_check_mark" });
+    return { ok: true, sent: n };
+  }
+  const b = body(c.e);
+  let out;
+  $app.runInTransaction((tx) => {
+    const h = tx.findRecordById("hh_households", c.hh.id);
+    const st = settingsOf(h); st.alerts = st.alerts || {};
+    const a = st.alerts[c.uid] || { topic: "", email: false };
+    if (b.on !== undefined) a.topic = b.on ? (a.topic || "hh-" + $security.randomStringWithAlphabet(22, "abcdefghijkmnpqrstuvwxyz23456789")) : "";
+    if (b.email !== undefined) a.email = !!b.email;
+    if (a.topic || a.email) st.alerts[c.uid] = a; else delete st.alerts[c.uid];
+    h.set("settings", st); tx.save(h);
+    c.hh = h; c.st = st;
+    out = Object.assign({ ok: true }, view(a));
+  });
+  return out;
+}
+// Reminder run (every 5 minutes): "jobs left" at the set times, and "send End of day" at the end time.
+function remindRun(app, nowMs) {
+  let total = 0;
+  for (const hh of app.findRecordsByFilter("hh_households", "id != ''", "", 0, 0)) {
+    try {
+      const st = settingsOf(hh), now = localParts(nowMs, hh), rem = st.reminders || {};
+      const hk = st.default_assignee;
+      if (!hk || !isWorking(now.date, st) || inBreakOrOff(now.hm, st)) continue;
+      const due = (t) => t && now.hm >= t && now.hm < addMin(t, 10);
+      const sentMark = st._sent && st._sent.date === now.date ? st._sent : { date: now.date, keys: [] };
+      const todo = [];
+      for (const t of rem.times || []) if (due(t) && sentMark.keys.indexOf("left" + t) < 0) todo.push({ key: "left" + t, kind: "left" });
+      if (due(rem.end) && sentMark.keys.indexOf("end") < 0) todo.push({ key: "end", kind: "end" });
+      if (!todo.length) continue;
+      const open = app.findRecordsByFilter("hh_occurrences", "household = {:h} && due_date = {:d} && window_start = '' && moved_to = '' && (status = 'due' || status = 'notdone') && (assigned = {:u} || assigned = '')", "", 0, 0, { h: hh.id, d: now.date, u: hk });
+      const shift = app.findRecordsByFilter("hh_shifts", "household = {:h} && date = {:d}", "", 1, 0, { h: hh.id, d: now.date });
+      for (const x of todo) {
+        sentMark.keys.push(x.key);
+        if (x.kind === "left" && open.length) { sendAlert(hh, [hk], "Jobs left today: " + open.length, "You have " + open.length + " jobs left today. Open Home Tasks to see them.", { tag: "clipboard" }); total++; }
+        if (x.kind === "end" && !shift.length) { sendAlert(hh, [hk], "Before you finish", (open.length ? open.length + " jobs are not reported. " : "") + "Open End of day and press Send.", { tag: "crescent_moon" }); total++; }
+      }
+      const h2 = app.findRecordById("hh_households", hh.id), st2 = settingsOf(h2);
+      st2._sent = sentMark; h2.set("settings", st2); app.save(h2);
+    } catch (err) { console.log("hh remind: " + err); }
+  }
+  return total;
+}
+function addMin(t, n) { const p = t.split(":"); let m = (+p[0]) * 60 + (+p[1]) + n; if (m > 1439) m = 1439; return pad(Math.floor(m / 60)) + ":" + pad(m % 60); }
+
 // ---------------------------------------------------------------- nightly job
 function nightly(app) {
   for (const hh of app.findRecordsByFilter("hh_households", "id != ''", "", 0, 0)) {
@@ -1229,9 +1456,13 @@ function route(e, method) {
     case "events": out = events(c); break;
     case "spotcheck": out = spotPick(c); break;
     case "missed": if (G) fail(405, "POST only"); out = missedBulk(c); break;
+    case "meals": out = mealsRoute(c, id); break;
+    case "alerts": out = alertsRoute(c, id); break;
+    case "_remindnow": if ($os.getenv("HH_TEST_MODE") !== "1") fail(404, "Unknown address."); out = { sent: remindRun($app, nowFor(e, null)) }; break;
     default: fail(404, "Unknown address.");
   }
+  try { flushNotices(c); } catch (err) { console.log("hh notices: " + err); }
   return e.json(200, out);
 }
 
-module.exports = { dispatch, nightly, _t: { addDays, dow, weekStart, cycleInfo, isWorking, nextWorking } };
+module.exports = { dispatch, nightly, remindRun, _t: { addDays, dow, weekStart, cycleInfo, isWorking, nextWorking } };

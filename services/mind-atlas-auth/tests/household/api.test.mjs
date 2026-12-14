@@ -2,7 +2,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import http from "node:http";
 import { call, status, makeUser, at, SEED, DOW, addDays } from "./helpers.mjs";
+
+// Fake ntfy server: records the pop-up alerts the app would send to phones.
+const PUSHED = [];
+const ntfy = http.createServer((req, res) => { let b = ""; req.on("data", (d) => (b += d)); req.on("end", () => { PUSHED.push({ topic: req.url.slice(1), title: req.headers.title, body: b, priority: req.headers.priority }); res.end("{}"); }); }).listen(8099, "127.0.0.1");
+ntfy.unref();
+const pushedTo = (topic) => PUSHED.filter((p) => p.topic === topic);
 
 // Calendar used by the tests (Asia/Qatar):
 // setup Sun 2026-12-13 = Week 1. Fri 18 Dec is the rest day. Weeks 2-4 start 20 Dec, 27 Dec, 3 Jan.
@@ -457,6 +464,92 @@ test("Admins: listed email joins as admin; invites can make admins; bulk move of
   assert.equal(after.overdue.length, 0);
   assert.equal(await status(S.owner.token, "POST", "/api/hh/missed", { action: "skip" }, now(day)), 400, "skip needs a reason");
   assert.equal(await status(S.owner.token, "POST", "/api/hh/missed", { action: "move" }, now("2026-12-18")), 409, "nothing on Friday");
+});
+
+test("Cooking menu: plan a recipe for a weekday or one date; it becomes a cooking job with ingredients", async () => {
+  const recipe = { id: 1, name: "Harissa tuna wrap", cat: "Wraps", time: 5, equip: "No cook", ingredients: [{ name: "Tortilla wrap", amount: "1 large" }, { name: "Tuna", amount: "100 g" }], steps: ["Drain the tuna.", "Fill and roll the wrap."], allergens: ["fish"] };
+  assert.equal(await status(S.hk.token, "POST", "/api/hh/meals", { meal: "Dinner", weekday: 1, recipe }, now(SUN)), 403, "housekeeper cannot plan meals");
+  assert.equal(await status(S.owner.token, "POST", "/api/hh/meals", { meal: "Dinner", weekday: 5, recipe }, now(SUN)), 400, "no cooking on Friday");
+  const m = await call(S.owner.token, "POST", "/api/hh/meals", { meal: "Dinner", weekday: 1, recipe, servings: 4, note: "Less chilli" }, now("2026-12-27"));
+  const one = await call(S.owner.token, "POST", "/api/hh/meals", { meal: "Breakfast", date: "2026-12-29", recipe: Object.assign({}, recipe, { id: 2, name: "Oat porridge" }) }, now("2026-12-27"));
+  const mon = await call(S.hk.token, "GET", "/api/hh/today?date=2026-12-28", undefined, now("2026-12-28"));
+  const cook = mon.tasks.find((x) => x.frequency === "meal");
+  assert.equal(cook.title, "Dinner: Harissa tuna wrap");
+  assert.equal(cook.cook.servings, 4);
+  assert.equal(cook.cook.ingredients.length, 2);
+  assert.deepEqual(cook.steps, recipe.steps);
+  assert.ok(cook.safety.some((x) => /74 C/.test(x)), "cooking safety rules shown");
+  const tue = await call(S.hk.token, "GET", "/api/hh/today?date=2026-12-29", undefined, now("2026-12-28"));
+  assert.ok(tue.tasks.some((x) => x.title === "Breakfast: Oat porridge"));
+  assert.ok(!tue.tasks.some((x) => x.title.startsWith("Dinner")), "weekly meal only on its day");
+  const r = await call(S.hk.token, "POST", `/api/hh/occ/${cook.id}`, { action: "done", client_id: "meal-1" }, now("2026-12-28", "19:00"));
+  assert.equal(r.task.status, "done");
+  // remove the weekly meal: future copies go, done history stays
+  await call(S.owner.token, "POST", "/api/hh/meals/" + m.item.id, { active: false }, now("2026-12-30"));
+  const nextMon = await call(S.hk.token, "GET", "/api/hh/today?date=2027-01-04", undefined, now("2027-01-03"));
+  assert.ok(!nextMon.tasks.some((x) => x.frequency === "meal"), "removed meal is not planned again");
+  const old = await call(S.owner.token, "GET", "/api/hh/occ/" + cook.id, undefined, now("2027-01-03"));
+  assert.equal(old.status, "done", "history kept");
+  const list = await call(S.hk.token, "GET", "/api/hh/meals", undefined, now("2027-01-03"));
+  assert.ok(list.items.every((x) => x.active), "housekeeper sees only the active menu");
+  assert.ok(list.items.some((x) => x.id === one.item.id));
+});
+
+test("Phone alerts: housekeeper reminders and family alerts, never on Friday or in breaks", async () => {
+  const hkA = await call(S.hk.token, "POST", "/api/hh/alerts", { on: true }, now(SUN));
+  assert.ok(hkA.topic.startsWith("hh-") && hkA.subscribe_url.endsWith(hkA.topic));
+  const famA = await call(S.fam.token, "POST", "/api/hh/alerts", { on: true }, now(SUN));
+  await call(S.hk.token, "POST", "/api/hh/alerts/test", {}, now(SUN));
+  assert.equal(pushedTo(hkA.topic).at(-1).title, "Home Tasks test");
+  // reminder times (work 07:00-19:00, break 13:00-14:00 set earlier)
+  await call(S.owner.token, "POST", "/api/hh/settings", { reminders: { times: ["11:00", "13:30"], end: "18:30" } }, now(SUN));
+  const day = "2027-01-05"; // Tuesday
+  await call(S.hk.token, "GET", `/api/hh/today?date=${day}`, undefined, now(day, "08:00"));
+  let n0 = pushedTo(hkA.topic).length;
+  await call(S.owner.token, "POST", "/api/hh/_remindnow", {}, now(day, "11:02"));
+  assert.equal(pushedTo(hkA.topic).length, n0 + 1, "11:00 reminder sent");
+  assert.match(pushedTo(hkA.topic).at(-1).title, /^Jobs left today: \d+/);
+  await call(S.owner.token, "POST", "/api/hh/_remindnow", {}, now(day, "11:06"));
+  assert.equal(pushedTo(hkA.topic).length, n0 + 1, "sent once only");
+  await call(S.owner.token, "POST", "/api/hh/_remindnow", {}, now(day, "13:31"));
+  assert.equal(pushedTo(hkA.topic).length, n0 + 1, "no reminder during the break");
+  await call(S.owner.token, "POST", "/api/hh/_remindnow", {}, now(day, "18:31"));
+  assert.equal(pushedTo(hkA.topic).at(-1).title, "Before you finish");
+  n0 = pushedTo(hkA.topic).length;
+  await call(S.owner.token, "POST", "/api/hh/_remindnow", {}, now("2027-01-08", "11:01"));
+  assert.equal(pushedTo(hkA.topic).length, n0, "nothing on Friday");
+  // instant: help -> family; answer -> housekeeper
+  const t = (await call(S.hk.token, "GET", `/api/hh/today?date=${day}`, undefined, now(day, "10:00"))).tasks.find((x) => x.status === "due");
+  const f0 = pushedTo(famA.topic).length;
+  await call(S.hk.token, "POST", `/api/hh/occ/${t.id}`, { action: "help", note: "No soap", client_id: "al-1" }, now(day, "10:00"));
+  assert.equal(pushedTo(famA.topic).length, f0 + 1);
+  assert.match(pushedTo(famA.topic).at(-1).body, /No soap/);
+  assert.equal(pushedTo(famA.topic).at(-1).priority, "high");
+  await call(S.fam.token, "POST", `/api/hh/occ/${t.id}/reply`, { note: "Use the blue bottle" }, now(day, "10:10"));
+  assert.equal(pushedTo(hkA.topic).at(-1).title, "The family answered");
+  // answer during her break: not pushed to her
+  const t2 = (await call(S.hk.token, "GET", `/api/hh/today?date=${day}`, undefined, now(day, "10:00"))).tasks.filter((x) => x.status === "due")[1];
+  await call(S.hk.token, "POST", `/api/hh/occ/${t2.id}`, { action: "help", client_id: "al-2" }, now(day, "12:50"));
+  n0 = pushedTo(hkA.topic).length;
+  await call(S.fam.token, "POST", `/api/hh/occ/${t2.id}/reply`, { note: "Later" }, now(day, "13:20"));
+  assert.equal(pushedTo(hkA.topic).length, n0, "no alert to her during the break");
+  // danger report -> urgent family alert
+  await call(S.hk.token, "POST", "/api/hh/repairs", { room: "Kitchen", description: "Smell of gas", urgency: "safety", client_id: "al-3" }, now(day, "15:00"));
+  assert.equal(pushedTo(famA.topic).at(-1).priority, "urgent");
+  // turning alerts off
+  const off = await call(S.hk.token, "POST", "/api/hh/alerts", { on: false }, now(day));
+  assert.equal(off.on, false);
+});
+
+test("Admin list in settings lets a new admin join without a code", async () => {
+  const u = await makeUser("cousin@test.local", "Cousin");
+  assert.equal((await call(u.token, "GET", "/api/hh/me", undefined, now(TUE))).can_join_admin, false);
+  assert.equal(await status(S.fam.token, "POST", "/api/hh/settings", { admin_emails: ["cousin@test.local"] }, now(TUE)), 403);
+  await call(S.owner.token, "POST", "/api/hh/settings", { admin_emails: "cousin@test.local, bad-email" }, now(TUE));
+  const me2 = await call(u.token, "GET", "/api/hh/me", undefined, now(TUE));
+  assert.equal(me2.can_join_admin, true);
+  await call(u.token, "POST", "/api/hh/joinadmin", {}, now(TUE));
+  assert.equal((await call(u.token, "GET", "/api/hh/me", undefined, now(TUE))).role, "owner");
 });
 
 test("AT9: data persists across a server restart (run.sh restarts, then this file checks)", async () => {

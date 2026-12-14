@@ -151,7 +151,7 @@ async function checkFits(p, what) {
 test("AT12: readable and usable at 320px; keyboard and screen-reader basics", async () => {
   const hk = await tok(S.hk);
   const p = await page({ auth: hk, ctx: { viewport: { width: 320, height: 640 } } });
-  for (const h of ["#today", "#week", "#shop", "#problems", "#end", "#rules", "#rule/06", "#more", "#help", "#task/" + S.uiDone]) {
+  for (const h of ["#today", "#week", "#shop", "#problems", "#end", "#rules", "#rule/06", "#more", "#help", "#menu", "#alerts", "#task/" + S.uiDone]) {
     await p.goto(url(SUNDAY, h));
     await p.waitForSelector("#app h1, #app h2");
     await p.waitForTimeout(150);
@@ -180,7 +180,7 @@ test("AT12: readable and usable at 320px; keyboard and screen-reader basics", as
   // family screens at 320px
   const owner = await tok(S.owner);
   const q = await page({ auth: owner, ctx: { viewport: { width: 320, height: 640 } } });
-  for (const h of ["#dash", "#tasks", "#repairs", "#more", "#shoplist", "#people", "#settings", "#cal"]) {
+  for (const h of ["#dash", "#tasks", "#repairs", "#more", "#shoplist", "#people", "#settings", "#cal", "#cook", "#alerts"]) {
     await q.goto(url(SUNDAY, h));
     await q.waitForSelector("#app h1");
     await q.waitForTimeout(150);
@@ -275,16 +275,94 @@ test("Supervisor verifies OK in the UI; AT13: adds a weekly task without code", 
   assert.equal(d.status, "verified_ok");
   assert.equal(d.done_name, "Maria", "staff record unchanged");
   await p.goto(url(SUNDAY, "#tasks"));
-  await p.getByRole("button", { name: "+ New task" }).click();
-  await p.getByLabel("Task (short, simple English)").fill("Clean the bird cage");
-  await p.getByLabel("Steps (one per line)").fill("Take out the tray.\nWash it.\nPut it back.");
-  await p.getByLabel("How often").selectOption("weekly");
-  await p.getByLabel("Weekday (for every week)").selectOption("1");
-  await p.getByRole("button", { name: "Add task" }).click();
-  await p.getByText("Original V18 words (cannot change)").waitFor();
+  await p.getByRole("button", { name: "+ Add a job" }).click();
+  await p.getByLabel("The job (short, simple English)").fill("Clean the bird cage");
+  await p.getByRole("button", { name: "One day a week" }).click();
+  await p.getByRole("button", { name: "Mon", exact: true }).click();
+  await p.getByText("Steps (optional)").click();
+  await p.getByLabel("One step per line").fill("Take out the tray.\nWash it.\nPut it back.");
+  await p.getByRole("button", { name: "Add", exact: true }).click();
+  await p.getByText(/Added\. It starts today/).waitFor();
   const hk = await tok(S.hk);
   const mon = await call(hk.token, "GET", "/api/hh/today?date=2026-12-21", undefined, { now: new Date(SUNDAY).toISOString() });
   assert.ok(mon.tasks.some((x) => x.title === "Clean the bird cage"), "new weekly task is on Monday");
+  await p.context().close();
+});
+
+test("Tasks: switch a job off and on with one tap; add a one-day job", async () => {
+  const owner = await tok(S.owner);
+  const p = await page({ auth: owner });
+  const now = { now: new Date(SUNDAY).toISOString() };
+  await p.goto(url(SUNDAY, "#tasks"));
+  await p.getByText(/^Every day \(/).click();
+  const sw = p.getByRole("checkbox", { name: "On: Feed the turtle. Check its water" });
+  await sw.click();
+  await p.getByText(/Removed from the schedule from today/).waitFor();
+  let t = (await call(owner.token, "GET", "/api/hh/templates", undefined, now)).items.find((x) => x.code === "task_022");
+  assert.equal(t.active, false);
+  const mon = await call(owner.token, "GET", "/api/hh/today?date=2026-12-21", undefined, now);
+  assert.ok(!mon.tasks.some((x) => x.code === "task_022"), "gone from future days");
+  await p.getByText(/^Switched off \(/).click();
+  await p.getByRole("checkbox", { name: "On: Feed the turtle. Check its water" }).click();
+  await p.getByText(/Back on the schedule/).waitFor();
+  t = (await call(owner.token, "GET", "/api/hh/templates", undefined, now)).items.find((x) => x.code === "task_022");
+  assert.equal(t.active, true);
+  await p.getByRole("button", { name: "+ Add a job" }).click();
+  await p.getByLabel("The job (short, simple English)").fill("Wash the guest towels");
+  await p.getByRole("button", { name: "One day only" }).click();
+  await p.getByLabel("Which day?").fill("2026-12-22");
+  await p.getByRole("button", { name: "Add", exact: true }).click();
+  await p.getByText(/Added for Tue 22 Dec/).waitFor();
+  const tue = await call(owner.token, "GET", "/api/hh/today?date=2026-12-22", undefined, now);
+  assert.ok(tue.tasks.some((x) => x.title === "Wash the guest towels" && x.kind === "extra"));
+  await p.context().close();
+});
+
+test("Cooking: pick a recipe from Dorm Kitchen Atlas for every Monday dinner; she sees it with ingredients", async () => {
+  const owner = await tok(S.owner);
+  const p = await page({ auth: owner });
+  await p.goto(url(SUNDAY, "#cook"));
+  await p.locator(".card", { hasText: "Every Monday" }).getByRole("button", { name: "+ Add a meal" }).click();
+  await p.getByLabel("Search a recipe").fill("tuna wrap");
+  await p.getByRole("button", { name: /Harissa tuna/ }).first().click();
+  await p.getByRole("button", { name: "Dinner", exact: true }).click();
+  await p.getByLabel("For how many people?").fill("3");
+  await p.getByRole("button", { name: "Add to the menu" }).click();
+  await p.getByText(/Added to the menu/).waitFor();
+  await p.locator(".card", { hasText: "Every Monday" }).getByText(/Dinner:/).waitFor();
+  // the recipe page on Dorm Kitchen Atlas shows the button to family only
+  await p.goto(base.replace("/household/", "/dorm-kitchen-atlas/"));
+  await p.evaluate(() => openRecipe(5));
+  await p.locator(".hh-add").waitFor();
+  assert.match(await p.locator(".hh-add").getAttribute("href"), /#cook\?add=5$/);
+  await p.locator(".hh-add").click();
+  await p.getByRole("button", { name: "Add to the menu" }).waitFor();
+  await p.context().close();
+  const student = await page({ auth: await tok({ email: "outsider@test.local", pw: "Passw0rd-Outsider" }) });
+  await student.goto(base.replace("/household/", "/dorm-kitchen-atlas/"));
+  await student.evaluate(() => openRecipe(5));
+  await student.waitForTimeout(1500);
+  assert.equal(await student.locator(".hh-add").count(), 0, "students never see the button");
+  await student.context().close();
+  const hk = await tok(S.hk);
+  const q = await page({ auth: hk });
+  await q.goto(url("2026-12-21T09:00:00+03:00", "#today"));
+  await q.getByText(/Dinner: Harissa tuna/).first().click();
+  await q.getByText(/Cook for 3 people/).waitFor();
+  await q.getByRole("heading", { name: "You need" }).waitFor();
+  await q.getByText(/74 C/).first().waitFor();
+  await q.context().close();
+});
+
+test("Phone alerts page: turn pop-ups on and see how to connect the phone", async () => {
+  const hk = await tok(S.hk);
+  const p = await page({ auth: hk });
+  await p.goto(url(SUNDAY, "#alerts"));
+  await p.getByRole("button", { name: "Turn on pop-ups" }).click();
+  await p.getByRole("link", { name: "Connect this phone" }).waitFor();
+  assert.match(await p.getByRole("link", { name: "Connect this phone" }).getAttribute("href"), /^ntfy:\/\/127\.0\.0\.1:8099\/hh-/);
+  await p.getByRole("button", { name: "Turn off" }).click();
+  await p.getByRole("button", { name: "Turn on pop-ups" }).waitFor();
   await p.context().close();
 });
 
