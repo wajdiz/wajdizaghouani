@@ -12,6 +12,15 @@ const REPAIR_FLOW = ["reported", "approved", "called", "visit_scheduled", "work_
 const FRIDAY = 5;
 const MEALS = ["Breakfast", "Lunch", "Dinner", "Snack"];
 const MEAL_SORT = { Breakfast: 2.5, Snack: 3.5, Lunch: 4.5, Dinner: 4.6 };
+const MEAL_TL = { Breakfast: "Almusal", Lunch: "Tanghalian", Dinner: "Hapunan", Snack: "Meryenda" };
+const COOK_SAFETY_TL = [
+  "Maghugas ng kamay gamit ang sabon bago magsimula. Magsuot ng malinis na apron.",
+  "Hugasan ang prutas at gulay bago hiwain. Gumamit ng malinis na kutsilyo at sangkalan.",
+  "Ilayo ang hilaw na karne sa tinapay, prutas, salad at lutong pagkain.",
+  "Lutuin nang husto ang karne. Gamitin ang food thermometer: manok 74 C, giniling 71 C, ininit na pagkain 74 C.",
+  "Ilagay ang pagkain sa ref sa loob ng 2 oras. Kung napakainit ng kwarto (higit sa 32 C), sa loob ng 1 oras.",
+  "Kung hindi sigurado na ligtas ang pagkain, HUWAG itong ihain. Sabihin sa pamilya.",
+];
 const COOK_SAFETY = [
   "Wash your hands with soap before you start. Wear a clean apron.",
   "Wash fruit and vegetables before cutting. Use a clean knife and board.",
@@ -47,7 +56,7 @@ function defaults(today) {
     rest_days: [FRIDAY], week_starts: 0, cycle_start: today, work_start: "", work_end: "", breaks: [],
     spot_checks_per_week: 2, max_tasks_per_day: 35, photo_retention_days: 90, off_dates: [],
     default_assignee: "", notify: { in_app: true }, tz: "Asia/Qatar",
-    admin_emails: [], meal_servings: 4, reminders: { times: [], end: "" }, alerts: {},
+    admin_emails: [], meal_servings: 4, hk_lang: "both", reminders: { times: [], end: "" }, alerts: {},
   };
 }
 function settingsOf(hh) {
@@ -268,8 +277,12 @@ function occJSON(c, o, tm, full) {
     out.cook = { meal: steps.meal, servings: steps.servings, note: steps.note, recipe_id: steps.recipe_id, ingredients: steps.ingredients || [], time: steps.time, equip: steps.equip, allergens: steps.allergens || [] };
     out.steps = steps.steps || []; out.safety = COOK_SAFETY; out.rule_refs = ["06"]; out.category = "Cooking"; out.area = steps.meal;
     out.frequency = "meal"; out.sort = MEAL_SORT[steps.meal] || 4.5;
+    out.tl = { title: (MEAL_TL[steps.meal] || steps.meal) + ": " + (out.title.split(": ").slice(1).join(": ")), steps: [], safety: COOK_SAFETY_TL };
   }
   if (full) { out.source_text = t ? t.getString("source_text") : ""; out.source_file = t ? t.getString("source_file") : ""; }
+  const tl = t ? (js(t, "tl") || {}) : {};
+  out.tl = { title: o.getString("kind") === "redo" ? (tl.title ? "Linisin ulit: " + tl.title : "") : (o.getString("title") === (t ? t.getString("title") : "") ? (tl.title || "") : ""),
+    steps: tl.steps || [], safety: tl.safety || [] };
   return out;
 }
 function occsBetween(c, from, to) {
@@ -599,7 +612,7 @@ function mineView(c) {
 const TPL_FIELDS = ["title", "area", "category", "frequency", "weekday", "week_of_month", "interval_cycles", "steps", "safety", "priority", "requires_photo", "active", "rule_refs"];
 function tplJSON(t) {
   const o = { id: t.id, version: t.getInt("version") || 1, code: t.getString("code"), source_text: t.getString("source_text"), source_file: t.getString("source_file"),
-    active_from: t.getString("active_from"), sort: t.getInt("sort") };
+    active_from: t.getString("active_from"), sort: t.getInt("sort"), tl: js(t, "tl") || {} };
   for (const f of TPL_FIELDS) o[f] = (f === "steps" || f === "safety" || f === "rule_refs") ? (js(t, f) || []) :
     (f === "weekday" || f === "week_of_month" || f === "interval_cycles") ? (t.get(f) === null ? null : t.getInt(f)) :
     (f === "requires_photo" || f === "active") ? t.getBool(f) : t.getString(f);
@@ -652,6 +665,7 @@ function templatesPost(c, id) {
       t.set("code", "fam_" + $security.randomStringWithAlphabet(6, "abcdefghijkmnpqrstuvwxyz23456789"));
       t.set("source_text", o.title); t.set("source_file", "Added by family"); t.set("version", 1);
       t.set("active_from", c.today); t.set("edited_by", c.uid); t.set("sort", 1000 + templatesOf(c.hh.id, false).length);
+      t.set("tl", { title: str(b.title_tl, 300), steps: (Array.isArray(b.steps_tl) ? b.steps_tl : str(b.steps_tl, 4000).split("\n")).map((x) => str(x, 300)).filter(Boolean), safety: [] });
       tx.save(t);
       version(tx, c, t, "Created");
       event(tx, c, "template", t.id, "template_created", "", "", o.title);
@@ -663,6 +677,12 @@ function templatesPost(c, id) {
     const o = cleanTpl(b, before);
     applyTpl(t, o);
     const sched = ["frequency", "weekday", "week_of_month", "interval_cycles", "active"].some((k) => String(before[k]) !== String(tplJSON(t)[k]));
+    // Tagalog: use what the family typed; drop old Tagalog text that no longer matches a changed English text.
+    const tl = Object.assign({}, before.tl || {});
+    if (b.title_tl !== undefined) tl.title = str(b.title_tl, 300); else if (before.title !== o.title) tl.title = "";
+    if (b.steps_tl !== undefined) tl.steps = (Array.isArray(b.steps_tl) ? b.steps_tl : str(b.steps_tl, 4000).split("\n")).map((x) => str(x, 300)).filter(Boolean);
+    else if (JSON.stringify(before.steps) !== JSON.stringify(o.steps)) tl.steps = [];
+    t.set("tl", tl);
     if (sched) t.set("active_from", c.today);
     t.set("version", (t.getInt("version") || 1) + 1); t.set("edited_by", c.uid);
     tx.save(t);
@@ -723,13 +743,25 @@ function importSeed(c) {
   let added = 0, kept = 0;
   $app.runInTransaction((tx) => {
     const col = tx.findCollectionByNameOrId("hh_templates");
+    let tlUpdated = 0;
     for (const s of seed.templates) {
-      if (have[s.code]) { kept++; continue; }
+      if (have[s.code]) {
+        kept++;
+        if (s.tl) { // translations only: no new version; keep the family's own Tagalog if they edited the English text
+          const t = tx.findFirstRecordByFilter("hh_templates", "household = {:h} && code = {:c}", { h: c.hh.id, c: s.code });
+          const cur = js(t, "tl") || {};
+          const englishSame = t.getString("title") === s.title;
+          t.set("tl", { title: englishSame ? s.tl.title : (cur.title || ""), steps: JSON.stringify(js(t, "steps")) === JSON.stringify(s.steps) ? s.tl.steps : (cur.steps || []), safety: s.tl.safety || [] });
+          tx.save(t); tlUpdated++;
+        }
+        continue;
+      }
       const o = cleanTpl(s, {});
       const t = new Record(col);
       t.set("household", c.hh.id); applyTpl(t, o);
       t.set("code", str(s.code, 60)); t.set("source_text", str(s.source_text, 2000)); t.set("source_file", str(s.source_file, 120));
       t.set("sort", s.sort || 0); t.set("version", 1); t.set("active_from", c.hh.getString("start_date")); t.set("edited_by", c.uid);
+      if (s.tl) t.set("tl", s.tl);
       tx.save(t); version(tx, c, t, "Imported from " + (seed.version || "seed")); added++;
     }
     const h = tx.findRecordById("hh_households", c.hh.id);
@@ -902,6 +934,7 @@ function saveSettings(c) {
   if (b.default_assignee !== undefined) { const a = str(b.default_assignee); if (a && !c.names[a]) fail(400, "Unknown person."); st.default_assignee = a; }
   if (b.notify !== undefined && typeof b.notify === "object") st.notify = b.notify;
   if (b.admin_emails !== undefined) st.admin_emails = (Array.isArray(b.admin_emails) ? b.admin_emails : str(b.admin_emails, 2000).split(/[\s,]+/)).map((x) => str(x, 200).toLowerCase()).filter((x) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x));
+  if (b.hk_lang !== undefined) { if (["en", "both", "tl"].indexOf(b.hk_lang) < 0) fail(400, "Bad language."); st.hk_lang = b.hk_lang; }
   if (b.meal_servings !== undefined) { const n = parseInt(b.meal_servings, 10); if (!(n >= 1 && n <= 30)) fail(400, "People to cook for: 1 to 30."); st.meal_servings = n; }
   if (b.reminders !== undefined) {
     const times = (Array.isArray(b.reminders.times) ? b.reminders.times : []).map(hm).filter(Boolean).sort();
@@ -1330,7 +1363,9 @@ function sendAlert(hh, uids, title, msg, opt) {
   return sent;
 }
 // Housekeeper alerts respect rest days, work hours and breaks. Family alerts go any time.
-function queueNotice(c, toUids, title, msg, opt) { (c.notices = c.notices || []).push({ to: toUids, title, msg, opt: opt || {} }); }
+const HK_TL = { "Please clean again": "Pakilinis ulit", "The family answered": "Sumagot ang pamilya", "New job today": "Bagong trabaho ngayon", "Repair: you can call now": "Pagkumpuni: puwede ka nang tumawag" };
+function queueNotice(c, toUids, title, msg, opt) {
+  if (opt && opt.toHK && c.st && c.st.hk_lang !== "en" && HK_TL[title]) msg = msg + "\n(" + HK_TL[title] + ")"; (c.notices = c.notices || []).push({ to: toUids, title, msg, opt: opt || {} }); }
 function flushNotices(c) {
   if (!c.notices || !c.hh) return;
   for (const n of c.notices) {
@@ -1385,8 +1420,9 @@ function remindRun(app, nowMs) {
       const shift = app.findRecordsByFilter("hh_shifts", "household = {:h} && date = {:d}", "", 1, 0, { h: hh.id, d: now.date });
       for (const x of todo) {
         sentMark.keys.push(x.key);
-        if (x.kind === "left" && open.length) { sendAlert(hh, [hk], "Jobs left today: " + open.length, "You have " + open.length + " jobs left today. Open Home Tasks to see them.", { tag: "clipboard" }); total++; }
-        if (x.kind === "end" && !shift.length) { sendAlert(hh, [hk], "Before you finish", (open.length ? open.length + " jobs are not reported. " : "") + "Open End of day and press Send.", { tag: "crescent_moon" }); total++; }
+        const tlOn = st.hk_lang !== "en";
+        if (x.kind === "left" && open.length) { sendAlert(hh, [hk], "Jobs left today: " + open.length, "You have " + open.length + " jobs left today. Open Home Tasks to see them." + (tlOn ? "\nMay " + open.length + " trabaho ka pang natitira ngayon. Buksan ang Home Tasks para makita." : ""), { tag: "clipboard" }); total++; }
+        if (x.kind === "end" && !shift.length) { sendAlert(hh, [hk], "Before you finish", (open.length ? open.length + " jobs are not reported. " : "") + "Open End of day and press Send." + (tlOn ? "\n" + (open.length ? open.length + " trabaho ang hindi pa naiulat. " : "") + "Buksan ang End of day at pindutin ang Send." : ""), { tag: "crescent_moon" }); total++; }
       }
       const h2 = app.findRecordById("hh_households", hh.id), st2 = settingsOf(h2);
       st2._sent = sentMark; h2.set("settings", st2); app.save(h2);

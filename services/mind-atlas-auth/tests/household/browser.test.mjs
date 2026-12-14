@@ -249,6 +249,39 @@ test("Practice: an admin tries the housekeeper screens and nothing is saved", as
   await p.context().close();
 });
 
+test("English + Tagalog: her screens, job steps, safety and rules show both; she can switch", async () => {
+  const hk = await tok(S.hk);
+  const p = await page({ auth: hk, ctx: { viewport: { width: 360, height: 760 } } });
+  await p.goto(url(SUNDAY, "#today"));
+  await p.locator("nav").getByText("Ngayon", { exact: true }).waitFor();
+  await p.locator(".task .tt .tl[lang=tl]").first().waitFor();
+  assert.ok((await p.locator(".task .tt .tl[lang=tl]").count()) > 10, "job titles in Tagalog too");
+  assert.ok(await p.getByRole("button", { name: /^Done: / }).first().textContent().then((t) => /Done/.test(t) && /Tapos na/.test(t)), "Done button in both languages");
+  const day = await call(hk.token, "GET", "/api/hh/today?date=2026-12-20", undefined, { now: new Date(SUNDAY).toISOString() });
+  const t = day.tasks.find((x) => x.code === "task_016");
+  await p.goto(url(SUNDAY, "#task/" + t.id));
+  await p.getByText("Ang hilaw na karne ay nasa PINAKAIBABANG estante, sa malalim na lalagyan o tray.").waitFor();
+  await p.getByText("Raw meat goes on the BOTTOM shelf, in a deep box or tray.").waitFor();
+  await p.getByText("Ilayo ang hilaw na karne sa tinapay, prutas, salad at lutong pagkain.").waitFor();
+  await p.goto(url(SUNDAY, "#rule/06"));
+  await p.getByText("KALIGTASAN SA PAGKAIN: BASAHIN BAGO MAGLUTO").waitFor();
+  await p.getByText(/Manok \/ pabo : 74 C/).waitFor();
+  await checkFits(p, "rules in two languages");
+  await p.goto(url(SUNDAY, "#more"));
+  await p.getByRole("button", { name: "English", exact: true }).click();
+  await p.goto(url(SUNDAY, "#today"));
+  await p.getByRole("heading", { name: /Today/ }).waitFor();
+  assert.equal(await p.getByText("Ngayon", { exact: true }).count(), 0, "English only after switching");
+  await p.evaluate(() => localStorage.removeItem("hh-lang"));
+  // family screens stay in English
+  const owner = await tok(S.owner);
+  const q = await page({ auth: owner });
+  await q.goto(url(SUNDAY, "#dash"));
+  await q.getByRole("heading", { name: /^Home/ }).waitFor();
+  assert.equal(await q.getByText("Ngayon", { exact: true }).count(), 0);
+  await p.context().close(); await q.context().close();
+});
+
 test("Friday: the housekeeper sees a rest day, no jobs and no report", async () => {
   const hk = await tok(S.hk);
   const p = await page({ auth: hk });

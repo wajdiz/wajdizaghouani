@@ -38,6 +38,8 @@ test("setup: owner creates the household and imports V18", async () => {
 
   const r1 = await call(S.owner.token, "POST", "/api/hh/import", { seed: SEED }, now(SUN));
   assert.equal(r1.added, 57);
+  const t1 = (await call(S.owner.token, "GET", "/api/hh/templates", undefined, now(SUN))).items.find((x) => x.code === "task_001");
+  assert.ok(t1.tl.title && t1.tl.steps.length === t1.steps.length, "Tagalog imported with each task");
   const r2 = await call(S.owner.token, "POST", "/api/hh/import", { seed: SEED }, now(SUN));
   assert.equal(r2.added, 0, "import is idempotent");
   assert.equal(r2.kept, 57);
