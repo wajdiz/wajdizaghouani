@@ -131,6 +131,8 @@ figure.bad{outline:2px dashed var(--bad);outline-offset:-2px}figure.bad figcapti
 .tag.w{background:none;border:1px solid var(--warn);color:var(--warn)}
 .splitc{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:14px;margin:0 0 10px;color:var(--ink);cursor:pointer}
 .splitc[aria-pressed=true]{border-color:var(--accent)}.splitc b{font-size:17px}.splitc p{margin:6px 0 0;font-size:14px;color:var(--muted)}.splitc .tag{margin-left:8px}
+.mh{display:grid;grid-template-columns:130px 1fr;gap:12px;align-items:start}.mh svg{width:100%;height:auto;background:var(--soft);border-radius:14px}.mh ol{margin:0;padding-left:20px;font-size:14.5px}.mh li{margin:0 0 8px}
+@media (max-width:360px){.mh{grid-template-columns:1fr}.mh svg{max-width:170px;margin:auto}}
 footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);padding:14px 0 0;margin:26px 0 0}
 [hidden]{display:none!important}
 @media (max-width:380px){.set,.cols{grid-template-columns:34px 1fr auto 1fr 58px;gap:6px}.set .n{width:34px;height:34px}}
@@ -392,7 +394,7 @@ function howHtml(id){const h=HOW[id],f=FIG[id],ex=ALL[id];if(!h)return '';let pi
   '<p><b>To feel it:</b> '+esc(h.feel)+'</p>'+(f&&f.bad?'':'<p><b>Avoid:</b> '+esc(h.avoid)+'</p>')+
   (ex&&ex.wrist?'<p class="wr">'+WRIST+'</p>':'')+
   '<p><a class="vid" href="https://www.youtube.com/results?search_query='+encodeURIComponent(h.q)+'" target="_blank" rel="noopener">Watch form videos ↗</a></p></div>'}
-const BODY_FIELDS=[['wt','Body weight','kg'],['arm','Upper arm, flexed','cm'],['chest','Chest','cm'],['thigh','Thigh, mid','cm'],['waist','Waist at navel','cm'],['mm','InBody muscle mass','kg'],['fat','InBody body fat','kg']];
+const BODY_FIELDS=[['wt','Body weight','kg'],['arm','Upper arm, flexed','cm'],['chest','Chest','cm'],['thigh','Thigh, mid','cm'],['waist','Waist at navel','cm'],['mm','InBody muscle mass','kg'],['fat','InBody body fat','kg'],['pbf','InBody body fat','%']];
 
 /* ---------- storage (three keys, synced to the account by atlas-account.js) ---------- */
 const K={log:'muscle-program-log',body:'muscle-program-body',set:'muscle-program-settings',food:'muscle-program-food',wrist:'muscle-program-wrist'};
@@ -580,6 +582,37 @@ function downloadCsv(){const rows=[['date','day','exercise','set','weight_kg','r
 function foodSet(k,p){const d=today(),f=FOOD[d]||{};if(k!=null)f.k=k;if(p!=null)f.p=p;if(!f.k&&!f.p)delete FOOD[d];else FOOD[d]=f;save(K.food,FOOD);
  const t=target(),pc=(a,b)=>Math.max(0,Math.min(100,Math.round((a||0)/b*100))),g=id=>document.getElementById(id);
  if(g('fk')){g('fk').textContent=(f.k||0)+' of '+t.k+' kcal';g('fkb').style.width=pc(f.k,t.k)+'%';g('fp').textContent=(f.p||0)+' of '+t.p+' g';g('fpb').style.width=pc(f.p,t.p)+'%'}}
+function measureHelp(){
+ const band=(n,x1,x2,y,lx)=>'<line x1="'+x1+'" y1="'+y+'" x2="'+x2+'" y2="'+y+'" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/><circle cx="'+lx+'" cy="'+y+'" r="10" fill="var(--accent)"/><text x="'+lx+'" y="'+(y+4.5)+'" text-anchor="middle" font-size="12" font-weight="800" fill="var(--accent-ink)">'+n+'</text>';
+ return '<h2>How to measure</h2><div class="card"><div class="mh"><svg viewBox="0 0 200 300" role="img" aria-label="Body outline showing where to place the tape: upper arm, chest, waist and thigh"><g fill="var(--fig)" opacity=".85">'+
+  '<circle cx="100" cy="30" r="20"/><rect x="91" y="46" width="18" height="14" rx="4"/>'+
+  '<path d="M62 60h76q10 2 10 14l-6 56q-2 20-2 34H60q0-14-2-34l-6-56q0-12 10-14z"/>'+
+  '<path d="M56 64q-12 4-14 18l-8 48q-2 12 6 14t12-8l12-52z"/>'+
+  '<path d="M144 64q12 2 18 10l12-22q4-10 12-6t4 14l-16 40q-6 12-18 8l-16-8z"/>'+
+  '<path d="M60 162h38v118q0 10-12 10t-14-10z"/><path d="M102 162h38l-12 118q-2 10-14 10t-12-10z"/></g>'+
+  band(1,146,172,84,186)+band(2,60,140,92,40)+band(3,62,138,140,40)+band(4,64,96,212,40)+'</svg>'+
+  '<ol><li><b>Upper arm.</b> Flex the arm and wrap the tape around the highest point of the biceps. Same arm every time.</li>'+
+  '<li><b>Chest.</b> Tape level with the nipples and flat across the back. Read it after a normal breath out.</li>'+
+  '<li><b>Waist.</b> Tape level with the navel. Stand relaxed and do not pull the stomach in.</li>'+
+  '<li><b>Thigh.</b> Halfway between the hip crease and the top of the knee, standing with the weight on both feet.</li></ol></div>'+
+  '<ul class="rules" style="margin-top:10px"><li><b>Same conditions:</b> in the morning, before eating or training, after the toilet.</li>'+
+  '<li><b>Tape:</b> snug against the skin without denting it, and level all the way around. Use a mirror to check.</li>'+
+  '<li><b>Twice:</b> measure each site twice and write down the average, to the nearest half centimetre.</li>'+
+  '<li><b>Every four weeks</b> is enough. Weekly changes are smaller than the measuring error.</li>'+
+  '<li><b>InBody scan:</b> same machine, same time of day, fasted for at least three hours, no training or sauna before, and normal water intake the day before. Changes under about 0.5 kg are within the margin of error.</li></ul></div>'}
+function parseDate(x){x=x.trim();let m=x.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return m[1]+'-'+pad(+m[2])+'-'+pad(+m[3]);
+ m=x.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{2}|\d{4})$/);if(m)return (m[3].length===2?'20'+m[3]:m[3])+'-'+pad(+m[2])+'-'+pad(+m[1]);return null}
+function importBody(txt){let n=0;for(const line of txt.split(/\n/)){const c=line.split(/[,;\t]/).map(x=>x.trim());if(c.length<2)continue;const d=parseDate(c[0]);if(!d)continue;
+  const o=Object.assign({},BODY[d]||{}),wt=num(c[1]||''),mm=num(c[2]||''),pbf=num(c[3]||'');
+  if(wt!=null&&c[1]!=='')o.wt=wt;if(mm!=null&&c[2])o.mm=mm;if(pbf!=null&&c[3]){o.pbf=pbf;if(o.wt)o.fat=Math.round(o.wt*pbf)/100;o.fat=Math.round(o.fat*10)/10}
+  if(Object.keys(o).length){BODY[d]=o;n++}}
+ if(n)save(K.body,BODY);return n}
+function bodyChart(k,label,unit){const ds=Object.keys(BODY).filter(d=>BODY[d][k]!=null).sort();if(ds.length<2)return '';
+ const W=320,H=130,L=36,R=10,T=12,B=22,ys=ds.map(d=>BODY[d][k]),mn=Math.min(...ys),mx=Math.max(...ys),sp=mx-mn||1,X=i=>L+(W-L-R)*i/(ds.length-1),Y=v=>T+(H-T-B)*(1-(v-mn)/sp);
+ return '<div class="barl" style="margin-top:10px"><span>'+label+'</span><span>'+fmt(ys[0])+' to '+fmt(ys[ys.length-1])+' '+unit+'</span></div><svg class="chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+label+' over time"><line x1="'+L+'" y1="'+Y(mn)+'" x2="'+(W-R)+'" y2="'+Y(mn)+'" stroke="var(--line)"/><line x1="'+L+'" y1="'+Y(mx)+'" x2="'+(W-R)+'" y2="'+Y(mx)+'" stroke="var(--line)"/>'+
+  '<text x="'+(L-6)+'" y="'+(Y(mx)+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+fmt(mx)+'</text><text x="'+(L-6)+'" y="'+(Y(mn)+4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+fmt(mn)+'</text>'+
+  '<polyline points="'+ds.map((d,i)=>X(i).toFixed(1)+','+Y(BODY[d][k]).toFixed(1)).join(' ')+'" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>'+ds.map((d,i)=>'<circle cx="'+X(i).toFixed(1)+'" cy="'+Y(BODY[d][k]).toFixed(1)+'" r="3.5" fill="var(--accent)"/>').join('')+
+  '<text x="'+L+'" y="'+(H-5)+'" font-size="10" fill="var(--muted)">'+short(ds[0])+'</text><text x="'+(W-R)+'" y="'+(H-5)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+short(ds[ds.length-1])+'</text></svg>'}
 function renderBody(){
  const ds=Object.keys(BODY).sort(),first=ds.length?BODY[ds[0]]:null,cur=BODY[today()]||{};
  const t=target(),fd=FOOD[today()]||{},pc=(a,b)=>Math.max(0,Math.min(100,Math.round((a||0)/b*100)));
@@ -597,9 +630,12 @@ function renderBody(){
   '<label class="wide">Date<input type="date" name="d" value="'+today()+'" max="'+today()+'"></label>'+
   BODY_FIELDS.map(f=>'<label>'+f[1]+' ('+f[2]+')<input name="'+f[0]+'" inputmode="decimal" autocomplete="off" value="'+(cur[f[0]]!=null?fmt(cur[f[0]]):'')+'"></label>').join('')+
   '<div class="wide"><button class="btn pri" type="submit">Save measurements</button></div></form></div>';
+ h+='<details class="sess"><summary><b>Import past scans</b><span>paste</span></summary><div class="in"><p class="note" style="margin-top:0">One scan per line: date, weight in kg, muscle mass in kg, body fat in percent. Example: 2026-12-14, 56.7, 24.7, 21.9</p><textarea id="impT" rows="6" style="width:100%;border:1px solid var(--line);border-radius:10px;padding:10px;font:15px/1.4 ui-monospace,monospace;background:var(--field);color:var(--ink)" aria-label="Past scans, one per line"></textarea><div class="row"><button type="button" class="btn pri" id="impB">Import</button><span class="note" id="impM" style="align-self:center;margin:0"></span></div></div></details>';
+ h+=measureHelp();
  h+='<h2>Measurements</h2>';
+ {const c=bodyChart('mm','Muscle mass','kg')+bodyChart('wt','Body weight','kg')+bodyChart('pbf','Body fat','%');if(c)h+='<div class="card">'+c+'<p class="note">Scan changes under about 0.5 kg are within the margin of error. Look at the direction over three months.</p></div>'}
  if(!ds.length)h+='<p class="empty">No measurements yet. Add the first one above, then repeat every four weeks.</p>';
- else h+='<div class="card scroll"><table class="tbl"><thead><tr><th>Date</th>'+BODY_FIELDS.map(f=>'<th class="num">'+f[1].replace('InBody ','').replace(', flexed','').replace(', mid','').replace(' at navel','')+'</th>').join('')+'<th></th></tr></thead><tbody>'+
+ else h+='<div class="card scroll"><table class="tbl"><thead><tr><th>Date</th>'+BODY_FIELDS.map(f=>'<th class="num">'+f[1].replace('InBody body fat','Fat '+f[2]).replace('InBody ','').replace(', flexed','').replace(', mid','').replace(' at navel','')+'</th>').join('')+'<th></th></tr></thead><tbody>'+
   ds.slice().reverse().map(d=>'<tr><td style="white-space:nowrap">'+short(d)+'</td>'+BODY_FIELDS.map(f=>{const v=BODY[d][f[0]],b=first&&d!==ds[0]?first[f[0]]:null;
    return '<td class="num">'+(v==null?'':fmt(v)+(b!=null&&v!==b?' <small style="color:var(--muted)">('+(v>b?'+':'')+fmt(v-b)+')</small>':''))+'</td>'}).join('')+
    '<td><button type="button" class="btn quiet" data-delbody="'+d+'" aria-label="Delete '+short(d)+'">×</button></td></tr>').join('')+'</tbody></table></div>'+
@@ -700,6 +736,7 @@ view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  if(b.dataset.del){const p=b.dataset.del.split('|');if(!confirm('Delete the '+dayLabel(p[1])+' session of '+nice(p[0])+'? This cannot be undone.'))return;
   for(const k of Object.keys(LOG)){const x=LOG[k];if(x&&x.d===p[0]&&x.day===p[1])delete LOG[k]}save(K.log,LOG);render();return}
  if(b.dataset.delbody){if(!confirm('Delete the measurements of '+short(b.dataset.delbody)+'?'))return;delete BODY[b.dataset.delbody];save(K.body,BODY);render();return}
+ if(b.id==='impB'){const n=importBody(document.getElementById('impT').value);if(n)render();else document.getElementById('impM').textContent='No valid lines found.';return}
  if(b.id==='csv')downloadCsv()});
 view.addEventListener('submit',e=>{if(e.target.id!=='bodyF')return;e.preventDefault();const f=e.target,d=f.elements.d.value||today(),o={};
  for(const x of BODY_FIELDS){const v=num(f.elements[x[0]].value);if(v!=null)o[x[0]]=v}
