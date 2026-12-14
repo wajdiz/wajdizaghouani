@@ -13,7 +13,7 @@ services:
       - SMTP_SENDER_ADDRESS=${SMTP_SENDER_ADDRESS:-no-reply@mail.marsadlab.com}
       - SMTP_SENDER_NAME=${SMTP_SENDER_NAME:-Mind Atlas}
       # Home Tasks (/sites/household): Atlas account emails allowed to create a household
-      - HH_OWNER_EMAILS=${HH_OWNER_EMAILS:-}
+      - HH_OWNER_EMAILS=${HH_OWNER_EMAILS:-wajdi.zaghouani@northwestern.edu}
     volumes:
       - mind-atlas-pb-data:/pb/pb_data
     expose:
