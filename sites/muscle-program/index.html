@@ -500,22 +500,45 @@ function weighHtml(){const t=today(),a=avgW(addD(t,-6),t),b=avgW(addD(t,-13),add
    '<text x="'+L+'" y="'+(H-4)+'" font-size="10" fill="var(--muted)">'+short(ds[0])+'</text><text x="'+(W-R)+'" y="'+(H-4)+'" text-anchor="end" font-size="10" fill="var(--muted)">'+short(ds[ds.length-1])+'</text></svg><p class="note" style="margin-top:2px">Dots are daily weigh-ins. The line is the 7-day average, which is the number to follow.</p>'}
  return '<h2>Weight today</h2><div class="card"><div class="f"><label>Morning weight (kg)<input id="weighIn" inputmode="decimal" autocomplete="off" value="'+(WEIGH[t]!=null?fmt(WEIGH[t]):'')+'"></label><div><span class="note" style="display:block;margin:0 0 4px;font-weight:600">7-day average</span><b id="weighAvg" style="font-size:22px">'+(a.n?fmt(Math.round(a.avg*10)/10)+' kg':'none yet')+'</b></div></div>'+
   '<p class="wv '+cls+'" id="weighMsg">'+(b.n>=3&&a.n>=3?'Last week '+fmt(Math.round(b.avg*10)/10)+' kg. ':'')+msg+'</p>'+chart+'</div>'}
-/* progress photos: kept on this device only, in the browser's own database */
+/* progress photos: stored in the signed-in account (owner-only, opened with a short-lived token). The phone's own database is only a fallback when signed out. */
 function pdb(){return new Promise((ok,no)=>{try{const r=indexedDB.open('muscle-program-photos',1);r.onupgradeneeded=()=>r.result.createObjectStore('p',{keyPath:'k'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
 async function pAll(){const db=await pdb();return new Promise((ok,no)=>{const q=db.transaction('p').objectStore('p').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error)})}
 async function pPut(o){const db=await pdb();return new Promise((ok,no)=>{const t=db.transaction('p','readwrite');t.objectStore('p').put(o);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 async function pDel(k){const db=await pdb();return new Promise((ok,no)=>{const t=db.transaction('p','readwrite');t.objectStore('p').delete(k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 function shrink(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const m=1200,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?ok(b):no(new Error('no image')),'image/jpeg',0.85)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error('not an image'))};im.src=u})}
-const VIEWS=[['front','Front'],['side','Side'],['back','Back']];let pView='front',pA='',pB='',pUrls=[];
+const PCOL='muscle_program_photos',PAPI=(window.ATLAS_API||'https://atlas-api.wajdizaghouani.com');
+function pAuth(){try{const a=JSON.parse(localStorage.getItem('mind-atlas-auth'));return a&&a.token&&a.record&&a.record.id?a:null}catch(e){return null}}
+async function pApi(path,opt){const a=pAuth(),r=await fetch(PAPI+path,Object.assign({},opt||{},{headers:{Authorization:a.token}}));if(!r.ok){const e=new Error('http '+r.status);e.status=r.status;throw e}return r.status===204?null:r.json()}
+let pTok={t:'',at:0};
+async function pToken(){if(pTok.t&&Date.now()-pTok.at<60000)return pTok.t;const j=await pApi('/api/files/token',{method:'POST'});pTok={t:j.token,at:Date.now()};return j.token}
+async function deviceItems(){const all=await pAll();return all.map(o=>{const u=URL.createObjectURL(o.blob);pUrls.push(u);return {d:o.d,v:o.v,k:o.k,src:u,blob:o.blob}})}
+/* where photos live right now: the account when signed in and the server has the photo store, otherwise this phone */
+async function pLoad(){pUrls.forEach(u=>URL.revokeObjectURL(u));pUrls=[];let dev=[];try{dev=await deviceItems()}catch(e){}
+ if(!pAuth())return {mode:'device',items:dev,dev,note:'You are not signed in, so photos are kept on this phone only. Sign in and they are stored in your account.'};
+ try{const j=await pApi('/api/collections/'+PCOL+'/records?perPage=200&sort=date'),tok=j.items.length?await pToken():'';
+  return {mode:'server',dev,items:j.items.map(o=>({d:o.date,v:o.view,id:o.id,src:PAPI+'/api/files/'+PCOL+'/'+o.id+'/'+encodeURIComponent(o.photo)+'?token='+encodeURIComponent(tok)})),note:'Photos are stored in your account. Only you can open them, and they follow you to any device where you sign in.'}}
+ catch(e){return e.status===404?{mode:'device',items:dev,dev,note:'The server does not have the photo store yet (it needs a Redeploy), so photos are kept on this phone for now. They move to your account once it is ready.'}
+  :{mode:'device',items:dev,dev,note:'Your account could not be reached, so only the photos on this phone are shown.'}}}
+async function pSave(st,d,v,blob){if(st.mode!=='server'){await pPut({k:d+'|'+v,d,v,blob});return}
+ for(const o of st.items.filter(x=>x.d===d&&x.v===v))await pApi('/api/collections/'+PCOL+'/records/'+o.id,{method:'DELETE'});
+ const fd=new FormData();fd.set('user',pAuth().record.id);fd.set('date',d);fd.set('view',v);fd.set('photo',blob,'photo.jpg');await pApi('/api/collections/'+PCOL+'/records',{method:'POST',body:fd})}
+async function pRemove(st,d){for(const o of st.items.filter(x=>x.d===d)){if(st.mode==='server')await pApi('/api/collections/'+PCOL+'/records/'+o.id,{method:'DELETE'});else await pDel(o.k)}}
+const VIEWS=[['front','Front'],['side','Side'],['back','Back']];let pView='front',pA='',pB='',pUrls=[],pState=null;
 function photosHtml(){return '<h2>Progress photos</h2><div class="card" id="photos"><p class="note" style="margin-top:0">Loading…</p></div>'}
-async function paintPhotos(){const box=document.getElementById('photos');if(!box)return;let all=[];try{all=await pAll()}catch(e){box.innerHTML='<p class="note" style="margin:0">Photos cannot be stored in this browser mode.</p>';return}
- pUrls.forEach(u=>URL.revokeObjectURL(u));pUrls=[];const dates=[...new Set(all.map(o=>o.d))].sort(),t=today(),has=(d,v)=>all.find(o=>o.d===d&&o.v===v);
+async function paintPhotos(msg){const box=document.getElementById('photos');if(!box)return;const st=pState=await pLoad(),all=st.items;
+ const dates=[...new Set(all.map(o=>o.d))].sort(),t=today(),has=(d,v)=>all.find(o=>o.d===d&&o.v===v);
  if(!pB||!dates.includes(pB))pB=dates[dates.length-1]||'';if(!pA||!dates.includes(pA))pA=dates[0]||'';
- const img=(d)=>{const o=d&&has(d,pView);if(!o)return '<div class="ph none">'+(d?'No '+pView+' photo':'')+'</div>';const u=URL.createObjectURL(o.blob);pUrls.push(u);return '<div class="ph"><img src="'+u+'" alt="'+pView+' photo, '+short(d)+'"><span>'+short(d)+'</span></div>'};
+ const img=d=>{const o=d&&has(d,pView);return o?'<div class="ph"><img src="'+o.src+'" alt="'+pView+' photo, '+short(d)+'"><span>'+short(d)+'</span></div>':'<div class="ph none">'+(d?'No '+pView+' photo':'')+'</div>'};
  const opt=sel=>dates.slice().reverse().map(d=>'<option value="'+d+'"'+(d===sel?' selected':'')+'>'+nice(d)+'</option>').join('');
- box.innerHTML='<p style="margin:0 0 8px">Today, '+short(t)+': same place, same light, relaxed, once a month.</p><div class="qa">'+VIEWS.map(v=>'<label class="btn'+(has(t,v[0])?' pri':'')+'" style="display:inline-flex;align-items:center">'+(has(t,v[0])?'✓ ':'+ ')+v[1]+'<input type="file" accept="image/*" data-photo="'+v[0]+'" hidden></label>').join('')+'</div>'+
+ const move=st.mode==='server'?st.dev.filter(o=>!has(o.d,o.v)).length:0;
+ if(!document.getElementById('photos'))return;
+ box.innerHTML=(msg?'<p class="wr" style="margin:0 0 8px">'+esc(msg)+'</p>':'')+'<p style="margin:0 0 8px">Today, '+short(t)+': same place, same light, relaxed, once a month.</p><div class="qa">'+VIEWS.map(v=>'<label class="btn'+(has(t,v[0])?' pri':'')+'" style="display:inline-flex;align-items:center">'+(has(t,v[0])?'✓ ':'+ ')+v[1]+'<input type="file" accept="image/*" data-photo="'+v[0]+'" hidden></label>').join('')+'</div>'+
+  (move?'<div class="row"><button type="button" class="btn pri" id="pMove">Move '+move+' photo'+(move>1?'s':'')+' from this phone to your account</button></div>':'')+
   (dates.length?'<div class="seg" style="margin:12px 0 8px">'+VIEWS.map(v=>'<button type="button" data-pview="'+v[0]+'" aria-pressed="'+(v[0]===pView)+'">'+v[1]+'</button>').join('')+'</div><div class="f"><label>Before<select id="pA">'+opt(pA)+'</select></label><label>After<select id="pB">'+opt(pB)+'</select></label></div><div class="phs">'+img(pA)+img(pB)+'</div><div class="row"><button type="button" class="btn quiet" data-pdel="'+pB+'">Delete the photos of '+short(pB)+'</button></div>':'')+
-  '<p class="note">Photos stay on this phone only. They are not sent to your account or anywhere else, and they are not in the backup file. Clearing the browser data removes them.</p>'}
+  '<p class="note"><b>'+(st.mode==='server'?'In your account.':'On this phone.')+'</b> '+st.note+' Photos are not in the backup file.</p>'}
+async function pMoveAll(){const st=pState;if(!st||st.mode!=='server')return;let fail=0;
+ for(const o of st.dev){if(st.items.find(x=>x.d===o.d&&x.v===o.v))continue;try{await pSave(st,o.d,o.v,o.blob);await pDel(o.k)}catch(e){fail++}}
+ paintPhotos(fail?fail+' photo'+(fail>1?'s':'')+' could not be moved. They are still on this phone.':'')}
 /* monthly report */
 let reportOpen=false;
 function reportData(){const to=today(),from=addD(to,-29),L=[];const sec=(t,lines)=>{if(lines.length)L.push([t,lines])};
@@ -947,7 +970,7 @@ view.addEventListener('change',e=>{const t=e.target;
  if(t.id==='date'&&t.value){curDate=t.value>today()?today():t.value;curDay=pickDay();render();return}
  if(t.id==='chartEx'){chartEx=t.value;render();return}
  if(t.id==='pA'||t.id==='pB'){if(t.id==='pA')pA=t.value;else pB=t.value;paintPhotos();return}
- if(t.dataset.photo&&t.files&&t.files[0]){const v=t.dataset.photo;shrink(t.files[0]).then(blob=>pPut({k:today()+'|'+v,d:today(),v,blob})).then(()=>{pView=v;pB=today();paintPhotos()},()=>{const b=document.getElementById('photos');if(b)b.insertAdjacentHTML('afterbegin','<p class="wr">That photo could not be saved.</p>')});return}
+ if(t.dataset.photo&&t.files&&t.files[0]){const v=t.dataset.photo,lab=t.closest('label');if(lab)lab.firstChild.textContent='Saving… ';shrink(t.files[0]).then(blob=>pSave(pState,today(),v,blob)).then(()=>{pView=v;pB=today();paintPhotos()},()=>paintPhotos('That photo could not be saved. Check your connection and try again.'));return}
  if(t.id==='bkIn'&&t.files&&t.files[0]){importAll(t.files[0],document.getElementById('bkMsg'));return}
  if(t.id==='weighIn'){render();return}
  if(t.id==='start'){if(t.value)SET.start=t.value;else delete SET.start;save(K.set,SET)}});
@@ -966,7 +989,8 @@ view.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)retur
  if(b.id==='repCopy'){const t=reportText();(navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent='Copied'},()=>{b.textContent='Copy failed'});return}
  if(b.id==='bkOut'){exportAll();return}
  if(b.dataset.pview){pView=b.dataset.pview;paintPhotos();return}
- if(b.dataset.pdel){if(!confirm('Delete all photos of '+short(b.dataset.pdel)+'? This cannot be undone.'))return;Promise.all(VIEWS.map(v=>pDel(b.dataset.pdel+'|'+v[0]))).then(paintPhotos);return}
+ if(b.dataset.pdel){if(!confirm('Delete all photos of '+short(b.dataset.pdel)+'? This cannot be undone.'))return;pRemove(pState,b.dataset.pdel).then(()=>paintPhotos(),()=>paintPhotos('The photos could not be deleted. Try again.'));return}
+ if(b.id==='pMove'){b.disabled=true;b.textContent='Moving…';pMoveAll();return}
  if(b.dataset.pick){pickOpen=b.dataset.pick==='1';render();if(pickOpen){const el=document.getElementById('picker');if(el)el.scrollIntoView({block:'start'})}return}
  if(b.dataset.addex){const id=b.dataset.addex;addEx(id);if(tab==='today'){pickOpen=false;render();const c=view.querySelector('.ex[data-ex="'+id+'"]');if(c)c.scrollIntoView({block:'center'})}else render();return}
  if(b.dataset.rmex){const id=b.dataset.rmex;if(setsFor(curDate,id,curDay).length&&!confirm('Remove '+exName(id)+' from this day? Sets already logged stay in your history.'))return;removeEx(id);render();return}
