@@ -108,6 +108,8 @@ figure.bad{outline:2px dashed var(--bad);outline-offset:-2px}figure.bad figcapti
 .xb circle{fill:var(--bad)}.xb path{stroke:#fff;stroke-width:3;stroke-linecap:round}
 .badrow{align-items:center}.badt{margin:8px 0 0;font-size:14px}.badrow .badt{margin:0}
 .key{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}.key i{width:22px;height:9px;border-radius:5px;background:var(--accent);display:inline-block}
+.ek figure{background:#fff}.ek img{width:100%;height:150px;object-fit:contain;display:block}.ek figcaption{color:#5d5b55}
+.cred{font-size:12px;color:var(--muted);margin:6px 0 10px}.cred a{color:inherit}
 .vid{display:inline-block;font-weight:700;color:var(--accent);padding:8px 0}
 .sess .in .wr{margin-top:8px}
 .tip{display:flex;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:14.5px}
@@ -133,7 +135,7 @@ footer{color:var(--muted);font-size:13px;border-top:1px solid var(--line);paddin
 
 <main id="view"></main>
 
-<footer>Made by <a href="/">Wajdi Zaghouani</a>. Educational content only, not medical advice. Your log is saved on this device. Sign in with your Atlas account to keep it on every device.</footer>
+<footer>Made by <a href="/">Wajdi Zaghouani</a>. Educational content only, not medical advice. Exercise illustrations marked Everkinetic are from the <a href="https://github.com/everkinetic/data">Everkinetic open data project</a>, used unmodified under <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. Your log is saved on this device. Sign in with your Atlas account to keep it on every device.</footer>
 </div>
 
 <div class="rest" id="rest" hidden role="status"><span id="restT">Rest 2:00</span><button type="button" id="restX">Skip</button></div>
@@ -305,6 +307,14 @@ const FIG={
 };
 FIG.latraiseb=FIG.latraise;
 FIG.diamond={lab:['Lower','Push'],hl:['uarm','upper'],poses:FIG.pushup.poses,bad:{cap:'Hips sagging, elbows flaring out.',pose:FIG.pushup.bad.pose}};
+/* illustrations from the Everkinetic open data project, CC BY-SA 4.0, unmodified: [image id, note when the picture differs from the slot] */
+const EKI={legpress:['0127'],pulldown:['0096'],legcurl:['0119'],latraise:['0018','Shown with dumbbells. The machine follows the same path.'],latraiseb:['0018','Shown with dumbbells. The cable or machine follows the same path.'],
+ pushdown:['0206'],hammer:['0216'],pushup:['0077'],diamond:['0188'],legext:['0142'],hipthrust:['0103','Shown as the back extension version.'],rdl:['0118'],
+ row:['0025','Shown as a seated cable row. Your machine adds a chest pad.'],press:['0066'],ohtri:['0177','Shown kneeling at a bench. Seated or standing works the same way.'],
+ inclinecurl:['0214','Shown one arm at a time.'],calf:['0282'],abs:['0288'],inclinepress:['0059'],splitsquat:['0147','Shown with a barbell.']};
+function ekHtml(id){const e=EKI[id];if(!e)return '';
+ return '<div class="figs ek"><figure><img loading="lazy" src="img/'+e[0]+'-relaxation.png" alt="'+esc(ALL[id].name)+': start position"><figcaption>Start</figcaption></figure><figure><img loading="lazy" src="img/'+e[0]+'-tension.png" alt="'+esc(ALL[id].name)+': end position"><figcaption>End</figcaption></figure></div>'+
+  '<p class="cred">'+(e[1]?esc(e[1])+' ':'')+'Illustration: <a href="https://github.com/everkinetic/data" target="_blank" rel="noopener">Everkinetic</a>, <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>'}
 function ik(a,b,l1,l2,s){const dx=b[0]-a[0],dy=b[1]-a[1],hy=Math.hypot(dx,dy)||1,d=Math.min(hy,l1+l2-.01),ux=dx/hy,uy=dy/hy,
  a2=(l1*l1-l2*l2+d*d)/(2*d),h=Math.sqrt(Math.max(0,l1*l1-a2*a2));return [a[0]+ux*a2+s*uy*h,a[1]+uy*a2-s*ux*h]}
 function poseSvg(P,hl,label,bad){
@@ -336,7 +346,7 @@ function howHtml(id){const h=HOW[id],f=FIG[id],ex=ALL[id];if(!h)return '';let pi
   pics=f.poses.length===1?'<div class="figs">'+good+bad+'</div>'+(f.bad?'<p class="badt"><b>Avoid:</b> '+esc(f.bad.cap)+'</p>':'')
    :'<div class="figs">'+good+'</div>'+(f.bad?'<div class="figs badrow">'+bad+'<p class="badt"><b>Avoid:</b> '+esc(f.bad.cap)+'</p></div>':'');
   pics+='<p class="key"><i></i>Coloured part: the muscle that should be working</p>'}
- return '<div class="how">'+pics+
+ return '<div class="how">'+ekHtml(id)+pics+
   '<p class="mus"><b>Works:</b> '+esc(h.m)+'</p><ol>'+h.how.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ol>'+
   '<p><b>To feel it:</b> '+esc(h.feel)+'</p>'+(f&&f.bad?'':'<p><b>Avoid:</b> '+esc(h.avoid)+'</p>')+
   (ex&&ex.wrist?'<p class="wr">'+WRIST+'</p>':'')+
@@ -521,7 +531,7 @@ function renderProgram(){
   '<li><b>Set the machine for depth.</b> Move the seat, pads or start lever so the rep begins where the muscle is already long.</li>'+
   '<li><b>Hold the body still.</b> When the hips or shoulders shift, another muscle takes over. Each guide below names the usual leak.</li>'+
   '<li><b>A strong stretch feeling is not required.</b> Some muscles, like the side of the shoulder, are felt as a squeeze. Full range, control and effort close to failure are what count.</li></ul>'+
-  '<p class="note">Each exercise below opens a guide with drawings of the start and end positions, the most common mistake, the steps and a link to form videos. The coloured part of the figure is the muscle that should be working.</p></div>'+
+  '<p class="note">Each exercise below opens a guide with an anatomical illustration where one is available, drawings of the start and end positions, the most common mistake, the steps and a link to form videos. The coloured part of the figure is the muscle that should be working.</p></div>'+
   '<h2>Day A</h2>'+dayList('A')+'<h2>Day B</h2>'+dayList('B')+
   '<h2>Swap options</h2><p class="note" style="margin:0 0 10px">Well-proven exercises to rotate in when a lift stalls.</p>'+dayList('S')+
   '<h2>Rules</h2><div class="card"><p>Every set ends with one rep left at most. That effort, not the weight on the bar, is what drives growth.</p><ul class="rules">'+
