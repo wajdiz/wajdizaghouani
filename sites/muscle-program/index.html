@@ -170,8 +170,10 @@ const PROGRAM={
   X('pulldown','Lat pulldown, neutral grip',3,10,15,120,'Use straps. Full stretch at the top.'),
   X('legcurl','Seated leg curl',3,10,15,120,'Lean forward slightly for a deeper stretch.'),
   X('latraise','Lateral raise machine',3,12,20,120,'Pads on the arms. Slow on the way down.'),
+  X('facepull','Rope face pull',2,12,20,90,'Rear shoulders. Pull the rope to eye level, elbows high and wide.'),
   X('pushdown','Triceps rope pushdown',3,12,20,120,'Keep the wrist straight.'),
   X('hammer','Rope hammer curl',2,12,20,120,'Palms facing each other, no twisting.'),
+  X('calf','Calf raise',2,10,15,120,'Full stretch at the bottom, pause one second.'),
   X('pushup','Push-up',2,8,20,120,'Finisher. Chest to the floor, stop one rep short of failure.',{opt:1,wrist:1,bw:1}),
   X('plank','Forearm plank',2,30,60,90,'Finisher. Straight line from head to heels.',{opt:1,hold:1}),
   X('wallsit','Wall sit',2,30,60,90,'Finisher. Thighs level with the floor.',{opt:1,hold:1})
@@ -183,6 +185,7 @@ const PROGRAM={
   X('row','Chest-supported machine row, neutral grip',3,10,15,120,'Use straps. Chest stays on the pad.'),
   X('press','Neutral-grip machine press, 3 seconds down',3,15,25,120,'Light and slow. Swap to the pec deck if it hurts.',{wrist:1}),
   X('latraiseb','Lateral raise, machine or cable with a cuff',3,12,20,120,'Nothing held in the hand.'),
+  X('revfly','Reverse cable fly',2,12,20,90,'Rear shoulders. Arms nearly straight, sweep out and back.'),
   X('ohtri','Overhead rope triceps extension',2,12,20,120,'Neutral grip, deep stretch behind the head.'),
   X('inclinecurl','Incline dumbbell curl',3,10,15,120,'Arms hang behind the body for a full biceps stretch.',{wrist:1}),
   X('calf','Calf raise',2,10,15,120,'Full stretch at the bottom, pause one second.'),
@@ -198,15 +201,15 @@ const PROGRAM={
 const ALL={};for(const d of ['A','B','S'])for(const e of PROGRAM[d])if(!ALL[e.id])ALL[e.id]=e;
 /* other splits reuse the same exercises, so every slot keeps its guide and its history */
 const U=(id,sets,o)=>Object.assign({},ALL[id],{sets,opt:0},o||{});
-PROGRAM.U1=[U('pecdeck',4),U('pulldown',3),U('press',3),U('row',3),U('latraise',3),U('ohtri',3),U('hammer',3),U('pushup',2,{opt:1})];
+PROGRAM.U1=[U('pecdeck',4),U('pulldown',3),U('press',3),U('row',3),U('latraise',3),U('facepull',2),U('ohtri',3),U('hammer',3),U('pushup',2,{opt:1})];
 PROGRAM.L1=[U('legpress',3),U('legcurl',3),U('legext',3),U('hipthrust',3),U('calf',3),U('abs',3),U('plank',2,{opt:1}),U('wallsit',2,{opt:1})];
-PROGRAM.U2=[U('row',3),U('pecdeck',3),U('pulldown',3),U('press',3),U('latraiseb',3),U('pushdown',3),U('inclinecurl',3),U('diamond',2,{opt:1})];
+PROGRAM.U2=[U('row',3),U('pecdeck',3),U('pulldown',3),U('press',3),U('latraiseb',3),U('revfly',2),U('pushdown',3),U('inclinecurl',3),U('diamond',2,{opt:1})];
 PROGRAM.L2=[U('rdl',3),U('legpress',3),U('legext',3),U('legcurl',3),U('calf',3),U('abs',3),U('hollow',2,{opt:1})];
 const SPLITS={
  full:{name:'Full body, 3 days',tag:'Your current program',per:3,days:[['A','Day A'],['B','Day B']],
   why:'Every muscle is trained three times a week with fresh sets, and the wrist load is spread across the week. The default choice.',
   week:['Training days: for example Sunday, Tuesday, Thursday. Week 1 runs A, B, A and week 2 runs B, A, B, then repeat.','Cardio classes: one a week, two at most.','Rest: at least two full rest days a week.'],
-  time:'Allow about 75 minutes, or up to 90 with the finishers.'},
+  time:'Allow about 80 minutes, or up to 95 with the finishers.'},
  ul:{name:'Upper / Lower, 4 days',tag:'Next step if the upper body stalls',per:4,days:[['U1','Upper 1'],['L1','Lower 1'],['U2','Upper 2'],['L2','Lower 2']],
   why:'Every muscle twice a week, with room for more chest, back, shoulder and arm sets in each session. Upper days put all the wrist work in one session, so watch the cautions.',
   week:['Training days: for example Sunday Upper 1, Monday Lower 1, Wednesday Upper 2, Thursday Lower 2.','Cardio classes: one a week, on a day off.','Rest: at least two full rest days a week.'],
@@ -223,6 +226,8 @@ const HOW={
  legcurl:{m:'Hamstrings',how:['Knees in line with the pivot of the machine, lap pad tight.','Lean the torso forward about 20 degrees and hold the handles.','Curl the pad under the seat as far as it goes.','Return for 3 seconds until the legs are straight.'],feel:'Leaning forward lengthens the hamstrings at the hip, so the back of the thigh stretches when the legs straighten. Do not let the stack rest between reps.',avoid:'Hips lifting off the seat as you curl.',q:'seated leg curl form lean forward hamstring stretch'},
  latraise:{m:'Side of the shoulders',how:['Sit tall with the pads on the outside of the arms.','Raise the elbows out to the sides until they reach shoulder height.','Pause briefly at the top.','Lower for 3 seconds without letting the stack touch down.'],feel:'This is a squeeze exercise: the burn sits on the outside of the shoulder. Lead with the elbows and keep the shoulders away from the ears.',avoid:'Shrugging the shoulders up.',q:'lateral raise machine proper form'},
  latraiseb:{m:'Side of the shoulders',how:['Cuff around the wrist or forearm, cable set at hand height.','Stand side-on, the working arm starting slightly across the body.','Raise the arm out to the side to shoulder height.','Lower for 3 seconds back across the body.'],feel:'Starting with the arm across the body puts the side of the shoulder under stretch against the cable, which a dumbbell cannot do.',avoid:'Swinging the torso to start the rep.',q:'cable lateral raise wrist cuff form'},
+ facepull:{m:'Rear of the shoulders, upper back',how:['Rope on a pulley set at face height, palms facing each other.','Step back until the arms are straight and the weight is off the stack.','Pull the rope toward your eyes, elbows high and out to the sides.','Pause one second, then return for 3 seconds to straight arms.'],feel:'The work is at the back of the shoulders and between the shoulder blades. Let the shoulders reach forward at the start, and finish with the hands beside the ears.',avoid:'Leaning back and pulling low to the chest.',q:'rope face pull proper form rear delts'},
+ revfly:{m:'Rear of the shoulders',how:['Two high pulleys. Take the left cable in the right hand and the right cable in the left, or use wrist cuffs.','Start with the arms crossed in front of the chest, elbows slightly bent.','Sweep the arms out and back until they are in line with the shoulders.','Return for 3 seconds until the arms cross again.'],feel:'Starting with the arms crossed stretches the rear shoulder against the cable. Keep the elbow angle fixed so the arms sweep instead of row.',avoid:'Shrugging and bending the elbows.',q:'reverse cable crossover rear delt fly form'},
  pushdown:{m:'Triceps',how:['Rope on a high pulley, elbows pinned to your sides.','Start with the hands at chest height.','Push down until the arms are straight and spread the rope at the bottom.','Return for 3 seconds, elbows staying in place.'],feel:'A squeeze at the back of the upper arm when the arms are straight. Hold that position for one second on every rep.',avoid:'Elbows drifting forward so the shoulders do the work.',q:'triceps rope pushdown proper form'},
  hammer:{m:'Biceps, forearm',how:['Rope on a low pulley, palms facing each other.','Stand tall with the elbows at your sides.','Curl until the hands reach shoulder height.','Lower for 3 seconds until the arms are completely straight.'],feel:'Straighten the arms fully at the bottom of each rep. That last part of the range is where the stretch is.',avoid:'Elbows swinging forward and the body rocking.',q:'cable rope hammer curl form'},
  pushup:{m:'Chest, triceps, front of the shoulders',how:['Hands slightly wider than the shoulders, body in one straight line.','Lower for 3 seconds until the chest almost touches the floor.','Elbows at about 45 degrees from the body.','Push the floor away until the arms are straight.'],feel:'For more chest stretch, put the hands on push-up handles or two dumbbells so the chest can sink below the hands. Handles also keep the wrists straight.',avoid:'Hips sagging and half-depth reps.',q:'push up proper form full range of motion'},
@@ -266,6 +271,14 @@ const FIG={
   {n:[65,24],hp:[65,58],sh:[[57,24],[73,24]],hs:[[61,58],[69,58]],a:[[52,56,54,40],[78,56,76,40]],l:[[59,117,60,88],[71,117,70,88]],p:[]},
   {n:[65,24],hp:[65,58],sh:[[57,24],[73,24]],hs:[[61,58],[69,58]],a:[[25,24,41,23],[105,24,89,23]],l:[[59,117,60,88],[71,117,70,88]],p:[]}],
   bad:{cap:'Shrugging and lifting above shoulder height.',pose:{n:[65,24],hp:[65,58],sh:[[56,19],[74,19]],hs:[[61,58],[69,58]],a:[[29,3,42,11],[101,3,88,11]],l:[[59,117,60,88],[71,117,70,88]],p:[]}}},
+ facepull:{lab:['Stretch','Pull'],hl:['delt','upper'],poses:[
+  {n:[60,26],hp:[58,58],a:[[92,24,-1]],l:[[58,117,1]],p:[['l',92,24,126,22]]},
+  {n:[58,26],hp:[58,58],a:[[70,20,52,18]],l:[[58,117,1]],p:[['l',70,20,126,22]]}],
+  bad:{cap:'Leaning back and pulling low to the chest.',pose:{n:[48,30],hp:[58,60],a:[[62,40,48,46]],l:[[58,117,1]],p:[['l',62,40,126,22]]}}},
+ revfly:{lab:['Stretch','Sweep'],hl:['delt'],poses:[
+  {n:[65,24],hp:[65,58],sh:[[57,24],[73,24]],hs:[[61,58],[69,58]],a:[[74,34,60,38],[56,34,70,38]],l:[[59,117,60,88],[71,117,70,88]],p:[['l',74,34,124,4],['l',56,34,6,4]]},
+  {n:[65,24],hp:[65,58],sh:[[57,24],[73,24]],hs:[[61,58],[69,58]],a:[[25,26,41,24],[105,26,89,24]],l:[[59,117,60,88],[71,117,70,88]],p:[['l',25,26,124,4],['l',105,26,6,4]]}],
+  bad:{cap:'Shrugging and bending the elbows, so the arms row.',pose:{n:[65,24],hp:[65,58],sh:[[56,19],[74,19]],hs:[[61,58],[69,58]],a:[[44,36,40,20],[86,36,90,20]],l:[[59,117,60,88],[71,117,70,88]],p:[['l',44,36,124,4],['l',86,36,6,4]]}}},
  pushdown:{lab:['Start','Squeeze'],hl:['uarm'],poses:[
   {n:[62,23],hp:[58,56],a:[[78,30,-1]],l:[[58,116,1]],p:[['l',78,30,104,2]]},
   {n:[62,23],hp:[58,56],a:[[67,56,-1]],l:[[58,116,1]],p:[['l',67,56,104,2]]}],
@@ -337,7 +350,7 @@ FIG.latraiseb=FIG.latraise;
 FIG.diamond={lab:['Lower','Push'],hl:['uarm','upper'],poses:FIG.pushup.poses,bad:{cap:'Hips sagging, elbows flaring out.',pose:FIG.pushup.bad.pose}};
 /* illustrations from the Everkinetic open data project, CC BY-SA 4.0, unmodified: [image id, note when the picture differs from the slot] */
 const EKI={legpress:['0127'],pulldown:['0096'],legcurl:['0119'],latraise:['0018','Shown with dumbbells. The machine follows the same path.'],latraiseb:['0018','Shown with dumbbells. The cable or machine follows the same path.'],
- pushdown:['0206'],hammer:['0216'],pushup:['0077'],diamond:['0188'],legext:['0142'],hipthrust:['0103','Shown as the back extension version.'],rdl:['0118'],
+ pushdown:['0206'],hammer:['0216'],revfly:['0035','Shown seated with low cables. Standing with high cables follows the same sweep.'],pushup:['0077'],diamond:['0188'],legext:['0142'],hipthrust:['0103','Shown as the back extension version.'],rdl:['0118'],
  row:['0025','Shown as a seated cable row. Your machine adds a chest pad.'],press:['0066'],ohtri:['0177','Shown kneeling at a bench. Seated or standing works the same way.'],
  inclinecurl:['0214','Shown one arm at a time.'],calf:['0282'],abs:['0288'],inclinepress:['0059'],splitsquat:['0147','Shown with a barbell.']};
 function ekHtml(id){const e=EKI[id];if(!e)return '';
@@ -622,7 +635,7 @@ function renderProgram(){
   '<h2>Why these exercises</h2><div class="card"><ul class="rules">'+
   '<li><b>Stable machines:</b> they let you reach true failure safely and spare the joints, which matters most after 50.</li>'+
   '<li><b>Deep stretch under load:</b> deep leg press, full-stretch pec deck, seated leg curl, Romanian deadlift, incline curl, overhead triceps work and paused calf raises load the muscle at long length, which gives the most growth per set.</li>'+
-  '<li><b>Upper frame first:</b> extra sets for shoulders, chest, back and arms change a skinny-fat look the most.</li></ul></div>'+
+  '<li><b>Upper frame first:</b> extra sets for shoulders, chest, back and arms change a skinny-fat look the most. Rear shoulders get their own exercise each day, on the cable tower.</li></ul></div>'+
   '<h2>Nutrition</h2><div class="card"><p>Eat at maintenance plus 100 to 200 calories a day, not in a deficit. Confirm the numbers with a nutritionist.</p><div class="scroll"><table class="tbl"><tbody>'+
   '<tr><td>Calories</td><td>Maintenance plus 100 to 200 kcal</td></tr><tr><td>Protein per day</td><td>1.6 to 2 g per kg of body weight</td></tr>'+
   '<tr><td>Protein per meal</td><td>30 to 40 g, across 3 or 4 meals</td></tr><tr><td>After training</td><td>One protein meal within about 2 hours</td></tr>'+
@@ -636,7 +649,7 @@ const BEST=[
  ['Lats',[['Lat pulldown, neutral or wide grip','S','Full overhead stretch, easy to load in small steps.','pulldown',0,'0096'],['Pull-up or chin-up','A','Same movement with body weight, harder to keep in the growth rep range.','',1,'0087'],['Single-arm cable row, elbow close to the side','A','Long reach forward stretches the lat on every rep.','',0]]],
  ['Upper back',[['Chest-supported machine row','S','The pad removes the lower back, so the upper back is the limit.','row',0],['Seated cable row, wide grip','A','Good stretch and squeeze, but body swing can creep in.','',0,'0025'],['T-bar row, chest supported','A','Heavy loading with support for the torso.','',0,'0029']]],
  ['Side of the shoulders',[['Cable lateral raise','S','The cable keeps tension at the bottom, where a dumbbell has none.','latraiseb',0],['Lateral raise machine','S','Stable, no grip needed, easy to take to failure.','latraise',0],['Dumbbell lateral raise','A','Works well, but the bottom of the rep is unloaded.','',1,'0018']]],
- ['Rear of the shoulders',[['Reverse pec deck','S','Stable and isolates the rear shoulder through a long range.','',0],['Reverse cable crossover','S','Tension across the whole range, one arm at a time.','',0,'0035'],['Rope face pull','A','Also trains the upper back and rotator cuff.','',0]]],
+ ['Rear of the shoulders',[['Reverse pec deck','S','Stable and isolates the rear shoulder through a long range.','',0],['Reverse cable crossover','S','Tension across the whole range, one arm at a time.','revfly',0,'0035'],['Rope face pull','A','Also trains the upper back and rotator cuff.','facepull',0]]],
  ['Front of the shoulders',[['Machine shoulder press','S','Stable overhead pressing that is easy to progress.','',1],['Seated dumbbell press','A','Longer range, but balance limits the load.','',1],['Incline press, any kind','A','Front shoulders already work hard in every incline press.','inclinepress',1,'0061']]],
  ['Biceps',[['Preacher curl, machine or dumbbell','S','Hardest at the bottom, where the biceps is longest.','',1,'0236'],['Cable curl with the arm behind the body','S','Stretch at the shoulder and steady cable tension.','',1],['Incline dumbbell curl','A','Arms hang behind the body for a deep stretch.','inclinecurl',1,'0214']]],
  ['Triceps',[['Overhead cable extension','S','Trains the long head at long length. One study found clearly more growth than pushdowns.','ohtri',0,'0177'],['Cable pushdown','A','Easy on the elbows and simple to progress.','pushdown',0,'0206'],['Lying triceps extension','A','Good stretch behind the head, harder on the elbows.','',1,'0183']]],
