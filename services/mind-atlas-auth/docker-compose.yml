@@ -14,6 +14,11 @@ services:
       - SMTP_SENDER_NAME=${SMTP_SENDER_NAME:-Mind Atlas}
       # Home Tasks (/sites/household): Atlas account emails allowed to create a household
       - HH_OWNER_EMAILS=${HH_OWNER_EMAILS:-wajdiz@gmail.com,wajdi.zaghouani@northwestern.edu,anissa.jrad@gmail.com}
+      # Muscle Program AI adviser (/sites/muscle-program): set ANTHROPIC_API_KEY in Coolify, never in this file
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      - COACH_EMAILS=${COACH_EMAILS:-wajdiz@gmail.com,wajdi.zaghouani@northwestern.edu}
+      - COACH_MODEL=${COACH_MODEL:-claude-sonnet-5-5}
+      - COACH_DAILY_LIMIT=${COACH_DAILY_LIMIT:-60}
     volumes:
       - mind-atlas-pb-data:/pb/pb_data
     expose:
