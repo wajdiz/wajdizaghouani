@@ -233,7 +233,7 @@ function generate(hh, st, from, to, today) {
       o.set("household", hh.id); o.set("template", "meal_" + w.meal.id); o.set("kind", "meal");
       o.set("title", w.meal.getString("meal") + ": " + w.meal.getString("recipe_name"));
       o.set("steps", { cook: true, meal: w.meal.getString("meal"), servings: w.meal.getInt("servings") || 1, note: w.meal.getString("note"),
-        recipe_id: w.meal.getInt("recipe_id"), ingredients: snap.ingredients || [], steps: snap.steps || [], time: snap.time || 0, equip: snap.equip || "", allergens: snap.allergens || [] });
+        recipe_id: w.meal.getInt("recipe_id"), ingredients: snap.ingredients || [], steps: snap.steps || [], time: snap.time || 0, equip: snap.equip || "", allergens: snap.allergens || [], photo: snap.photo || null });
       o.set("due_date", w.due); o.set("window_start", ""); o.set("cycle_week", w.cw); o.set("status", "due"); o.set("priority", "normal");
       o.set("assigned", st.default_assignee || "");
       try { $app.save(o); n++; } catch (err) {}
@@ -273,16 +273,17 @@ function occJSON(c, o, tm, full) {
   out.steps = Array.isArray(steps) && steps.length ? steps : (t ? (js(t, "steps") || []) : []);
   out.safety = t ? (js(t, "safety") || []) : [];
   out.rule_refs = t ? (js(t, "rule_refs") || []) : [];
-  if (steps && !Array.isArray(steps) && steps.cook) {
-    out.cook = { meal: steps.meal, servings: steps.servings, note: steps.note, recipe_id: steps.recipe_id, ingredients: steps.ingredients || [], time: steps.time, equip: steps.equip, allergens: steps.allergens || [] };
-    out.steps = steps.steps || []; out.safety = COOK_SAFETY; out.rule_refs = ["06"]; out.category = "Cooking"; out.area = steps.meal;
-    out.frequency = "meal"; out.sort = MEAL_SORT[steps.meal] || 4.5;
-    out.tl = { title: (MEAL_TL[steps.meal] || steps.meal) + ": " + (out.title.split(": ").slice(1).join(": ")), steps: [], safety: COOK_SAFETY_TL };
-  }
   if (full) { out.source_text = t ? t.getString("source_text") : ""; out.source_file = t ? t.getString("source_file") : ""; }
   const tl = t ? (js(t, "tl") || {}) : {};
   out.tl = { title: o.getString("kind") === "redo" ? (tl.title ? "Linisin ulit: " + tl.title : "") : (o.getString("title") === (t ? t.getString("title") : "") ? (tl.title || "") : ""),
     steps: tl.steps || [], safety: tl.safety || [] };
+  if (steps && !Array.isArray(steps) && steps.cook) {
+    out.cook = { meal: steps.meal, servings: steps.servings, note: steps.note, recipe_id: steps.recipe_id, ingredients: steps.ingredients || [], time: steps.time, equip: steps.equip, allergens: steps.allergens || [], photo: steps.photo || null };
+    out.steps = steps.steps || []; out.safety = COOK_SAFETY; out.rule_refs = ["06"]; out.category = "Cooking"; out.area = steps.meal;
+    out.frequency = "meal"; out.sort = MEAL_SORT[steps.meal] || 4.5;
+    // recipe steps are translated on the phone from the recipe word list (recipe_tl.json)
+    out.tl = { title: (MEAL_TL[steps.meal] || steps.meal) + ": " + (out.title.split(": ").slice(1).join(": ")), steps: [], safety: COOK_SAFETY_TL };
+  }
   return out;
 }
 function occsBetween(c, from, to) {
@@ -1289,7 +1290,15 @@ function cleanRecipe(r) {
   return { id: parseInt(r.id, 10) || 0, name, cat: str(r.cat, 60), cuisine: str(r.cuisine, 60), time: parseInt(r.time, 10) || 0, equip: str(r.equip, 60),
     ingredients: (Array.isArray(r.ingredients) ? r.ingredients : []).slice(0, 40).map((x) => ({ name: str(x.name, 200), amount: str(x.amount, 120) })).filter((x) => x.name),
     steps: (Array.isArray(r.steps) ? r.steps : []).slice(0, 40).map((x) => str(x, 600)).filter(Boolean),
-    allergens: (Array.isArray(r.allergens) ? r.allergens : []).slice(0, 20).map((x) => str(x, 60)) };
+    allergens: (Array.isArray(r.allergens) ? r.allergens : []).slice(0, 20).map((x) => str(x, 60)), photo: cleanPhoto(r.photo) };
+}
+// reference picture of the dish, copied from the Dorm Kitchen Atlas photo list (an outside link with its credit)
+function cleanPhoto(p) {
+  if (!p || typeof p !== "object") return null;
+  const url = str(p.url, 1000);
+  if (!/^https:\/\/[^\s"'<>]+$/.test(url)) return null;
+  const src = str(p.source, 1000);
+  return { url, source: /^https:\/\/[^\s"'<>]+$/.test(src) ? src : "", publisher: str(p.publisher, 120), caption: str(p.caption, 200) };
 }
 function mealsRoute(c, id) {
   need(c, "housekeeper");

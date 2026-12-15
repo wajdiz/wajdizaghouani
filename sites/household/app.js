@@ -391,7 +391,7 @@
     "None.": "Wala.", "To buy": "Bibilhin", "Nothing.": "Wala.", "Repairs": "Pagkumpuni", "Anything else? (you can skip)": "May iba pa? (puwedeng laktawan)",
     "📨 Send to the family": "📨 Ipadala sa pamilya", "My work": "Ang trabaho ko", "Last 14 days": "Huling 14 na araw", "Done {t}": "Tapos {t}", "Cleaned again {t}": "Nalinis ulit {t}",
     "Family: OK": "Pamilya: OK", "Family: clean again": "Pamilya: linisin ulit", "Nothing yet.": "Wala pa.", "Family: {x}": "Pamilya: {x}", "asked {n} times": "{n} beses hiningi", "Cancel": "Kanselahin",
-    "Cooking": "Pagluluto", "What to cook each day": "Ano ang lulutuin bawat araw", "Nothing planned.": "Walang nakaplano.", "Special days": "Espesyal na araw", "for {n}": "para sa {n}",
+    "Cooking": "Pagluluto", "Example photo": "Halimbawang larawan", "What to cook each day": "Ano ang lulutuin bawat araw", "Nothing planned.": "Walang nakaplano.", "Special days": "Espesyal na araw", "for {n}": "para sa {n}",
     "House rules": "Mga patakaran sa bahay", "Read and follow": "Basahin at sundin", "Rules": "Mga patakaran", "No rules yet. The owner imports them.": "Wala pang patakaran.", "From: {x}": "Mula sa: {x}",
     "🌙 End of day": "🌙 Katapusan ng araw", "🍳 This week's cooking": "🍳 Lutuin ngayong linggo", "🔔 Phone alerts": "🔔 Alerto sa telepono", "📖 House rules": "📖 Mga patakaran sa bahay",
     "✔️ My work": "✔️ Ang trabaho ko", "❓ How to use": "❓ Paano gamitin", "Text size": "Laki ng letra", "Language": "Wika", "Sign out": "Mag-sign out", "Signed in as {x}": "Naka-sign in bilang {x}",
@@ -509,12 +509,17 @@
       const t = await get("/api/hh/occ/" + r.id);
       const canAct = t.status === "due" && (t.window_start || t.due_date) <= me.today && me.working_today;
       const tl = t.tl || {};
+      let ingTL = {};
+      if (t.cook) {
+        if (!t.cook.photo && t.cook.recipe_id) { try { const rr = (await loadRecipes()).find((x) => x.id === t.cook.recipe_id); if (rr) t.cook.photo = rr.photo; } catch (e) {} }
+        if (langMode() !== "en") { const R = await loadRTL(); tl.steps = t.steps.map((x) => R.steps[x] || ""); ingTL = R.names; }
+      }
       return `<div class="top"><button class="iconbtn" data-a="back">${L("← Back")}</button></div>
       <div class="card"><h2 style="font-size:1.2em">${bi(t.title, tl.title)}</h2><p style="margin:4px 0;display:flex;gap:6px;flex-wrap:wrap"><span class="pill">${LS(HK_STATUS[t.status])}</span>${t.window_start ? `<span class="pill">${L("Any day until {d}", { d: fmtDay(t.due_date) })}</span>` : ""}</p>
       ${t.verify_note && t.kind !== "redo" ? `<div class="banner warn">${L("Family says: {x}", { x: t.verify_note })}</div>` : ""}
       ${t.help_reply ? `<div class="banner ok">${L("Family answer: {x}", { x: t.help_reply })}</div>` : ""}
-      ${t.cook ? `<div class="banner info">${L("Cook for {n} people. The recipe is for 1 person: use {n} times each amount.", { n: t.cook.servings })}${t.cook.time ? " " + L("About {m} minutes for one.", { m: t.cook.time }) : ""}${t.cook.note ? `<br>${L("Family says: {x}", { x: t.cook.note })}` : ""}</div>
-      <h3 style="margin-top:12px">${L("You need")}</h3><ul class="steps">${t.cook.ingredients.map((x) => `<li><b>${h(x.name)}</b>${x.amount ? `: ${h(x.amount)}${t.cook.servings > 1 ? ` <span class="muted">× ${t.cook.servings}</span>` : ""}` : ""}</li>`).join("")}</ul>
+      ${t.cook ? `${dishPhoto(t.cook.photo)}<div class="banner info">${L("Cook for {n} people. The recipe is for 1 person: use {n} times each amount.", { n: t.cook.servings })}${t.cook.time ? " " + L("About {m} minutes for one.", { m: t.cook.time }) : ""}${t.cook.note ? `<br>${L("Family says: {x}", { x: t.cook.note })}` : ""}</div>
+      <h3 style="margin-top:12px">${L("You need")}</h3><ul class="steps">${t.cook.ingredients.map((x) => `<li><b>${bi(x.name, ingTL[x.name])}</b>${x.amount ? `: ${h(x.amount)}${t.cook.servings > 1 ? ` <span class="muted">× ${t.cook.servings}</span>` : ""}` : ""}</li>`).join("")}</ul>
       ${t.cook.allergens.length ? `<p class="small muted">${L("Allergens: {x}", { x: t.cook.allergens.join(", ") })}</p>` : ""}` : ""}
       <h3 style="margin-top:12px">${L("Steps")}</h3><ol class="steps">${biList(t.steps, tl.steps).map((s) => `<li>${s}</li>`).join("")}</ol>
       ${t.safety.length ? `<div class="safety" role="note"><b>${L("⚠️ Be safe")}</b><ul>${biList(t.safety, tl.safety).map((s) => `<li>${s}</li>`).join("")}</ul></div>` : ""}
@@ -572,7 +577,7 @@
       const days = [0, 1, 2, 3, 4, 6].filter((d) => !me.settings.rest_days.includes(d));
       return header(L("Cooking"), L("What to cook each day")) + days.map((d) => {
         const list = items.filter((x) => x.weekday === d).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));
-        return `<div class="card"><h2>${L(DAYS[d])}</h2>${list.length ? `<ul class="list">${list.map((x) => `<li><b>${L(x.meal)}:</b> ${h(x.recipe_name)} <span class="small muted">${L("for {n}", { n: x.servings })}</span></li>`).join("")}</ul>` : `<p class="muted">${L("Nothing planned.")}</p>`}</div>`;
+        return `<div class="card"><h2>${L(DAYS[d])}</h2>${list.length ? `<ul class="list">${list.map((x) => `<li class="dishrow">${dishPhoto(x.recipe && x.recipe.photo, true)}<span><b>${L(x.meal)}:</b> ${h(x.recipe_name)} <span class="small muted">${L("for {n}", { n: x.servings })}</span></span></li>`).join("")}</ul>` : `<p class="muted">${L("Nothing planned.")}</p>`}</div>`;
       }).join("") + (items.some((x) => x.date) ? `<div class="card"><h2>${L("Special days")}</h2><ul class="list">${items.filter((x) => x.date).map((x) => `<li>${fmtDay(x.date, true)}: <b>${L(x.meal)}</b> ${h(x.recipe_name)}</li>`).join("")}</ul></div>` : "");
     },
   };
@@ -945,7 +950,26 @@
   }
 
   // ------------------------------------------------------------ recipes from Dorm Kitchen Atlas (read live from that site)
-  let RECIPES = null;
+  let RECIPES = null, RTL = null;
+  // first {...} object written after a marker in a page's script (reads the recipe site's data)
+  function objAfter(t, mark) {
+    const i = t.indexOf(mark); if (i < 0) return null;
+    let k = i + mark.length, depth = 0, inStr = false, esc = false;
+    for (; k < t.length; k++) { const ch = t[k]; if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; } if (ch === '"') inStr = true; else if (ch === "{") depth++; else if (ch === "}") { depth--; if (!depth) { k++; break; } } }
+    try { return JSON.parse(t.slice(i + mark.length, k)); } catch (e) { return null; }
+  }
+  // Tagalog for the recipe steps and ingredient names of the recipe bank
+  async function loadRTL() {
+    if (RTL) return RTL;
+    try { const r = await fetch("/sites/household/recipe_tl.json"); RTL = r.ok ? await r.json() : { steps: {}, names: {} }; } catch (e) { return { steps: {}, names: {} }; }
+    return RTL;
+  }
+  // a dish picture with its credit (outside link from the recipe site)
+  function dishPhoto(p, small) {
+    if (!p || !/^https:\/\//.test(p.url || "")) return "";
+    if (small) return `<img class="dish sm" src="${h(p.url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
+    return `<figure class="dish"><img src="${h(p.url)}" alt="${h(p.caption || "Dish photo")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption class="small muted">${L("Example photo")}${p.publisher ? ` · ${p.source ? `<a href="${h(p.source)}" target="_blank" rel="noopener noreferrer">${h(p.publisher)}</a>` : h(p.publisher)}` : ""}</figcaption></figure>`;
+  }
   async function loadRecipes() {
     if (RECIPES) return RECIPES;
     const r = await fetch("/sites/dorm-kitchen-atlas/index.html", { cache: "no-cache" });
@@ -956,13 +980,14 @@
     let k = i + 11, depth = 0, inStr = false, esc = false;
     for (; k < t.length; k++) { const ch = t[k]; if (inStr) { if (esc) esc = false; else if (ch === "\\") esc = true; else if (ch === '"') inStr = false; continue; } if (ch === '"') inStr = true; else if (ch === "{") depth++; else if (ch === "}") { depth--; if (!depth) { k++; break; } } }
     const D = JSON.parse(t.slice(i + 11, k)), I = D.ingredients || {};
-    RECIPES = D.recipes.map((x) => ({ id: x.id, name: x.name, cat: x.cat, meal: x.meal, cuisine: x.cuisine, time: x.time, equip: x.equip, veg: x.veg, spicy: x.spicy, allergens: x.allergens || [], steps: x.steps || [],
+    const P = objAfter(t, "const PHOTO_CATALOG=") || {};
+    RECIPES = D.recipes.map((x) => ({ id: x.id, photo: P[String(x.id)] ? { url: P[String(x.id)].url, source: P[String(x.id)].source, publisher: P[String(x.id)].publisher, caption: P[String(x.id)].caption } : null, name: x.name, cat: x.cat, meal: x.meal, cuisine: x.cuisine, time: x.time, equip: x.equip, veg: x.veg, spicy: x.spicy, allergens: x.allergens || [], steps: x.steps || [],
       ingredients: (x.keys || []).map((key) => (I[key] ? { name: I[key][0], amount: I[key][1] } : { name: key, amount: "" }))
         .concat((x.seasoning || []).filter((z) => !(x.keys || []).includes(z.key)).map((z) => ({ name: z.name, amount: z.amount }))) }));
     return RECIPES;
   }
   function recipeList(list) {
-    return list.length ? `<ul class="list">${list.slice(0, 40).map((x) => `<li><button class="linkbtn" style="text-align:left" data-a="pickrecipe" data-id="${x.id}"><b>${h(x.name)}</b></button><br><span class="small muted">${h(x.meal)} · ${h(x.cat)} · ${x.time} min · ${h(x.equip)}${x.veg ? " · vegetarian" : ""}</span></li>`).join("")}</ul>${list.length > 40 ? `<p class="small muted">${list.length - 40} more: type more words.</p>` : ""}` : '<p class="muted">No recipe found.</p>';
+    return list.length ? `<ul class="list">${list.slice(0, 40).map((x) => `<li class="dishrow">${dishPhoto(x.photo, true)}<span><button class="linkbtn" style="text-align:left" data-a="pickrecipe" data-id="${x.id}"><b>${h(x.name)}</b></button><br><span class="small muted">${h(x.meal)} · ${h(x.cat)} · ${x.time} min · ${h(x.equip)}${x.veg ? " · vegetarian" : ""}</span></span></li>`).join("")}</ul>${list.length > 40 ? `<p class="small muted">${list.length - 40} more: type more words.</p>` : ""}` : '<p class="muted">No recipe found.</p>';
   }
   function filterRecipes(q, meal) {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -983,7 +1008,7 @@
     const r = (RECIPES || []).find((x) => x.id === id); if (!r) return toast("Recipe not found.");
     const pre = JSON.parse(sheet.dataset.cook || "{}");
     const days = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 6: "Sat" };
-    sheet.innerHTML = `<div class="in"><form><h2 id="sheetT">${h(r.name)}</h2><p class="small muted">${h(r.meal)} · ${h(r.cat)} · ${r.time} min for 1 person · ${h(r.equip)}</p>
+    sheet.innerHTML = `<div class="in"><form><h2 id="sheetT">${h(r.name)}</h2><p class="small muted">${h(r.meal)} · ${h(r.cat)} · ${r.time} min for 1 person · ${h(r.equip)}</p>${dishPhoto(r.photo)}
       <details class="fold"><summary>Ingredients and steps</summary><ul>${r.ingredients.map((x) => `<li>${h(x.name)}${x.amount ? ": " + h(x.amount) : ""}</li>`).join("")}</ul><ol>${r.steps.map((x) => `<li>${h(x)}</li>`).join("")}</ol></details>
       <label class="f">Which meal?</label>${chips("meal", { Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack: "Snack" }, pre.meal || r.meal)}
       <label class="f">When?</label>${chips("when", { weekly: "Every week", once: "One day only" }, "weekly")}
@@ -1010,7 +1035,9 @@
     const days = [0, 1, 2, 3, 4, 6].filter((d) => !me.settings.rest_days.includes(d));
     const fam = !asHK();
     if (fam && r && r.q && r.q.get("add")) setTimeout(() => openCookAdd({ recipe: r.q.get("add") }), 50);
-    const cell = (x) => `<li><button class="linkbtn" style="text-align:left" data-a="mealedit" data-id="${x.id}"><b>${h(x.meal)}:</b> ${h(x.recipe_name)}</button> <span class="small muted">for ${x.servings}</span></li>`;
+    let byId = {};
+    if (items.some((x) => !(x.recipe && x.recipe.photo) && x.recipe_id)) { try { (await loadRecipes()).forEach((y) => { byId[y.id] = y.photo; }); } catch (e) {} }
+    const cell = (x) => `<li><span class="dishrow">${dishPhoto((x.recipe && x.recipe.photo) || byId[x.recipe_id], true)}<span><button class="linkbtn" style="text-align:left" data-a="mealedit" data-id="${x.id}"><b>${h(x.meal)}:</b> ${h(x.recipe_name)}</button> <span class="small muted">for ${x.servings}</span></span></span></li>`;
     return header("Cooking menu", "Recipes from Dorm Kitchen Atlas become cooking jobs on their day") +
       days.map((d) => {
         const list = items.filter((x) => x.weekday === d).sort((a, b) => MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));

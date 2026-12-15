@@ -131,6 +131,9 @@ img.ph{max-width:100%;border-radius:12px;margin-top:6px}
  .tbl tr{break-inside:avoid}
  a{color:#000;text-decoration:none}
 }
+figure.dish{margin:10px 0}figure.dish img{width:100%;max-height:240px;object-fit:cover;border-radius:12px;display:block;background:#eee}
+.dishrow{display:flex;gap:10px;align-items:center}img.dish.sm{width:56px;height:56px;object-fit:cover;border-radius:10px;flex:none;background:#eee}
+@media print{figure.dish,img.dish{display:none}}
 </style>
 </head>
 <body>
@@ -139,6 +142,6 @@ img.ph{max-width:100%;border-radius:12px;margin-top:6px}
 <dialog class="sheet" id="sheet" aria-labelledby="sheetT"></dialog>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:20px">Please turn on JavaScript.</p></noscript>
-<script src="app.js?v=4"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

@@ -469,7 +469,7 @@ test("Admins: listed email joins as admin; invites can make admins; bulk move of
 });
 
 test("Cooking menu: plan a recipe for a weekday or one date; it becomes a cooking job with ingredients", async () => {
-  const recipe = { id: 1, name: "Harissa tuna wrap", cat: "Wraps", time: 5, equip: "No cook", ingredients: [{ name: "Tortilla wrap", amount: "1 large" }, { name: "Tuna", amount: "100 g" }], steps: ["Drain the tuna.", "Fill and roll the wrap."], allergens: ["fish"] };
+  const recipe = { id: 1, name: "Harissa tuna wrap", cat: "Wraps", time: 5, equip: "No cook", ingredients: [{ name: "Tortilla wrap", amount: "1 large" }, { name: "Tuna", amount: "100 g" }], steps: ["Drain the tuna.", "Fill and roll the wrap."], allergens: ["fish"], photo: { url: "https://example.org/wrap.jpg", source: "https://example.org/", publisher: "Example", caption: "Wrap" } };
   assert.equal(await status(S.hk.token, "POST", "/api/hh/meals", { meal: "Dinner", weekday: 1, recipe }, now(SUN)), 403, "housekeeper cannot plan meals");
   assert.equal(await status(S.owner.token, "POST", "/api/hh/meals", { meal: "Dinner", weekday: 5, recipe }, now(SUN)), 400, "no cooking on Friday");
   const m = await call(S.owner.token, "POST", "/api/hh/meals", { meal: "Dinner", weekday: 1, recipe, servings: 4, note: "Less chilli" }, now("2026-12-27"));
@@ -481,6 +481,11 @@ test("Cooking menu: plan a recipe for a weekday or one date; it becomes a cookin
   assert.equal(cook.cook.ingredients.length, 2);
   assert.deepEqual(cook.steps, recipe.steps);
   assert.ok(cook.safety.some((x) => /74 C/.test(x)), "cooking safety rules shown");
+  assert.ok(cook.tl && cook.tl.safety.length === cook.safety.length && /^Hapunan: /.test(cook.tl.title), "cooking safety and title also in Tagalog");
+  assert.equal(cook.cook.photo.url, "https://example.org/wrap.jpg", "dish photo kept for the cooking job");
+  const bad = await call(S.owner.token, "POST", "/api/hh/meals", { meal: "Lunch", date: "2026-12-30", recipe: Object.assign({}, recipe, { id: 3, name: "Bad link", photo: { url: "javascript:alert(1)" } }) }, now("2026-12-27"));
+  assert.equal(bad.item.recipe.photo, null, "only https photo links are kept");
+  await call(S.owner.token, "POST", "/api/hh/meals/" + bad.item.id, { active: false }, now("2026-12-27"));
   const tue = await call(S.hk.token, "GET", "/api/hh/today?date=2026-12-29", undefined, now("2026-12-28"));
   assert.ok(tue.tasks.some((x) => x.title === "Breakfast: Oat porridge"));
   assert.ok(!tue.tasks.some((x) => x.title.startsWith("Dinner")), "weekly meal only on its day");
