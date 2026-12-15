@@ -389,7 +389,7 @@ test("Cooking: pick a recipe from Dorm Kitchen Atlas for every Monday dinner; sh
   await q.getByText(/74 C/).first().waitFor();
   // dish photo with its credit, and every recipe step and ingredient also in Tagalog
   await q.locator("figure.dish img").waitFor();
-  await q.getByText(/Halimbawang larawan/).waitFor();
+  await q.getByText(/Example photo \/ Halimbawang larawan/).waitFor();
   const steps = q.locator("ol.steps li");
   const n = await steps.count();
   assert.ok(n >= 2);
@@ -397,7 +397,7 @@ test("Cooking: pick a recipe from Dorm Kitchen Atlas for every Monday dinner; sh
   // an ingredient whose Tagalog is the same word (Hummus, Tempeh...) is written once
   const ingOK = await q.evaluate(async () => {
     const N = (await (await fetch("/sites/household/recipe_tl.json")).json()).names;
-    return [...document.querySelectorAll("ul.steps li b")].every((b) => b.querySelector(".tl") || N[b.textContent.trim()] === b.textContent.trim());
+    return [...document.querySelectorAll("ul.steps li")].every((li) => { const b = li.querySelector("b").textContent.trim(); return li.querySelector(".tl") || N[b] === b; });
   });
   assert.ok(ingOK, "each ingredient has Tagalog");
   await q.locator(".safety .tl").first().waitFor();

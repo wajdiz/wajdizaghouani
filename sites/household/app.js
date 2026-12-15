@@ -519,7 +519,8 @@
       ${t.verify_note && t.kind !== "redo" ? `<div class="banner warn">${L("Family says: {x}", { x: t.verify_note })}</div>` : ""}
       ${t.help_reply ? `<div class="banner ok">${L("Family answer: {x}", { x: t.help_reply })}</div>` : ""}
       ${t.cook ? `${dishPhoto(t.cook.photo)}<div class="banner info">${L("Cook for {n} people. The recipe is for 1 person: use {n} times each amount.", { n: t.cook.servings })}${t.cook.time ? " " + L("About {m} minutes for one.", { m: t.cook.time }) : ""}${t.cook.note ? `<br>${L("Family says: {x}", { x: t.cook.note })}` : ""}</div>
-      <h3 style="margin-top:12px">${L("You need")}</h3><ul class="steps">${t.cook.ingredients.map((x) => `<li><b>${bi(x.name, ingTL[x.name])}</b>${x.amount ? `: ${h(x.amount)}${t.cook.servings > 1 ? ` <span class="muted">× ${t.cook.servings}</span>` : ""}` : ""}</li>`).join("")}</ul>
+      <h3 style="margin-top:12px">${L("You need")}</h3><ul class="steps">${t.cook.ingredients.map((x) => { const tn = ingTL[x.name], m = langMode(), two = m === "both" && tn && tn !== x.name;
+        return `<li><b>${m === "tl" && tn ? `<span lang="tl">${h(tn)}</span>` : h(x.name)}</b>${x.amount ? `: ${h(x.amount)}${t.cook.servings > 1 ? ` <span class="muted">× ${t.cook.servings}</span>` : ""}` : ""}${two ? `<span class="tl" lang="tl">${h(tn)}</span>` : ""}</li>`; }).join("")}</ul>
       ${t.cook.allergens.length ? `<p class="small muted">${L("Allergens: {x}", { x: t.cook.allergens.join(", ") })}</p>` : ""}` : ""}
       <h3 style="margin-top:12px">${L("Steps")}</h3><ol class="steps">${biList(t.steps, tl.steps).map((s) => `<li>${s}</li>`).join("")}</ol>
       ${t.safety.length ? `<div class="safety" role="note"><b>${L("⚠️ Be safe")}</b><ul>${biList(t.safety, tl.safety).map((s) => `<li>${s}</li>`).join("")}</ul></div>` : ""}
@@ -968,7 +969,7 @@
   function dishPhoto(p, small) {
     if (!p || !/^https:\/\//.test(p.url || "")) return "";
     if (small) return `<img class="dish sm" src="${h(p.url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
-    return `<figure class="dish"><img src="${h(p.url)}" alt="${h(p.caption || "Dish photo")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption class="small muted">${L("Example photo")}${p.publisher ? ` · ${p.source ? `<a href="${h(p.source)}" target="_blank" rel="noopener noreferrer">${h(p.publisher)}</a>` : h(p.publisher)}` : ""}</figcaption></figure>`;
+    return `<figure class="dish"><img src="${h(p.url)}" alt="${h(p.caption || "Dish photo")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption class="small muted">${Lp("Example photo")}${p.publisher ? ` · ${p.source ? `<a href="${h(p.source)}" target="_blank" rel="noopener noreferrer">${h(p.publisher)}</a>` : h(p.publisher)}` : ""}</figcaption></figure>`;
   }
   async function loadRecipes() {
     if (RECIPES) return RECIPES;
