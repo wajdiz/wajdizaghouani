@@ -142,3 +142,10 @@ The test-only clock header (`X-HH-Now`) works only when `HH_TEST_MODE=1`.
   on her phone after setup.
 - "Every 3 months" and "every 6 months" jobs run every 3 or 6 four-week cycles (84 and 168
   days). The family can change the interval per task.
+
+## 3c. Housekeeper PIN sign-in (no email)
+
+- More > People > "Make the housekeeper's account (PIN, no email)": type her name, get a 6-digit PIN (shown once). "New PIN" replaces it; the old PIN stops working at once.
+- On her phone she opens /sites/household/, types the PIN under "Housekeeper: sign in with your PIN". Sessions last one year and renew when she opens the app.
+- Behind it: a users record with a made-up address (`hk-…@pin.home-tasks.invalid`, never gets mail) and a random password nobody knows. Only an HMAC of the PIN is stored (hh_members.pin_hash, hidden). Optional env `HH_PIN_SECRET` sets the HMAC key.
+- Guessing: 5 wrong PINs from one address = wait 15 minutes; 30 wrong in an hour (anyone) = PIN sign-in paused 1 hour; plus 10 requests/minute rate limit. Only active housekeeper members can use a PIN.

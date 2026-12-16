@@ -234,6 +234,12 @@
     try { saveAuth(await api("POST", "/api/collections/users/auth-refresh")); return true; }
     catch (e) { if (e.offline) return true; if (e.status === 401 || e.status === 403 || e.status === 404) signOut(true); return false; }
   }
+  function pinSheet(pin) {
+    const link = location.origin + location.pathname;
+    return `<h2 id="sheetT">Her PIN</h2><p>Write it on paper for her:</p><p class="pinshow" style="font-size:2em;font-weight:800;letter-spacing:.2em">${h(pin)}</p>
+      <p>On her phone: open <b>${h(link)}</b>, type the PIN, press Sign in. Then add the page to the home screen.</p>
+      <p class="small muted">Shown once; only a coded copy is saved. Lost it? Press "New PIN" on this page.</p>`;
+  }
   function joinCode() { const m = location.hash.match(/join=([A-Za-z0-9-]+)/); return m ? m[1].toUpperCase() : ""; }
   function viewSignIn(mode) {
     nav.hidden = true;
@@ -241,7 +247,13 @@
     mode = mode || (code ? "new" : "in");
     app.innerHTML = `<div class="top"><h1>Home Tasks<span class="sub">${L("Household jobs, shopping and repairs")}</span></h1></div>
     ${code ? `<div class="banner info">${L("You have a code: {c}.", { c: code })} ${mode === "new" ? L("Make your account first.") : L("Sign in first.")}</div>` : ""}
+    ${mode === "in" && !code ? `<div class="card"><form id="pf" novalidate>
+      <h2>${L("Housekeeper: sign in with your PIN")}</h2>
+      <label class="f">PIN<input class="i pin" name="pin" type="password" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" maxlength="6" required></label>
+      <button class="btn go full" type="submit" style="margin-top:14px">${L("Sign in")}</button>
+      <p class="err banner bad" hidden></p></form></div>` : ""}
     <div class="card"><form id="sf" novalidate>
+      ${mode === "in" && !code ? `<p class="small muted">${L("Family: sign in with email.")}</p>` : ""}
       <h2>${mode === "new" ? L("Make your account") : mode === "reset" ? L("New password") : L("Sign in")}</h2>
       ${mode === "new" ? `<label class="f">${L("Your name")}<input class="i" name="name" autocomplete="name" maxlength="80" required></label>` : ""}
       <label class="f">Email<input class="i" name="email" type="email" autocomplete="email" inputmode="email" required></label>
@@ -256,6 +268,17 @@
     </div></div>
     <p class="small muted">${L("This is a private page for one household. You stay signed in on this phone.")} Your account is the same as on the other wajdizaghouani.com sites.</p>`;
     $$("[data-mode]").forEach((b) => b.addEventListener("click", () => viewSignIn(b.dataset.mode)));
+    const pf = $("#pf");
+    if (pf) pf.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const err = $(".err", pf), btn = $("button[type=submit]", pf), pin = pf.elements.pin.value.replace(/\D/g, "");
+      err.hidden = true;
+      if (pin.length !== 6) { err.textContent = Lp("The PIN has 6 numbers."); err.hidden = false; return; }
+      btn.disabled = true;
+      try { saveAuth(await api("POST", "/api/hh/pin", { pin })); await start(); }
+      catch (ex) { err.textContent = ex.status === 429 && !/PIN/.test(ex.message) ? Lp("Too many tries. Wait one minute.") : ex.message; err.hidden = false; pf.elements.pin.value = ""; }
+      finally { btn.disabled = false; }
+    });
     $("#sf").addEventListener("submit", async (e) => {
       e.preventDefault();
       const f = e.target, err = $(".err", f), btn = $("button[type=submit]", f);
@@ -428,7 +451,7 @@
     "Work done. Family will check": "Tapos na. Titingnan ng pamilya", "Fixed and closed": "Naayos at sarado", "Cancelled": "Kinansela",
     "Asked": "Hiningi", "Family will buy": "Bibilhin ng pamilya", "Bought": "Nabili", "Not needed": "Hindi kailangan", "Sent to family": "Naipadala sa pamilya", "Family saw it": "Nakita ng pamilya",
     "English": "English", "English + Tagalog": "English + Tagalog", "Tagalog": "Tagalog", "Family asks: clean again": "Sabi ng pamilya: linisin ulit",
-    "Household jobs, shopping and repairs": "Mga trabaho sa bahay, pamimili at pagkumpuni", "Make your account": "Gumawa ng account mo", "New password": "Bagong password", "Sign in": "Mag-sign in",
+    "Household jobs, shopping and repairs": "Mga trabaho sa bahay, pamimili at pagkumpuni", "Make your account": "Gumawa ng account mo", "Housekeeper: sign in with your PIN": "Kasambahay: mag-sign in gamit ang PIN mo", "Family: sign in with email.": "Pamilya: mag-sign in gamit ang email.", "The PIN has 6 numbers.": "May 6 na numero ang PIN.", "New password": "Bagong password", "Sign in": "Mag-sign in",
     "Your name": "Pangalan mo", "Make account": "Gumawa ng account", "Send me a link": "Padalhan ako ng link", "I have an account: sign in": "May account na ako: mag-sign in",
     "Make a new account": "Gumawa ng bagong account", "Forgot password?": "Nakalimutan ang password?", "You have a code: {c}.": "May code ka: {c}.", "Make your account first.": "Gumawa muna ng account.",
     "Sign in first.": "Mag-sign in muna.", "This is a private page for one household. You stay signed in on this phone.": "Pribadong page ito para sa isang pamilya. Mananatili kang naka-sign in sa teleponong ito.",
@@ -753,15 +776,16 @@
       if (!isOwner()) return '<p class="muted">Owner only.</p>';
       const d = await get("/api/hh/members");
       return header("People", "") +
-        `<div class="card"><ul class="list">${d.members.map((m) => `<li><b>${h(m.name)}</b> <span class="pill">${h(ROLE[m.role])}</span>${m.active ? "" : ' <span class="pill bad">Off</span>'}<br><span class="small muted">${h(m.email)}</span>
-          ${m.user !== me.user.id ? `<div class="row" style="margin-top:6px"><button class="linkbtn" data-a="mrename" data-id="${m.id}" data-v="${h(m.name)}">Rename</button>${["owner", "supervisor", "housekeeper"].filter((r) => r !== m.role).map((r) => `<button class="linkbtn" data-a="mrole" data-id="${m.id}" data-v="${r}">Make ${ROLE[r].toLowerCase()}</button>`).join("")}<button class="linkbtn" data-a="mactive" data-id="${m.id}" data-v="${m.active ? "0" : "1"}">${m.active ? "Turn off" : "Turn on"}</button>${m.role === "housekeeper" ? `<button class="linkbtn" data-a="mpw" data-id="${m.id}">New password</button>` : ""}</div>` : ""}</li>`).join("")}</ul></div>
+        `<div class="card"><ul class="list">${d.members.map((m) => `<li><b>${h(m.name)}</b> <span class="pill">${h(ROLE[m.role])}</span>${m.active ? "" : ' <span class="pill bad">Off</span>'}<br><span class="small muted">${m.email ? h(m.email) : m.role === "housekeeper" ? "Signs in with PIN only (no email)" : ""}${m.has_pin ? " · PIN set" : ""}</span>
+          ${m.user !== me.user.id ? `<div class="row" style="margin-top:6px"><button class="linkbtn" data-a="mrename" data-id="${m.id}" data-v="${h(m.name)}">Rename</button>${["owner", "supervisor", "housekeeper"].filter((r) => r !== m.role).map((r) => `<button class="linkbtn" data-a="mrole" data-id="${m.id}" data-v="${r}">Make ${ROLE[r].toLowerCase()}</button>`).join("")}<button class="linkbtn" data-a="mactive" data-id="${m.id}" data-v="${m.active ? "0" : "1"}">${m.active ? "Turn off" : "Turn on"}</button>${m.role === "housekeeper" ? `<button class="linkbtn" data-a="mpin" data-id="${m.id}">${m.has_pin ? "New PIN" : "Make PIN"}</button>${m.has_pin && m.email ? `<button class="linkbtn" data-a="mnopin" data-id="${m.id}">Remove PIN</button>` : ""}${m.email ? `<button class="linkbtn" data-a="mpw" data-id="${m.id}">New password</button>` : ""}` : ""}</div>` : ""}</li>`).join("")}</ul></div>
         <div class="card"><h2>Invite someone</h2><p class="small muted">They open the link on their phone, make an account (or sign in) and join. The code works once, for 7 days.</p>
           <div class="row"><button class="btn go" data-a="invite" data-v="housekeeper">Invite housekeeper</button><button class="btn line" data-a="invite" data-v="supervisor">Invite family</button><button class="btn line" data-a="invite" data-v="owner">Invite admin</button></div><div id="invout"></div>
           <p class="small muted">Admins on the server list (you and your wife) do not need a code: they sign in and press "Join as admin".</p>
           ${d.invites.length ? `<p class="small muted">${d.invites.length} unused code(s).</p>` : ""}</div>
-        <details class="fold card"><summary>Make the housekeeper's account yourself</summary><form id="caf"><p class="small muted">Use this if she has no easy email access. Give her the email and password on paper. Her phone stays signed in.</p>
-          <label class="f">Name<input class="i" name="display_name" maxlength="80" required></label><label class="f">Email (her email, or one you choose)<input class="i" name="email" type="email" required></label>
-          <label class="f">Password (8+ characters)<input class="i" name="password" minlength="8" required></label><button class="btn go full" type="submit" style="margin-top:12px">Make account</button></form></details>`;
+        <div class="card"><h2>Make the housekeeper's account (PIN, no email)</h2><form id="caf"><p class="small muted">Type her name. You get a 6-number PIN. Give it to her on paper. On her phone she opens this page and types the PIN once; the phone stays signed in.</p>
+          <label class="f">Name<input class="i" name="display_name" maxlength="80" required></label>
+          <details class="fold"><summary class="small">She has an email (optional)</summary><label class="f">Email<input class="i" name="email" type="email"></label><label class="f">Password (8+ characters)<input class="i" name="password" minlength="8"></label></details>
+          <button class="btn go full" type="submit" style="margin-top:12px">Make account and PIN</button></form></div>`;
     },
     async settings() {
       if (!isOwner()) return '<p class="muted">Owner only.</p>';
@@ -1217,6 +1241,9 @@
       if (a === "mrename") return openSheet(`<form><h2 id="sheetT">Rename</h2><input class="i" name="n" value="${h(b.dataset.v)}" maxlength="80"><button class="btn go full" type="submit" style="margin-top:12px">Save</button></form>`, async (f) => { await api("POST", `/api/hh/members/${id}/rename`, { display_name: f.elements.n.value }); sheet.close(); me = null; render(); });
       if (a === "mrole") { await api("POST", `/api/hh/members/${id}/role`, { role: b.dataset.v }); return softRefresh(); }
       if (a === "mactive") { await api("POST", `/api/hh/members/${id}/active`, { active: b.dataset.v === "1" }); return softRefresh(); }
+      if (a === "mpin") { if (b.textContent === "New PIN" && !confirm("Make a new PIN for her? The old PIN stops working. Her phone stays signed in.")) return; const r = await api("POST", `/api/hh/members/${id}/pin`, {});
+        openSheet(pinSheet(r.pin)); sheet.addEventListener("close", () => softRefresh(), { once: true }); return; }
+      if (a === "mnopin") { if (!confirm("Remove her PIN? She then signs in with email only.")) return; await api("POST", `/api/hh/members/${id}/nopin`, {}); return softRefresh(); }
       if (a === "mpw") { if (!confirm("Make a new password for her? The old one stops working.")) return; const r = await api("POST", `/api/hh/members/${id}/password`, {});
         return openSheet(`<h2 id="sheetT">New password</h2><p>Write it on paper for her:</p><p style="font-size:1.6em;font-weight:800;letter-spacing:.05em">${h(r.password)}</p><p class="small muted">Shown once. It is not saved anywhere you can see again.</p>`); }
       if (a === "import") { const fi = $("#seedfile"); if (!fi.files[0]) return toast("Choose the seed file first."); const seed = JSON.parse(await fi.files[0].text()); const r = await api("POST", "/api/hh/import", { seed }); toast(`Imported: ${r.added} new, ${r.kept} kept.`); me = null; return render(); }
@@ -1232,7 +1259,7 @@
     if (f.id === "df") { e.preventDefault(); const id = parseRoute().id; const photo = await photoOf(f); await doTask(id, "done", f.elements.note.value, "", photo); history.back(); return; }
     if (f.id === "ef") { e.preventDefault(); const r = await act("/api/hh/shift", { note: f.elements.note.value }, "shift"); toast(r.ok ? Lp("Sent. Thank you! Rest well.") : r.queued ? Lp("Not sent yet. It will send when the internet is back.") : r.error.message); return softRefresh(); }
     if (f.id === "tf") { e.preventDefault(); try { await api("POST", "/api/hh/templates/" + parseRoute().id, tplBody(f)); toast("Saved. Future days use the new version."); softRefresh(); } catch (err) { showErr(err, f); } return; }
-    if (f.id === "caf") { e.preventDefault(); try { await api("POST", "/api/hh/members", { display_name: f.elements.display_name.value, email: f.elements.email.value, password: f.elements.password.value }); toast("Account made."); me = null; render(); } catch (err) { showErr(err, f); } return; }
+    if (f.id === "caf") { e.preventDefault(); try { const r = await api("POST", "/api/hh/members", { display_name: f.elements.display_name.value, email: f.elements.email.value.trim(), password: f.elements.password.value }); me = null; await render(); openSheet(pinSheet(r.pin)); } catch (err) { showErr(err, f); } return; }
     if (f.id === "af") { e.preventDefault(); location.hash = `#audit?from=${f.elements.from.value}&to=${f.elements.to.value}&type=${f.elements.type.value}`; return; }
     if (f.id === "stf") { e.preventDefault();
       try {

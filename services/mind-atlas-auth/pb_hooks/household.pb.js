@@ -34,6 +34,7 @@ onBootstrap((e) => {
     for (const r of s.rateLimits.rules) have[r.label] = true;
     const add = (label, max, dur) => { if (!have[label]) s.rateLimits.rules.push({ label, maxRequests: max, duration: dur, audience: "" }); };
     add("POST /api/hh/join", 5, 60);
+    add("POST /api/hh/pin", 10, 60);
     add("/api/hh/", 600, 60);
     e.app.save(s);
   } catch (err) { console.log("household rate limits: skipped: " + err); }

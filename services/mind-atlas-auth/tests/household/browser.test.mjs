@@ -50,10 +50,27 @@ test("sign in through the shared Atlas login, then Today loads", async () => {
   await p.goto(url(SUNDAY));
   await p.getByLabel("Email").fill(S.hk.email);
   await p.getByLabel("Password").fill(S.hk.pw);
-  await p.getByRole("button", { name: "Sign in" }).click();
+  await p.locator("#sf").getByRole("button", { name: /Sign in/ }).click();
   await p.getByRole("heading", { name: /Today/ }).waitFor();
   const stored = await p.evaluate(() => JSON.parse(localStorage.getItem("mind-atlas-auth")));
   assert.equal(stored.record.email, S.hk.email, "uses the same localStorage key as the Atlas sites");
+  await p.context().close();
+});
+
+test("housekeeper signs in with a PIN only (no email), and stays signed in", async () => {
+  const ow = await tok(S.owner), opt = { now: new Date(SUNDAY).toISOString() };
+  const m = (await call(ow.token, "GET", "/api/hh/members", undefined, opt)).members.find((x) => x.user === S.hk.id);
+  const { pin } = await call(ow.token, "POST", `/api/hh/members/${m.id}/pin`, {}, opt);
+  const p = await page();
+  await p.goto(url(SUNDAY));
+  await p.getByLabel("PIN").fill("111222");
+  await p.locator("#pf").getByRole("button", { name: /Sign in/ }).click();
+  await p.locator("#pf .err").getByText(/Mali ang PIN/).waitFor();
+  await p.getByLabel("PIN").fill(pin);
+  await p.locator("#pf").getByRole("button", { name: /Sign in/ }).click();
+  await p.getByRole("heading", { name: /Today/ }).waitFor();
+  await p.reload();
+  await p.getByRole("heading", { name: /Today/ }).waitFor();
   await p.context().close();
 });
 

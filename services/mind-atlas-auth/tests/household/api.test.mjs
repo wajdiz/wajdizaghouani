@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";
-import { call, status, makeUser, at, SEED, DOW, addDays } from "./helpers.mjs";
+import { API, call, status, makeUser, at, SEED, DOW, addDays } from "./helpers.mjs";
 
 // Fake ntfy server: records the pop-up alerts the app would send to phones.
 const PUSHED = [];
@@ -557,6 +557,45 @@ test("Admin list in settings lets a new admin join without a code", async () => 
   assert.equal(me2.can_join_admin, true);
   await call(u.token, "POST", "/api/hh/joinadmin", {}, now(TUE));
   assert.equal((await call(u.token, "GET", "/api/hh/me", undefined, now(TUE))).role, "owner");
+});
+
+test("PIN sign-in: housekeeper account with no email, PIN works, new PIN replaces old, wrong PINs lock", async () => {
+  assert.equal(await status(S.fam.token, "POST", "/api/hh/members", { display_name: "Joy" }, now(TUE)), 403);
+  const r = await call(S.owner.token, "POST", "/api/hh/members", { display_name: "Joy" }, now(TUE));
+  assert.match(r.pin, /^\d{6}$/);
+  const pinRaw = (pin) => fetch(API + "/api/hh/pin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ pin }) }).then(async (x) => ({ status: x.status, body: await x.json() }));
+  const ok = await pinRaw(r.pin);
+  assert.equal(ok.status, 200);
+  assert.match(ok.body.record.email, /@pin\.home-tasks\.invalid$/);
+  const me2 = await call(ok.body.token, "GET", "/api/hh/me", undefined, now(TUE));
+  assert.equal(me2.role, "housekeeper");
+  assert.equal(await status(ok.body.token, "GET", `/api/hh/today?date=${TUE}`, undefined, now(TUE)), 200);
+  // the session can be renewed like any account
+  const ref = await call(ok.body.token, "POST", "/api/collections/users/auth-refresh");
+  assert.ok(ref.token);
+  // the list shows no made-up email and says a PIN is set; the PIN hash never leaves the server
+  const ms = await call(S.owner.token, "GET", "/api/hh/members", undefined, now(TUE));
+  const joy = ms.members.find((m) => m.name === "Joy");
+  assert.equal(joy.email, ""); assert.equal(joy.has_pin, true);
+  assert.ok(!JSON.stringify(ms).includes("pin_hash"));
+  // only the owner makes a PIN, only for a housekeeper
+  assert.equal(await status(S.fam.token, "POST", `/api/hh/members/${joy.id}/pin`, {}, now(TUE)), 403);
+  const fam = ms.members.find((m) => m.role === "supervisor");
+  assert.equal(await status(S.owner.token, "POST", `/api/hh/members/${fam.id}/pin`, {}, now(TUE)), 403);
+  const r2 = await call(S.owner.token, "POST", `/api/hh/members/${joy.id}/pin`, {}, now(TUE));
+  assert.notEqual(r2.pin, r.pin);
+  assert.equal((await pinRaw(r.pin)).status, 400, "old PIN stops working");
+  assert.equal((await pinRaw(r2.pin)).status, 200);
+  // turned off: PIN does not work
+  await call(S.owner.token, "POST", `/api/hh/members/${joy.id}/active`, { active: false }, now(TUE));
+  assert.equal((await pinRaw(r2.pin)).status, 400);
+  await call(S.owner.token, "POST", `/api/hh/members/${joy.id}/active`, { active: true }, now(TUE));
+  // wrong PINs: after 5 failures this phone must wait, even with the right PIN
+  let locked = false;
+  for (let i = 0; i < 9 && !locked; i++) { const x = await pinRaw("00000" + (i % 10)); if (x.status === 429 && /15 minutes/.test(x.body.message)) locked = true; }
+  assert.ok(locked, "wrong PINs lock sign-in");
+  const y = await pinRaw(r2.pin);
+  assert.equal(y.status, 429);
 });
 
 test("AT9: data persists across a server restart (run.sh restarts, then this file checks)", async () => {

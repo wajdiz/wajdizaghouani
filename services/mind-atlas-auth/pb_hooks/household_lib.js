@@ -816,7 +816,8 @@ function members(c) {
   need(c, "supervisor");
   const list = $app.findRecordsByFilter("hh_members", "household = {:h}", "created", 0, 0, { h: c.hh.id }).map((m) => {
     let email = ""; try { email = $app.findRecordById("users", m.getString("user")).email(); } catch (err) {}
-    return { id: m.id, user: m.getString("user"), name: nameOf(c, m.getString("user")), role: m.getString("role"), active: m.getBool("active"), email: ROLES[c.role] >= 3 ? email : "" };
+    if (PIN_ONLY.test(email)) email = "";
+    return { id: m.id, user: m.getString("user"), name: nameOf(c, m.getString("user")), role: m.getString("role"), active: m.getBool("active"), email: ROLES[c.role] >= 3 ? email : "", has_pin: !!m.getString("pin_hash") };
   });
   const inv = ROLES[c.role] >= 3 ? $app.findRecordsByFilter("hh_invites", "household = {:h} && used_by = '' && revoked = false", "-created", 50, 0, { h: c.hh.id })
     .map((i) => ({ id: i.id, role: i.getString("role"), display_name: i.getString("display_name"), expires: i.getString("expires") })) : [];
@@ -885,27 +886,77 @@ function memberPost(c, id, what) {
       u.setPassword(pw); tx.save(u);
       event(tx, c, "member", r.id, "password_reset", "", "", "");
       out.password = pw;
+    } else if (what === "pin") {
+      if (r.getString("role") !== "housekeeper") fail(403, "Only the housekeeper signs in with a PIN.");
+      out.pin = setPin(tx, r);
+      event(tx, c, "member", r.id, "pin_set", "", "", "");
+    } else if (what === "nopin") {
+      r.set("pin_hash", ""); tx.save(r); event(tx, c, "member", r.id, "pin_removed", "", "", "");
     } else fail(404, "Unknown action.");
   });
   return out;
+}
+// ---------------------------------------------------------------- PIN sign-in (housekeeper, no email needed)
+const PIN_ONLY = /@pin\.home-tasks\.invalid$/i;
+function pinHash(pin) { return $security.hs256(String(pin), "hh-pin-v1:" + ($os.getenv("HH_PIN_SECRET") || "home-tasks")); }
+function setPin(tx, m) {
+  // 6 random digits, not all the same and not 123456-style, unique among members
+  for (let i = 0; i < 50; i++) {
+    const pin = $security.randomStringWithAlphabet(6, "0123456789");
+    if (/^(\d)\1+$/.test(pin) || "0123456789".indexOf(pin) >= 0 || "9876543210".indexOf(pin) >= 0) continue;
+    const hsh = pinHash(pin);
+    let taken = null; try { taken = tx.findFirstRecordByFilter("hh_members", "pin_hash = {:p}", { p: hsh }); } catch (err) {}
+    if (taken) continue;
+    m.set("pin_hash", hsh); tx.save(m);
+    return pin;
+  }
+  fail(500, "Could not make a PIN. Try again.");
+}
+// failed tries, kept in memory: 5 per phone (address) in 15 minutes, 30 for everyone in one hour
+function pinTries(key, ms) {
+  const st = $app.store(); const now = Date.now();
+  const list = (st.has(key) ? st.get(key) : []).filter((t) => now - t < ms);
+  return { list, save: (l) => st.set(key, l) };
+}
+function pinLogin(e) {
+  const ip = "hhpin:" + (e.realIP() || "?");
+  const mine = pinTries(ip, 15 * 60000), all = pinTries("hhpin:all", 3600000);
+  if (mine.list.length >= 5) fail(429, "Too many wrong PINs. Wait 15 minutes. / Masyadong maraming maling PIN. Maghintay ng 15 minuto.");
+  if (all.list.length >= 30) fail(429, "PIN sign-in is paused for one hour. Ask the family. / Nakahinto ang PIN nang isang oras. Magtanong sa pamilya.");
+  const pin = String(body(e).pin || "").replace(/\D/g, "");
+  let m = null;
+  if (/^\d{6}$/.test(pin)) { try { m = $app.findFirstRecordByFilter("hh_members", "pin_hash = {:p} && active = true && role = 'housekeeper'", { p: pinHash(pin) }); } catch (err) {} }
+  if (!m) {
+    mine.list.push(Date.now()); mine.save(mine.list); all.list.push(Date.now()); all.save(all.list);
+    fail(400, "This PIN is not right. / Mali ang PIN.");
+  }
+  mine.save([]);
+  const u = $app.findRecordById("users", m.getString("user"));
+  return { token: u.newAuthToken(), record: { id: u.id, email: u.email(), name: u.getString("name"), verified: u.verified() } };
 }
 function createAccount(c) {
   // The owner makes the housekeeper's account directly (for someone without easy email access).
   need(c, "owner");
   const b = body(c.e);
   const email = str(b.email, 200).toLowerCase(), name = str(b.display_name, 80), pw = String(b.password || "");
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, "Please enter a valid email.");
-  if (pw.length < 8) fail(400, "The password needs at least 8 characters.");
   if (!name) fail(400, "Please enter a name.");
-  let exists = null; try { exists = $app.findAuthRecordByEmail("users", email); } catch (err) {}
-  if (exists) fail(409, "This email already has an account. Send an invite code instead.");
+  if (email) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail(400, "Please enter a valid email, or leave it empty.");
+    if (pw.length < 8) fail(400, "The password needs at least 8 characters.");
+    let exists = null; try { exists = $app.findAuthRecordByEmail("users", email); } catch (err) {}
+    if (exists) fail(409, "This email already has an account. Send an invite code instead.");
+  }
+  let pin = "";
   $app.runInTransaction((tx) => {
     const u = new Record(tx.findCollectionByNameOrId("users"));
-    u.setEmail(email); u.setPassword(pw); u.set("name", name); u.setVerified(true);
+    // no email: a made-up address that can never get mail, and a long random password nobody knows; she uses the PIN
+    u.setEmail(email || ("hk-" + $security.randomStringWithAlphabet(12, "abcdefghijkmnpqrstuvwxyz23456789") + "@pin.home-tasks.invalid"));
+    u.setPassword(email ? pw : $security.randomString(40)); u.set("name", name); u.setVerified(true);
     tx.save(u);
     const m = new Record(tx.findCollectionByNameOrId("hh_members"));
     m.set("household", c.hh.id); m.set("user", u.id); m.set("role", "housekeeper"); m.set("display_name", name); m.set("active", true); m.set("created_by", c.uid);
     tx.save(m);
+    pin = setPin(tx, m);
     const hh = tx.findRecordById("hh_households", c.hh.id);
     const st = settingsOf(hh);
     if (!st.default_assignee) {
@@ -913,9 +964,9 @@ function createAccount(c) {
       for (const o of tx.findRecordsByFilter("hh_occurrences", "household = {:h} && assigned = '' && status = 'due' && due_date >= {:d}", "", 0, 0, { h: hh.id, d: c.today })) { o.set("assigned", u.id); tx.save(o); }
     }
     c.names[u.id] = name;
-    event(tx, c, "member", m.id, "account_created", "", "", name, { data: { role: "housekeeper" } });
+    event(tx, c, "member", m.id, "account_created", "", "", name, { data: { role: "housekeeper", pin_only: !email } });
   });
-  return { ok: true };
+  return { ok: true, pin };
 }
 function saveSettings(c) {
   need(c, "owner");
@@ -1463,6 +1514,7 @@ function dispatch(e, method) {
 }
 function route(e, method) {
   const a = e.request.pathValue("a"), id = e.request.pathValue("id") || "", b2 = e.request.pathValue("b") || "";
+  if (a === "pin") { if (method !== "POST") fail(405, "POST only"); return e.json(200, pinLogin(e)); }
   const c = ctx(e);
   let out;
   const G = method === "GET";
