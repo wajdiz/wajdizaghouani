@@ -233,6 +233,8 @@ PROGRAM.U1=[U('pecdeck',4),U('pulldown',3),U('press',3),U('row',3),U('latraise',
 PROGRAM.L1=[U('legpress',3),U('legcurl',3),U('legext',3),U('hipthrust',3),U('calf',3),U('abs',3),U('plank',2,{opt:1}),U('wallsit',2,{opt:1})];
 PROGRAM.U2=[U('row',3),U('pecdeck',3),U('pulldown',3),U('press',3),U('latraiseb',3),U('revfly',2),U('pushdown',3),U('inclinecurl',3),U('diamond',2,{opt:1})];
 PROGRAM.L2=[U('rdl',3),U('legpress',3),U('legext',3),U('legcurl',3),U('calf',3),U('abs',3),U('hollow',2,{opt:1})];
+PROGRAM.U3=PROGRAM.U1.map(e=>Object.assign({},e));
+PROGRAM.U4=PROGRAM.U2.map(e=>Object.assign({},e));
 const SPLITS={
  full:{name:'Full body, 3 days',tag:'Your current program',per:3,days:[['A','Day A'],['B','Day B']],
   why:'Every muscle is trained three times a week with fresh sets, and the wrist load is spread across the week. The default choice.',
@@ -241,6 +243,10 @@ const SPLITS={
  ul:{name:'Upper / Lower, 4 days',tag:'Next step if the upper body stalls',per:4,days:[['U1','Upper 1'],['L1','Lower 1'],['U2','Upper 2'],['L2','Lower 2']],
   why:'Every muscle twice a week, with room for more chest, back, shoulder and arm sets in each session. Upper days put all the wrist work in one session, so watch the cautions.',
   week:['Training days: for example Sunday Upper 1, Monday Lower 1, Wednesday Upper 2, Thursday Lower 2.','Cardio classes: one a week, on a day off.','Rest: at least two full rest days a week.'],
+  time:'Allow about 60 to 75 minutes.'},
+ ul6:{name:'Upper / Lower, 6 days',tag:'Friday is the only rest day',per:6,days:[['U1','Upper 1'],['L1','Lower 1'],['U2','Upper 2'],['U3','Upper 3'],['L2','Lower 2'],['U4','Upper 4']],
+  why:'Chest, back and legs are trained twice a week, in shorter sessions than the full-body day. Arms and shoulders appear in every upper session, so they get the most sets. Watch the wrist and shoulder cautions on each upper day.',
+  week:['Training days: Saturday Upper 1, Sunday Lower 1, Monday Upper 2, Tuesday Upper 3, Wednesday Lower 2, Thursday Upper 4.','Rest: Friday is the only rest day, so keep it fully off.','Cardio classes: one or two a week, on a training day.'],
   time:'Allow about 60 to 75 minutes.'}
 };
 const DAYLAB={};for(const k in SPLITS)for(const d of SPLITS[k].days)DAYLAB[d[0]]=d[1];
