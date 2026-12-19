@@ -297,9 +297,14 @@ async function connect(){
  storeKey='qf-current-'+person
  state=JSON.parse(sessionStorage.getItem(storeKey)||'{}')
  try{JSON.parse(localStorage.getItem('qfAiProgress')||'[]').forEach(i=>state['done'+i]=true)}catch(e){}
- try{Object.assign(scoreMap,JSON.parse(localStorage.getItem('qfAiScores')||'{}'))}catch(e){}
  document.querySelector('nav').hidden=false;menu();startPage()
  $('saved').textContent=T('Signed in · progress saves to your Atlas account.','تم تسجيل الدخول · يُحفظ التقدم في حساب أطلس.')
+}
+async function grade(q,pick){
+ const r=await fetch(API+'/api/qf-ai-practice/score',{method:'POST',headers:{'Content-Type':'application/json',Authorization:token},body:JSON.stringify({q,pick})})
+ const j=await r.json().catch(()=>({}))
+ if(!r.ok)throw Error(j.message||T('Answer not saved.','لم تُحفظ الإجابة.'))
+ return j.correct
 }
 function syncDone(){
  try{localStorage.setItem('qfAiProgress',JSON.stringify(doneIds()));localStorage.setItem('qfAiScores',JSON.stringify(scoreMap))}catch(e){}
@@ -339,7 +344,7 @@ ${syncProblem?'<button onclick="syncDone().then(results)">Retry sync</button>':'
 function quiz(q){
  let [title,options,tip]=(lang?arChecks:checks)[q],done=q in scoreMap
  openBox('<strong>'+dates[Math.floor(q/3)]+' · '+(q%3+1)+'/3</strong>',`<div dir="${lang?'rtl':'ltr'}"><h2>${title}</h2>${options.split('|').map((t,j)=>`<button class="choice" ${done?'disabled':''} onclick="submitQuiz(${q},${j})">${t}</button>`).join('')}<p id="quizMsg" role="status">${done?(scoreMap[q]?T('Correct. ','صحيح. '):T('Review this. ','راجع هذه النقطة. '))+tip:T('Choose once. Your first answer counts.','اختر مرة واحدة فقط.')}</p>${done?`<button onclick="${q%3===2?'results()':'quiz('+(q+1)+')'}">${T('Continue','متابعة')}</button>`:''}</div>`)}
-async function submitQuiz(q,pick){if(q in scoreMap)return;try{scoreMap[q]=0;if(!API){state.practiceScores=scoreMap;save()}quiz(q)}catch(e){$('quizMsg').textContent=e.message}}
+async function submitQuiz(q,pick){if(q in scoreMap)return;try{scoreMap[q]=await grade(q,pick);if(!API){state.practiceScores=scoreMap;save()}quiz(q)}catch(e){$('quizMsg').textContent=e.message}}
 async function dashboard(){try{let a=await api('/dashboard');openBox('Instructor only','<table><tr><th>Seat</th><th>Activities</th><th>Correct / answered</th></tr>'+a.map(v=>'<tr><td>'+v.id+'</td><td>'+v.completed+'/44</td><td>'+v.score+' / '+v.answered+'</td></tr>').join('')+'</table>')}catch(e){alert(e.message)}}
 function pollView(){
  clearInterval(pollLoop)

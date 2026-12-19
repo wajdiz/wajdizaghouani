@@ -49,3 +49,33 @@ routerAdd("POST", "/api/qf-ai-practice/vote", (e) => {
   const t = L.totalsFor(room.poll);
   return e.json(200, { ok: true, poll: room.poll, count: t.count, counts: t.counts, minVotes: L.MIN_VOTES });
 });
+
+// Quiz grading. The answer key lives in the QF_ANSWER_KEY environment variable (comma-separated option
+// indexes, one per question), never in this public repository. Only the first answer to each question counts.
+routerAdd("POST", "/api/qf-ai-practice/score", (e) => {
+  const a = e.auth;
+  if (!a || a.collection().name !== "users") return e.json(401, { message: "Sign in to answer." });
+  const key = ($os.getenv("QF_ANSWER_KEY") || "").split(",").filter((x) => x !== "").map(Number);
+  if (!key.length || key.some((x) => !Number.isInteger(x))) return e.json(503, { message: "Quiz not configured." });
+  const b = e.requestInfo().body || {};
+  const q = Number(b.q), pick = Number(b.pick);
+  if (!Number.isInteger(q) || q < 0 || q >= key.length || !Number.isInteger(pick) || pick < 0 || pick > 10)
+    return e.json(400, { message: "Invalid answer." });
+  let rec;
+  try {
+    rec = $app.findFirstRecordByFilter("qf_ai_practice_progress", "user = {:u}", { u: a.id });
+  } catch (err) {
+    rec = new Record($app.findCollectionByNameOrId("qf_ai_practice_progress"));
+    rec.set("user", a.id);
+    rec.set("data", {});
+  }
+  let data = {};
+  try { data = JSON.parse(rec.getString("data") || "{}") || {}; } catch (err) { data = {}; }
+  data.scores = data.scores || {};
+  if (String(q) in data.scores) return e.json(200, { correct: data.scores[String(q)], first: false });
+  const correct = pick === key[q] ? 1 : 0;
+  data.scores[String(q)] = correct;
+  rec.set("data", JSON.stringify(data));
+  $app.save(rec);
+  return e.json(200, { correct, first: true });
+});
