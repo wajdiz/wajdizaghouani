@@ -273,7 +273,7 @@ const arChecks=[
 ['كيف نقارن الوقت؟','الكتابة فقط|الكتابة والمراجعة والتصحيح|وقت الحاسوب فقط','احسب كل الخطوات.'],
 ['ماذا نفعل بعد خطأ جسيم؟','نتوقف ونعود للطريقة اليدوية|نخفي الخطأ|نوسع التجربة','حدد قاعدة للتوقف قبل البدء.'],
 ['من يوافق على استخدام بيانات العمل؟','روبوت محادثة|المشاركون|الجهة المخولة في المؤسسة','التدريب لا يمنح إذناً للاستخدام الفعلي.']]
-const localKey=[1,2,0,2,1,0,2,0,1,1,0,2]
+const localKey=[]
 async function api(path,b={}){
 const r=await fetch(API+path,{method:'POST',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},body:JSON.stringify(b),credentials:'omit',signal:AbortSignal.timeout(12000)})
 const v=await r.json();if(!r.ok)throw Error(v.error||'Please try again.');return v}
