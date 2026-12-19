@@ -230,11 +230,11 @@ const ALL={};for(const d of ['A','B','S'])for(const e of PROGRAM[d])if(!ALL[e.id
 /* other splits reuse the same exercises, so every slot keeps its guide and its history */
 const U=(id,sets,o)=>Object.assign({},ALL[id],{sets,opt:0},o||{});
 PROGRAM.U1=[U('pecdeck',4),U('pulldown',3),U('press',3),U('row',3),U('latraise',3),U('facepull',2),U('ohtri',3),U('hammer',3),U('pushup',2,{opt:1})];
-PROGRAM.L1=[U('legpress',3),U('legcurl',3),U('legext',3),U('hipthrust',3),U('calf',3),U('abs',3),U('plank',2,{opt:1}),U('wallsit',2,{opt:1})];
+PROGRAM.L1=[U('legpress',3),U('legcurl',3),U('legext',3),U('hipthrust',4),U('calf',3),U('abs',3),U('plank',2,{opt:1}),U('wallsit',2,{opt:1})];
 PROGRAM.U2=[U('row',3),U('pecdeck',3),U('pulldown',3),U('press',3),U('latraiseb',3),U('revfly',2),U('pushdown',3),U('inclinecurl',3),U('diamond',2,{opt:1})];
-PROGRAM.L2=[U('rdl',3),U('legpress',3),U('legext',3),U('legcurl',3),U('calf',3),U('abs',3),U('hollow',2,{opt:1})];
-PROGRAM.U3=PROGRAM.U1.map(e=>Object.assign({},e));
-PROGRAM.U4=PROGRAM.U2.map(e=>Object.assign({},e));
+PROGRAM.L2=[U('rdl',3),U('legpress',3),U('legext',3),U('legcurl',3),U('calf',4),U('abs',3),U('hollow',2,{opt:1})];
+PROGRAM.U3=PROGRAM.U1.filter(e=>!['press','row'].includes(e.id)).map(e=>Object.assign({},e,e.id==='latraise'?{sets:2}:{}));
+PROGRAM.U4=PROGRAM.U2.filter(e=>!['pecdeck','pulldown'].includes(e.id)).map(e=>Object.assign({},e,e.id==='latraiseb'?{sets:2}:{}));
 const SPLITS={
  full:{name:'Full body, 3 days',tag:'Your current program',per:3,days:[['A','Day A'],['B','Day B']],
   why:'Every muscle is trained three times a week with fresh sets, and the wrist load is spread across the week. The default choice.',
