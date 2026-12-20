@@ -423,6 +423,8 @@ const FIG={
   {n:[55,27],hp:[52,60],a:[[56,60,-1]],l:[[74,116,1],[22,82,1]],p:[BOX]}],
   bad:{cap:'Front foot too close, knee shooting forward.',pose:{n:[50,50],hp:[52,84],a:[[54,84,-1]],l:[[62,116,1],[22,82,1]],p:[BOX]}}}
 };
+/* same movement family, so the closest drawn pose is reused */
+FIG.diamond=FIG.pushup;FIG.sqsingle=FIG.legpress;
 FIG.latraiseb=FIG.latraise;
 FIG.diamond={lab:['Lower','Push'],hl:['uarm','upper'],poses:FIG.pushup.poses,bad:{cap:'Hips sagging, elbows flaring out.',pose:FIG.pushup.bad.pose}};
 /* illustrations from the Everkinetic open data project, CC BY-SA 4.0, unmodified: [image id, note when the picture differs from the slot] */
