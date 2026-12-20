@@ -253,6 +253,30 @@ const SPLITS={
 };
 const DAYLAB={};for(const k in SPLITS)for(const d of SPLITS[k].days)DAYLAB[d[0]]=d[1];
 const dayLabel=d=>DAYLAB[d]||('Day '+d);
+
+/* audio guide: reads each exercise of the chosen day aloud (name, sets, cues, steps, what to feel), then waits the rest time before the next one */
+let guideOn=false,guideTimer=null,guideLock=null;
+function guideText(id){const ex=ALL[id],h=HOW[id]||{};
+ const parts=[exName(id)+'. '+ex.sets+' sets of '+ex.lo+' to '+ex.hi+(ex.hold?' seconds':' reps')+'. Rest '+(ex.rest/60)+' minutes.',ex.cue];
+ (h.how||[]).forEach((x,i)=>parts.push('Step '+(i+1)+'. '+x));
+ if(h.feel)parts.push('What you should feel. '+h.feel);
+ if(h.avoid)parts.push('Avoid: '+h.avoid);
+ if(ex.wrist)parts.push(WRIST);
+ return parts.join(' ')}
+function speakGuide(t,next){const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=0.95;u.onend=()=>{if(next&&guideOn)next()};u.onerror=()=>{if(next&&guideOn)next()};speechSynthesis.speak(u)}
+function setGuideBtn(){const b=document.getElementById('guideBtn');if(b)b.textContent=guideOn?'Stop audio guide':'Start audio guide'}
+async function startGuide(){
+ if(!('speechSynthesis' in window)){alert('This browser cannot read the guide aloud. Use Safari on iPhone or Chrome on Android.');return}
+ speechSynthesis.cancel();guideOn=true;setGuideBtn();
+ try{guideLock=await navigator.wakeLock.request('screen')}catch(e){}
+ const list=dayList2(curDay).map(e=>e.id);let i=0;
+ const nextEx=()=>{if(!guideOn)return;
+  if(i>=list.length){speakGuide('Session complete. Rest well.');stopGuide();return}
+  const id=list[i++],ex=ALL[id];
+  speakGuide(guideText(id),()=>{guideTimer=setTimeout(()=>{if(guideOn)speakGuide('Rest over. Next exercise.',nextEx)},ex.rest*1000)})};
+ speakGuide('Starting the audio guide. '+list.length+' exercises today.',nextEx)}
+function stopGuide(){guideOn=false;clearTimeout(guideTimer);if('speechSynthesis' in window)speechSynthesis.cancel();if(guideLock){try{guideLock.release()}catch(e){}guideLock=null}setGuideBtn()}
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('#guideBtn');if(!b)return;guideOn?stopGuide():startGuide()});
 const WRIST='Wrist caution: this one loads the wrists. Stop the set if it hurts, and skip it for now if the wrist feels worse the next day.';
 /* how-to: m = muscles, how = steps, feel = how to find the stretch or squeeze, avoid = common mistake, q = video search */
 const HOW={
@@ -640,6 +664,7 @@ function renderToday(){
  {const f=FOOD[curDate],t=target();if(f)h=h.replace('<span class="chip">End each set','<span class="chip">Food: '+(f.k||0)+' of '+t.k+' kcal, '+(f.p||0)+' of '+t.p+' g protein</span><span class="chip">End each set')}
  if(w===5)h+='<div class="alert"><b>Lighter week.</b> This is week 5: do half the sets on every exercise, keep the weights, and stop two reps short. Then start a new four-week block.</div>';
  {const st=stalledIds(list.map(e=>e.id),curDate);if(st.length)h+='<div class="alert"><b>Stalled for two weeks:</b> '+st.map(id=>esc(exName(id))).join(', ')+'. Swap each for a similar machine, or pick one from Swap options in the Program tab.</div>'}
+ h+='<p><button type="button" class="btn" id="guideBtn">'+(guideOn?'Stop audio guide':'Start audio guide')+'</button> <span class="note">Reads today\'s exercises aloud, with the steps and rest times.</span></p>';
  h+=tipsHtml();
  h+=clockHtml();
  let fin=false;
