@@ -292,7 +292,8 @@ function startGuide(){
  gList=dayList2(curDay).map(e=>e.id);gIdx=0;gSet=0;gWait=false;
  speakGuide('Starting the audio guide. '+gList.length+' exercises today. '+(WARMUP[warmKind()]||'')+' Say next, or tap Set done, after each set.',()=>{if(guideOn)speakGuide(guideText(gList[0]),guideWait);startListening()})}
 function stopGuide(){guideOn=false;gWait=false;guidePaused=false;stopListening();if('speechSynthesis' in window)speechSynthesis.cancel();if(guideLock){try{guideLock.release()}catch(e){}guideLock=null}setGuideBtn()}
-document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#guideBtn,#setDoneBtn,#rateBtn,#pauseBtn');if(!t)return;if(t.id==='guideBtn'){guideOn?stopGuide():startGuide()}else if(t.id==='rateBtn'){cycleRate()}else if(t.id==='pauseBtn'){toggleGuidePause()}else guideSetDone()});
+document.addEventListener('click',e=>{const L=e.target.closest&&e.target.closest('[data-listen]');if(L){const id=L.dataset.listen;if(guideOn)stopGuide();speechSynthesis.cancel();guidePaused=false;if(id==='warm')speakGuide(WARMUP[warmKind()]||'');else if(id==='cool')speakGuide('Stretch after. '+(COOL[warmKind()]||[]).join(' '));else speakGuide(guideText(id));return}
+const t=e.target.closest&&e.target.closest('#guideBtn,#setDoneBtn,#rateBtn,#pauseBtn');if(!t)return;if(t.id==='guideBtn'){guideOn?stopGuide():startGuide()}else if(t.id==='rateBtn'){cycleRate()}else if(t.id==='pauseBtn'){toggleGuidePause()}else guideSetDone()});
 const WRIST='Wrist caution: this one loads the wrists. Stop the set if it hurts, and skip it for now if the wrist feels worse the next day.';
 /* how-to: m = muscles, how = steps, feel = how to find the stretch or squeeze, avoid = common mistake, q = video search */
 const HOW={
@@ -677,7 +678,7 @@ const WARMUP={U:'Warm up for about 5 minutes. Easy bike or rower for 3 to 5 minu
 const COOL={U:['Chest doorway stretch, 30 seconds each side.','Cross-body shoulder stretch, 30 seconds each arm.','Overhead triceps stretch, 30 seconds each arm.','Lat stretch, hanging or leaning on a pole, 30 seconds each side.'],L:['Standing quad stretch, 30 seconds each leg.','Hamstring stretch with a flat back, 30 seconds each leg.','Kneeling hip flexor stretch, 30 seconds each side, squeezing the back glute.','Figure-four glute stretch, 30 seconds each side.','Calf stretch against a wall, 30 seconds each leg.']};
 const warmKind=()=>(curDay||'')[0]==='U'?'U':((curDay||'')[0]==='L'?'L':null);
 function warmHtml(){const k=warmKind();if(!k)return '';
- return '<div class="card" style="margin:10px 0"><h3 style="margin:0 0 4px">Warm up first</h3><p class="note" style="margin:0 0 8px">'+esc(WARMUP[k])+'</p><h3 style="margin:0 0 4px">Stretch after</h3><ul class="rules">'+COOL[k].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="note">Hold each stretch without bouncing. Stop at a mild pull, never pain.</p></div>'}
+ return '<div class="card" style="margin:10px 0"><h3 style="margin:0 0 4px">Warm up first <button type="button" class="btn listen" data-listen="warm">Listen</button></h3><p class="note" style="margin:0 0 8px">'+esc(WARMUP[k])+'</p><h3 style="margin:0 0 4px">Stretch after <button type="button" class="btn listen" data-listen="cool">Listen</button></h3><ul class="rules">'+COOL[k].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="note">Hold each stretch without bouncing. Stop at a mild pull, never pain.</p></div>'}
 function renderToday(){
  const list=dayList2(curDay),w=week(curDate);
  const wkStart=weekStart(curDate);
@@ -700,7 +701,7 @@ function renderToday(){
   if(ex.opt&&!fin){fin=true;h+='<h2>Finishers (optional)</h2>'}
   const mine=setsFor(curDate,ex.id,curDay),last=lastBefore(ex.id,curDate),aim=aimFor(ex,last),u=ex.hold?' s':'';
   const n=Math.max(ex.sets,mine.length?Math.max(...mine.map(e=>e.s)):0,(SET.extra&&SET.extra[curDate+'|'+curDay+'|'+ex.id])||0);
-  h+='<section class="ex" data-ex="'+ex.id+'"><div class="hd"><h3>'+esc(exName(ex.id))+'</h3><span class="tgt">'+ex.sets+' × '+ex.lo+' to '+ex.hi+u+'</span></div>'+
+  h+='<section class="ex" data-ex="'+ex.id+'"><div class="hd"><h3>'+esc(exName(ex.id))+'</h3><span class="tgt">'+ex.sets+' × '+ex.lo+' to '+ex.hi+u+'</span><button type="button" class="btn listen" data-listen="'+ex.id+'" aria-label="Listen to '+esc(exName(ex.id))+'">Listen</button></div>'+
    '<p class="cue">'+esc(ex.cue)+' Rest '+(ex.rest/60)+' min.</p>'+
    (ex.adj?'<p class="adj">'+(ex.adj>0?'+'+ex.adj+' set'+(ex.adj>1?'s':'')+' today: this muscle has felt easy lately.':'One set fewer today: this muscle felt overworked lately.')+'</p>':'')+
    (ex.hold?'':'<input class="mnote" type="text" maxlength="80" data-note="'+ex.id+'" aria-label="Machine settings for '+esc(exName(ex.id))+'" placeholder="Machine settings: seat, pin, handles" value="'+esc((SET.notes&&SET.notes[ex.id])||'')+'">')+
