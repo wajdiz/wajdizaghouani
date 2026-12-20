@@ -275,7 +275,7 @@ function guideSetDone(){
  if(gIdx>=gList.length){speakGuide('Session complete. Rest well.',stopGuide);return}
  speakGuide('Next exercise. '+(function(){return guideText(gList[gIdx])})(),guideWait)}
 let recog=null;
-function startListening(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||recog)return;
+function startListening(){if(/iPhone|iPad|iPod/.test(navigator.userAgent))return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||recog)return;
  recog=new SR();recog.lang='en-US';recog.continuous=true;recog.interimResults=false;
  recog.onresult=e=>{if('speechSynthesis' in window&&speechSynthesis.speaking)return;const t=e.results[e.results.length-1][0].transcript.toLowerCase();if(/\b(next|go|done|finished|set done)\b/.test(t))guideSetDone()};
  recog.onend=()=>{if(guideOn&&recog){try{recog.start()}catch(err){}}};
@@ -286,7 +286,7 @@ function startGuide(){
  speechSynthesis.cancel();guideOn=true;setGuideBtn();
  if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{guideLock=l}).catch(()=>{});
  gList=dayList2(curDay).map(e=>e.id);gIdx=0;gSet=0;gWait=false;
- startListening();speakGuide('Starting the audio guide. '+gList.length+' exercises today. Say next, or tap Set done, after each set.',()=>{if(guideOn)speakGuide(guideText(gList[0]),guideWait)})}
+ speakGuide('Starting the audio guide. '+gList.length+' exercises today. Say next, or tap Set done, after each set.',()=>{if(guideOn)speakGuide(guideText(gList[0]),guideWait);startListening()})}
 function stopGuide(){guideOn=false;gWait=false;stopListening();if('speechSynthesis' in window)speechSynthesis.cancel();if(guideLock){try{guideLock.release()}catch(e){}guideLock=null}setGuideBtn()}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#guideBtn,#setDoneBtn');if(!t)return;if(t.id==='guideBtn'){guideOn?stopGuide():startGuide()}else guideSetDone()});
 const WRIST='Wrist caution: this one loads the wrists. Stop the set if it hurts, and skip it for now if the wrist feels worse the next day.';
