@@ -281,10 +281,10 @@ function startListening(){const SR=window.SpeechRecognition||window.webkitSpeech
  recog.onend=()=>{if(guideOn&&recog){try{recog.start()}catch(err){}}};
  try{recog.start()}catch(err){}}
 function stopListening(){if(recog){const r=recog;recog=null;try{r.stop()}catch(err){}}}
-async function startGuide(){
+function startGuide(){
  if(!('speechSynthesis' in window)){alert('This browser cannot read the guide aloud. Use Safari on iPhone or Chrome on Android.');return}
  speechSynthesis.cancel();guideOn=true;setGuideBtn();
- try{guideLock=await navigator.wakeLock.request('screen')}catch(e){}
+ if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{guideLock=l}).catch(()=>{});
  gList=dayList2(curDay).map(e=>e.id);gIdx=0;gSet=0;gWait=false;
  startListening();speakGuide('Starting the audio guide. '+gList.length+' exercises today. Say next, or tap Set done, after each set.',()=>{if(guideOn)speakGuide(guideText(gList[0]),guideWait)})}
 function stopGuide(){guideOn=false;gWait=false;stopListening();if('speechSynthesis' in window)speechSynthesis.cancel();if(guideLock){try{guideLock.release()}catch(e){}guideLock=null}setGuideBtn()}
