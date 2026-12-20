@@ -274,7 +274,7 @@ function guideSetDone(){
  const id=gList[gIdx],ex=ALL[id];gSet++;
  if(gSet<ex.sets){speakGuide('Rest '+ex.rest+' seconds. Set '+(gSet+1)+' of '+ex.sets+'. Go.',guideWait);return}
  gIdx++;
- if(gIdx>=gList.length){speakGuide('Session complete. Rest well.',stopGuide);return}
+ if(gIdx>=gList.length){speakGuide('Session complete. Now stretch. '+((COOL[warmKind()]||[]).join(' '))+' Rest well.',stopGuide);return}
  speakGuide('Next exercise. '+(function(){return guideText(gList[gIdx])})(),guideWait)}
 let recog=null;
 function startListening(){if(/iPhone|iPad|iPod/.test(navigator.userAgent))return;const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR||recog)return;
@@ -288,7 +288,7 @@ function startGuide(){
  speechSynthesis.cancel();guideOn=true;setGuideBtn();
  if(navigator.wakeLock)navigator.wakeLock.request('screen').then(l=>{guideLock=l}).catch(()=>{});
  gList=dayList2(curDay).map(e=>e.id);gIdx=0;gSet=0;gWait=false;
- speakGuide('Starting the audio guide. '+gList.length+' exercises today. Say next, or tap Set done, after each set.',()=>{if(guideOn)speakGuide(guideText(gList[0]),guideWait);startListening()})}
+ speakGuide('Starting the audio guide. '+gList.length+' exercises today. '+(WARMUP[warmKind()]||'')+' Say next, or tap Set done, after each set.',()=>{if(guideOn)speakGuide(guideText(gList[0]),guideWait);startListening()})}
 function stopGuide(){guideOn=false;gWait=false;stopListening();if('speechSynthesis' in window)speechSynthesis.cancel();if(guideLock){try{guideLock.release()}catch(e){}guideLock=null}setGuideBtn()}
 document.addEventListener('click',e=>{const t=e.target.closest&&e.target.closest('#guideBtn,#setDoneBtn,#rateBtn');if(!t)return;if(t.id==='guideBtn'){guideOn?stopGuide():startGuide()}else if(t.id==='rateBtn'){cycleRate()}else guideSetDone()});
 const WRIST='Wrist caution: this one loads the wrists. Stop the set if it hurts, and skip it for now if the wrist feels worse the next day.';
@@ -667,6 +667,11 @@ function deltaTxt(e,p,hold){if(!e||e.r==null||!p||p.r==null)return ['',''];
  if(dw>0)return ['+'+fmt(dw)+' kg',''];if(dw<0)return [fmt(dw)+' kg','dn'];
  if(hold)return dr>0?['+'+dr+' s','']:dr<0?[dr+' s','dn']:['same','dn'];
  if(dr>0)return ['+'+dr+(dr===1?' rep':' reps'),''];if(dr<0)return [dr+(dr===-1?' rep':' reps'),'dn'];return ['same','dn']}
+const WARMUP={U:'Warm up for about 5 minutes. Easy bike or rower for 3 to 5 minutes. Then 15 band pull-aparts and 10 arm circles each way. Then one or two very light sets of your first exercise.',L:'Warm up for about 5 minutes. Easy bike or rower for 3 to 5 minutes. Then 20 glute bridges and 10 leg swings for each leg. Then one or two very light sets of your first exercise.'};
+const COOL={U:['Chest doorway stretch, 30 seconds each side.','Cross-body shoulder stretch, 30 seconds each arm.','Overhead triceps stretch, 30 seconds each arm.','Lat stretch, hanging or leaning on a pole, 30 seconds each side.'],L:['Standing quad stretch, 30 seconds each leg.','Hamstring stretch with a flat back, 30 seconds each leg.','Kneeling hip flexor stretch, 30 seconds each side, squeezing the back glute.','Figure-four glute stretch, 30 seconds each side.','Calf stretch against a wall, 30 seconds each leg.']};
+const warmKind=()=>(curDay||'')[0]==='U'?'U':((curDay||'')[0]==='L'?'L':null);
+function warmHtml(){const k=warmKind();if(!k)return '';
+ return '<div class="card" style="margin:10px 0"><h3 style="margin:0 0 4px">Warm up first</h3><p class="note" style="margin:0 0 8px">'+esc(WARMUP[k])+'</p><h3 style="margin:0 0 4px">Stretch after</h3><ul class="rules">'+COOL[k].map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul><p class="note">Hold each stretch without bouncing. Stop at a mild pull, never pain.</p></div>'}
 function renderToday(){
  const list=dayList2(curDay),w=week(curDate);
  const wkStart=weekStart(curDate);
@@ -679,6 +684,7 @@ function renderToday(){
  if(w===5)h+='<div class="alert"><b>Lighter week.</b> This is week 5: do half the sets on every exercise, keep the weights, and stop two reps short. Then start a new four-week block.</div>';
  {const st=stalledIds(list.map(e=>e.id),curDate);if(st.length)h+='<div class="alert"><b>Stalled for two weeks:</b> '+st.map(id=>esc(exName(id))).join(', ')+'. Swap each for a similar machine, or pick one from Swap options in the Program tab.</div>'}
  h+='<p><button type="button" class="btn" id="guideBtn">'+(guideOn?'Stop audio guide':'Start audio guide')+'</button> <button type="button" class="btn pri" id="setDoneBtn" hidden>Set done</button> <button type="button" class="btn" id="rateBtn">Speed: slow</button> <span class="note">Reads today\'s exercises aloud. After each set, tap Set done or say next (voice works in Chrome on Android; on iPhone, tap).</span></p>';
+ h+=warmHtml();
  h+=tipsHtml();
  h+=clockHtml();
  let fin=false;
