@@ -559,6 +559,46 @@ test("Admin list in settings lets a new admin join without a code", async () => 
   assert.equal((await call(u.token, "GET", "/api/hh/me", undefined, now(TUE))).role, "owner");
 });
 
+test("Our recipes: owner adds a private recipe with photos; it becomes a cooking job with Tagalog and portions", async () => {
+  const JPG = Buffer.from("/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDOooor5s+4P//Z", "base64");
+  const form = (data, n) => { const fd = new FormData(); fd.append("@jsonPayload", JSON.stringify(data)); for (let i = 0; i < n; i++) fd.append("photos", new Blob([JPG], { type: "image/jpeg" }), `p${i}.jpg`); return fd; };
+  const rec = { name: "Salmon and okra", tl_name: "Salmon at okra", meal: "Dinner", base: 2, time: 15,
+    ingredients: [{ name: "Raw salmon", amount: "300 g", tl: "Hilaw na salmon" }], steps: ["Cook the salmon until fully cooked (63°C inside)."], tl_steps: ["Lutuin ang salmon hanggang buo nang luto (63°C sa loob)."],
+    note: "Use extra-virgin olive oil only.", tl_note: "Extra-virgin olive oil lang." };
+  assert.equal(await status(S.fam.token, "POST", "/api/hh/recipes", form(rec, 1), now(TUE)), 403, "family cannot add recipes");
+  const a = await call(S.owner.token, "POST", "/api/hh/recipes", form(rec, 2), now(TUE));
+  assert.equal(a.item.photos.length, 2);
+  // same name again = update, not a second copy
+  const a2 = await call(S.owner.token, "POST", "/api/hh/recipes", form(Object.assign({}, rec, { time: 20 }), 1), now(TUE));
+  assert.equal(a2.item.id, a.item.id); assert.equal(a2.item.time, 20); assert.equal(a2.item.photos.length, 1);
+  const list = await call(S.hk.token, "GET", "/api/hh/recipes", undefined, now(TUE));
+  assert.equal(list.items.length, 1);
+  // photos are private to the household
+  const pf = a2.item.photos[0];
+  const ph = await call(S.hk.token, "GET", `/api/hh/rphoto/${a.item.id}?f=${encodeURIComponent(pf)}`, undefined, { raw: true });
+  assert.equal(ph.status, 200);
+  assert.equal(await status(S.owner2.token, "GET", `/api/hh/rphoto/${a.item.id}?f=${encodeURIComponent(pf)}`), 404);
+  assert.equal(await status(null, "GET", `/api/hh/rphoto/${a.item.id}?f=${encodeURIComponent(pf)}`), 401);
+  // plan it for one day; the server copies the recipe itself (the client sends only its id)
+  const day = "2026-12-29";
+  const m = await call(S.owner.token, "POST", "/api/hh/meals", { meal: "Dinner", date: day, servings: 3, recipe: { house: a.item.id, name: "x", steps: ["fake"] } }, now(TUE));
+  assert.equal(m.item.recipe.steps[0], rec.steps[0]);
+  const t = (await call(S.hk.token, "GET", `/api/hh/today?date=${day}`, undefined, now(day))).tasks.find((x) => x.cook && x.title === "Dinner: Salmon and okra");
+  assert.ok(t, "cooking job made");
+  assert.equal(t.cook.base, 2); assert.equal(t.cook.servings, 3);
+  assert.equal(t.tl.steps[0], rec.tl_steps[0]);
+  assert.equal(t.cook.ingredients[0].tl, "Hilaw na salmon");
+  assert.equal(t.cook.recipe_note, rec.note);
+  assert.deepEqual(t.cook.photo, { house: a.item.id, file: pf });
+  assert.equal(await status(S.owner2.token, "POST", "/api/hh/meals", { meal: "Dinner", date: day, recipe: { house: a.item.id } }, now(TUE)), 404, "other household cannot use it");
+  // hidden recipes stay off the housekeeper list
+  await call(S.owner.token, "POST", "/api/hh/recipes/" + a.item.id, { active: false }, now(TUE));
+  assert.equal((await call(S.hk.token, "GET", "/api/hh/recipes", undefined, now(TUE))).items.length, 0);
+  assert.equal((await call(S.owner.token, "GET", "/api/hh/recipes", undefined, now(TUE))).items.length, 1);
+  await call(S.owner.token, "POST", "/api/hh/recipes/" + a.item.id, { active: true }, now(TUE));
+  await call(S.owner.token, "POST", "/api/hh/meals/" + m.item.id, { active: false }, now(TUE));
+});
+
 test("PIN sign-in: housekeeper account with no email, PIN works, new PIN replaces old, wrong PINs lock", async () => {
   assert.equal(await status(S.fam.token, "POST", "/api/hh/members", { display_name: "Joy" }, now(TUE)), 403);
   const r = await call(S.owner.token, "POST", "/api/hh/members", { display_name: "Joy" }, now(TUE));

@@ -233,7 +233,8 @@ function generate(hh, st, from, to, today) {
       o.set("household", hh.id); o.set("template", "meal_" + w.meal.id); o.set("kind", "meal");
       o.set("title", w.meal.getString("meal") + ": " + w.meal.getString("recipe_name"));
       o.set("steps", { cook: true, meal: w.meal.getString("meal"), servings: w.meal.getInt("servings") || 1, note: w.meal.getString("note"),
-        recipe_id: w.meal.getInt("recipe_id"), ingredients: snap.ingredients || [], steps: snap.steps || [], time: snap.time || 0, equip: snap.equip || "", allergens: snap.allergens || [], photo: snap.photo || null });
+        recipe_id: w.meal.getInt("recipe_id"), ingredients: snap.ingredients || [], steps: snap.steps || [], time: snap.time || 0, equip: snap.equip || "", allergens: snap.allergens || [], photo: snap.photo || null,
+        house: snap.house || "", base: snap.base || 1, recipe_note: snap.note || "", tl_note: snap.tl_note || "", tl_steps: snap.tl_steps || [] });
       o.set("due_date", w.due); o.set("window_start", ""); o.set("cycle_week", w.cw); o.set("status", "due"); o.set("priority", "normal");
       o.set("assigned", st.default_assignee || "");
       try { $app.save(o); n++; } catch (err) {}
@@ -278,11 +279,12 @@ function occJSON(c, o, tm, full) {
   out.tl = { title: o.getString("kind") === "redo" ? (tl.title ? "Linisin ulit: " + tl.title : "") : (o.getString("title") === (t ? t.getString("title") : "") ? (tl.title || "") : ""),
     steps: tl.steps || [], safety: tl.safety || [] };
   if (steps && !Array.isArray(steps) && steps.cook) {
-    out.cook = { meal: steps.meal, servings: steps.servings, note: steps.note, recipe_id: steps.recipe_id, ingredients: steps.ingredients || [], time: steps.time, equip: steps.equip, allergens: steps.allergens || [], photo: steps.photo || null };
+    out.cook = { meal: steps.meal, servings: steps.servings, note: steps.note, recipe_id: steps.recipe_id, ingredients: steps.ingredients || [], time: steps.time, equip: steps.equip, allergens: steps.allergens || [], photo: steps.photo || null,
+      house: steps.house || "", base: steps.base || 1, recipe_note: steps.recipe_note || "", tl_note: steps.tl_note || "" };
     out.steps = steps.steps || []; out.safety = COOK_SAFETY; out.rule_refs = ["06"]; out.category = "Cooking"; out.area = steps.meal;
     out.frequency = "meal"; out.sort = MEAL_SORT[steps.meal] || 4.5;
     // recipe steps are translated on the phone from the recipe word list (recipe_tl.json)
-    out.tl = { title: (MEAL_TL[steps.meal] || steps.meal) + ": " + (out.title.split(": ").slice(1).join(": ")), steps: [], safety: COOK_SAFETY_TL };
+    out.tl = { title: (MEAL_TL[steps.meal] || steps.meal) + ": " + (out.title.split(": ").slice(1).join(": ")), steps: steps.tl_steps || [], safety: COOK_SAFETY_TL };
   }
   return out;
 }
@@ -1351,6 +1353,71 @@ function cleanPhoto(p) {
   const src = str(p.source, 1000);
   return { url, source: /^https:\/\/[^\s"'<>]+$/.test(src) ? src : "", publisher: str(p.publisher, 120), caption: str(p.caption, 200) };
 }
+// ---------------------------------------------------------------- our own recipes (private, with photos)
+function arr(v, max, len) { return (Array.isArray(v) ? v : []).slice(0, max).map((x) => str(x, len)).filter(Boolean); }
+function recipeJSON(r) {
+  return { id: r.id, house: r.id, name: r.getString("name"), tl_name: r.getString("tl_name"), meal: r.getString("meal"), base: r.getInt("base") || 1, time: r.getInt("time"),
+    ingredients: js(r, "ingredients") || [], steps: js(r, "steps") || [], tl_steps: js(r, "tl_steps") || [], note: r.getString("note"), tl_note: r.getString("tl_note"),
+    source: r.getString("source"), photos: r.getStringSlice("photos"), active: r.getBool("active") };
+}
+function houseSnap(c, id) {
+  const r = find(c, "hh_recipes", id), j = recipeJSON(r);
+  return { id: 0, house: r.id, name: j.name, tl_name: j.tl_name, cat: "Our recipes", cuisine: "", time: j.time, equip: "", base: j.base,
+    ingredients: j.ingredients, steps: j.steps, tl_steps: j.tl_steps, note: j.note, tl_note: j.tl_note, allergens: [],
+    photo: j.photos.length ? { house: r.id, file: j.photos[0] } : null };
+}
+function recipesRoute(c, id) {
+  need(c, "housekeeper");
+  if (c.e.request.method === "GET") {
+    const list = $app.findRecordsByFilter("hh_recipes", "household = {:h}" + (ROLES[c.role] >= 2 ? "" : " && active = true"), "meal,name", 0, 0, { h: c.hh.id });
+    return { items: list.map(recipeJSON) };
+  }
+  need(c, "owner");
+  const b = body(c.e);
+  let files = []; try { files = c.e.findUploadedFiles("photos") || []; } catch (err) { files = []; }
+  let out;
+  $app.runInTransaction((tx) => {
+    let r = null;
+    if (id) r = mine(c, tx.findRecordById("hh_recipes", id));
+    else {
+      const name = str(b.name, 200); if (!name) fail(400, "Type the recipe name.");
+      try { r = tx.findFirstRecordByFilter("hh_recipes", "household = {:h} && name = {:n}", { h: c.hh.id, n: name }); } catch (err) { r = null; }
+      if (!r) { r = new Record(tx.findCollectionByNameOrId("hh_recipes")); r.set("household", c.hh.id); r.set("created_by", c.uid); r.set("active", true); }
+    }
+    if (b.active !== undefined) r.set("active", !!b.active);
+    if (b.name !== undefined) { const n = str(b.name, 200); if (!n) fail(400, "Type the recipe name."); r.set("name", n); }
+    if (b.tl_name !== undefined) r.set("tl_name", str(b.tl_name, 200));
+    if (b.meal !== undefined) { if (MEALS.indexOf(str(b.meal)) < 0) fail(400, "Choose breakfast, lunch, dinner or snack."); r.set("meal", str(b.meal)); }
+    if (b.base !== undefined) { const n = parseInt(b.base, 10); r.set("base", n >= 1 && n <= 30 ? n : 1); }
+    if (b.time !== undefined) r.set("time", Math.max(0, Math.min(600, parseInt(b.time, 10) || 0)));
+    if (b.ingredients !== undefined) r.set("ingredients", (Array.isArray(b.ingredients) ? b.ingredients : []).slice(0, 40)
+      .map((x) => ({ name: str(x && x.name, 200), amount: str(x && x.amount, 120), tl: str(x && x.tl, 200) })).filter((x) => x.name));
+    if (b.steps !== undefined) r.set("steps", arr(b.steps, 40, 600));
+    if (b.tl_steps !== undefined) r.set("tl_steps", (Array.isArray(b.tl_steps) ? b.tl_steps : []).slice(0, 40).map((x) => str(x, 600)));
+    if (b.note !== undefined) r.set("note", str(b.note, 3000));
+    if (b.tl_note !== undefined) r.set("tl_note", str(b.tl_note, 3000));
+    if (b.source !== undefined) r.set("source", str(b.source, 300));
+    if (files.length) r.set("photos", files.slice(0, 12)); // new photos replace the old ones
+    if (!r.getString("name")) fail(400, "Type the recipe name.");
+    if (MEALS.indexOf(r.getString("meal")) < 0) r.set("meal", "Lunch");
+    const isNew = !r.id;
+    tx.save(r);
+    event(tx, c, "recipe", r.id, isNew ? "recipe_added" : "recipe_changed", "", "", r.getString("name"), { data: { photos: r.getStringSlice("photos").length } });
+    out = { ok: true, item: recipeJSON(r) };
+  });
+  return out;
+}
+function recipePhoto(c, id) {
+  need(c, "housekeeper");
+  const r = find(c, "hh_recipes", id), f = q(c.e, "f");
+  if (r.getStringSlice("photos").indexOf(f) < 0) fail(404, "Photo not found.");
+  const fs = $app.newFilesystem();
+  try {
+    c.e.response.header().set("Cache-Control", "private, max-age=86400");
+    fs.serve(c.e.response, c.e.request, r.baseFilesPath() + "/" + f, f);
+  } finally { fs.close(); }
+  return null;
+}
 function mealsRoute(c, id) {
   need(c, "housekeeper");
   if (c.e.request.method === "GET") {
@@ -1367,7 +1434,7 @@ function mealsRoute(c, id) {
       let wd = -1;
       if (date) { parseDay(date); if (!isWorking(date, c.st)) fail(400, dow(date) === FRIDAY ? "Friday is a rest day. Choose another day." : "That day is not a working day."); if (date < c.today) fail(400, "Choose today or a later day."); }
       else { wd = parseInt(b.weekday, 10); if (!(wd >= 0 && wd <= 6)) fail(400, "Choose a day."); if (c.st.rest_days.indexOf(wd) >= 0) fail(400, wd === FRIDAY ? "Friday is a rest day. Choose another day." : "That is a rest day."); }
-      const rec = cleanRecipe(b.recipe);
+      const rec = b.recipe && b.recipe.house ? houseSnap(c, str(b.recipe.house, 40)) : cleanRecipe(b.recipe);
       const m = new Record(tx.findCollectionByNameOrId("hh_meals"));
       m.set("household", c.hh.id); m.set("weekday", date ? -1 : wd); m.set("date", date); m.set("meal", meal);
       m.set("recipe_id", rec.id); m.set("recipe_name", rec.name); m.set("recipe", rec);
@@ -1383,7 +1450,7 @@ function mealsRoute(c, id) {
     if (b.active !== undefined) m.set("active", !!b.active);
     if (b.servings !== undefined) { const sv = parseInt(b.servings, 10); if (!(sv >= 1 && sv <= 30)) fail(400, "People: 1 to 30."); m.set("servings", sv); }
     if (b.note !== undefined) m.set("note", str(b.note, 500));
-    if (b.recipe !== undefined) { const rec = cleanRecipe(b.recipe); m.set("recipe_id", rec.id); m.set("recipe_name", rec.name); m.set("recipe", rec); }
+    if (b.recipe !== undefined) { const rec = b.recipe && b.recipe.house ? houseSnap(c, str(b.recipe.house, 40)) : cleanRecipe(b.recipe); m.set("recipe_id", rec.id); m.set("recipe_name", rec.name); m.set("recipe", rec); }
     m.set("active_from", c.today);
     tx.save(m);
     const removed = clearFutureMeal(tx, c, m.id);
@@ -1554,6 +1621,8 @@ function route(e, method) {
     case "spotcheck": out = spotPick(c); break;
     case "missed": if (G) fail(405, "POST only"); out = missedBulk(c); break;
     case "meals": out = mealsRoute(c, id); break;
+    case "recipes": out = recipesRoute(c, id); break;
+    case "rphoto": recipePhoto(c, id); return;
     case "alerts": out = alertsRoute(c, id); break;
     case "_remindnow": if ($os.getenv("HH_TEST_MODE") !== "1") fail(404, "Unknown address."); out = { sent: remindRun($app, nowFor(e, null)) }; break;
     default: fail(404, "Unknown address.");

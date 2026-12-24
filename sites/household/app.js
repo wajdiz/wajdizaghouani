@@ -414,7 +414,8 @@
     "None.": "Wala.", "To buy": "Bibilhin", "Nothing.": "Wala.", "Repairs": "Pagkumpuni", "Anything else? (you can skip)": "May iba pa? (puwedeng laktawan)",
     "📨 Send to the family": "📨 Ipadala sa pamilya", "My work": "Ang trabaho ko", "Last 14 days": "Huling 14 na araw", "Done {t}": "Tapos {t}", "Cleaned again {t}": "Nalinis ulit {t}",
     "Family: OK": "Pamilya: OK", "Family: clean again": "Pamilya: linisin ulit", "Nothing yet.": "Wala pa.", "Family: {x}": "Pamilya: {x}", "asked {n} times": "{n} beses hiningi", "Cancel": "Kanselahin",
-    "Cooking": "Pagluluto", "Example photo": "Halimbawang larawan", "What to cook each day": "Ano ang lulutuin bawat araw", "Nothing planned.": "Walang nakaplano.", "Special days": "Espesyal na araw", "for {n}": "para sa {n}",
+    "Cooking": "Pagluluto", "Example photo": "Halimbawang larawan", "Photo from our meal plan": "Larawan mula sa aming meal plan",
+    "Cook for {n} people. This recipe makes {b} portions.": "Magluto para sa {n} tao. Ang recipe na ito ay para sa {b} bahagi.", "Use each amount × {f}.": "Gamitin ang bawat sukat × {f}.", "About {m} minutes.": "Mga {m} minuto.", "What to cook each day": "Ano ang lulutuin bawat araw", "Nothing planned.": "Walang nakaplano.", "Special days": "Espesyal na araw", "for {n}": "para sa {n}",
     "House rules": "Mga patakaran sa bahay", "Read and follow": "Basahin at sundin", "Rules": "Mga patakaran", "No rules yet. The owner imports them.": "Wala pang patakaran.", "From: {x}": "Mula sa: {x}",
     "🌙 End of day": "🌙 Katapusan ng araw", "🍳 This week's cooking": "🍳 Lutuin ngayong linggo", "🔔 Phone alerts": "🔔 Alerto sa telepono", "📖 House rules": "📖 Mga patakaran sa bahay",
     "✔️ My work": "✔️ Ang trabaho ko", "❓ How to use": "❓ Paano gamitin", "Text size": "Laki ng letra", "Language": "Wika", "Sign out": "Mag-sign out", "Signed in as {x}": "Naka-sign in bilang {x}",
@@ -535,16 +536,19 @@
       let ingTL = {};
       if (t.cook) {
         if (!t.cook.photo && t.cook.recipe_id) { try { const rr = (await loadRecipes()).find((x) => x.id === t.cook.recipe_id); if (rr) t.cook.photo = rr.photo; } catch (e) {} }
-        if (langMode() !== "en") { const R = await loadRTL(); tl.steps = t.steps.map((x) => R.steps[x] || ""); ingTL = R.names; }
+        if (langMode() !== "en") { const R = await loadRTL(), own = tl.steps || []; tl.steps = t.steps.map((x, i) => R.steps[x] || own[i] || ""); ingTL = R.names; }
       }
       return `<div class="top"><button class="iconbtn" data-a="back">${L("← Back")}</button></div>
       <div class="card"><h2 style="font-size:1.2em">${bi(t.title, tl.title)}</h2><p style="margin:4px 0;display:flex;gap:6px;flex-wrap:wrap"><span class="pill">${LS(HK_STATUS[t.status])}</span>${t.window_start ? `<span class="pill">${L("Any day until {d}", { d: fmtDay(t.due_date) })}</span>` : ""}</p>
       ${t.verify_note && t.kind !== "redo" ? `<div class="banner warn">${L("Family says: {x}", { x: t.verify_note })}</div>` : ""}
       ${t.help_reply ? `<div class="banner ok">${L("Family answer: {x}", { x: t.help_reply })}</div>` : ""}
-      ${t.cook ? `${dishPhoto(t.cook.photo)}<div class="banner info">${L("Cook for {n} people. The recipe is for 1 person: use {n} times each amount.", { n: t.cook.servings })}${t.cook.time ? " " + L("About {m} minutes for one.", { m: t.cook.time }) : ""}${t.cook.note ? `<br>${L("Family says: {x}", { x: t.cook.note })}` : ""}</div>
-      <h3 style="margin-top:12px">${L("You need")}</h3><ul class="steps">${t.cook.ingredients.map((x) => { const tn = ingTL[x.name], m = langMode(), two = m === "both" && tn && tn !== x.name;
-        return `<li><b>${m === "tl" && tn ? `<span lang="tl">${h(tn)}</span>` : h(x.name)}</b>${x.amount ? `: ${h(x.amount)}${t.cook.servings > 1 ? ` <span class="muted">× ${t.cook.servings}</span>` : ""}` : ""}${two ? `<span class="tl" lang="tl">${h(tn)}</span>` : ""}</li>`; }).join("")}</ul>
-      ${t.cook.allergens.length ? `<p class="small muted">${L("Allergens: {x}", { x: t.cook.allergens.join(", ") })}</p>` : ""}` : ""}
+      ${t.cook ? `${dishPhoto(t.cook.photo)}<div class="banner info">${t.cook.base > 1 ? L("Cook for {n} people. This recipe makes {b} portions.", { n: t.cook.servings, b: t.cook.base }) + (t.cook.servings !== t.cook.base ? " " + L("Use each amount × {f}.", { f: fmtF(t.cook.servings / t.cook.base) }) : "") + (t.cook.time ? " " + L("About {m} minutes.", { m: t.cook.time }) : "")
+        : L("Cook for {n} people. The recipe is for 1 person: use {n} times each amount.", { n: t.cook.servings }) + (t.cook.time ? " " + L("About {m} minutes for one.", { m: t.cook.time }) : "")}${t.cook.note ? `<br>${L("Family says: {x}", { x: t.cook.note })}` : ""}</div>
+      <h3 style="margin-top:12px">${L("You need")}</h3><ul class="steps">${t.cook.ingredients.map((x) => { const tn = ingTL[x.name] || x.tl, m = langMode(), two = m === "both" && tn && tn !== x.name;
+        const fct = t.cook.servings / (t.cook.base || 1);
+        return `<li><b>${m === "tl" && tn ? `<span lang="tl">${h(tn)}</span>` : h(x.name)}</b>${x.amount ? `: ${h(x.amount)}${fct !== 1 ? ` <span class="muted">× ${fmtF(fct)}</span>` : ""}` : ""}${two ? `<span class="tl" lang="tl">${h(tn)}</span>` : ""}</li>`; }).join("")}</ul>
+      ${t.cook.allergens.length ? `<p class="small muted">${L("Allergens: {x}", { x: t.cook.allergens.join(", ") })}</p>` : ""}
+      ${t.cook.recipe_note ? `<div class="banner warn">${bi(t.cook.recipe_note, t.cook.tl_note)}</div>` : ""}` : ""}
       <h3 style="margin-top:12px">${L("Steps")}</h3><ol class="steps">${biList(t.steps, tl.steps).map((s) => `<li>${s}</li>`).join("")}</ol>
       ${t.safety.length ? `<div class="safety" role="note"><b>${L("⚠️ Be safe")}</b><ul>${biList(t.safety, tl.safety).map((s) => `<li>${s}</li>`).join("")}</ul></div>` : ""}
       ${t.rule_refs.length ? `<p>${t.rule_refs.filter((x) => x !== "03").map((x) => `<a href="#rule/${x}">${L("Read the rules")}</a>`).slice(0, 1).join("")}</p>` : ""}
@@ -991,12 +995,36 @@
   }
   // a dish picture with its credit (outside link from the recipe site)
   function dishPhoto(p, small) {
+    if (p && p.house && p.file) {
+      const k = h(p.house + "/" + p.file);
+      if (small) return `<img class="dish sm" data-rphoto="${k}" alt="">`;
+      return `<figure class="dish"><img data-rphoto="${k}" alt="Dish photo"><figcaption class="small muted">${Lp("Photo from our meal plan")}</figcaption></figure>`;
+    }
     if (!p || !/^https:\/\//.test(p.url || "")) return "";
     if (small) return `<img class="dish sm" src="${h(p.url)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`;
     return `<figure class="dish"><img src="${h(p.url)}" alt="${h(p.caption || "Dish photo")}" loading="lazy" referrerpolicy="no-referrer" onerror="this.closest('figure').remove()"><figcaption class="small muted">${Lp("Example photo")}${p.publisher ? ` · ${p.source ? `<a href="${h(p.source)}" target="_blank" rel="noopener noreferrer">${h(p.publisher)}</a>` : h(p.publisher)}` : ""}</figcaption></figure>`;
   }
+  function fmtF(x) { return String(Math.round(x * 100) / 100); }
+  // our own recipe photos are private: fetch them with the sign-in, then show
+  const RPH = {};
+  function hydratePhotos(root) {
+    (root || document).querySelectorAll("img[data-rphoto]:not([src])").forEach((img) => {
+      const k = img.dataset.rphoto, [rid, file] = k.split("/");
+      img.setAttribute("src", "data:image/gif;base64,R0lGODlhAQABAAAAACw=");
+      (RPH[k] || (RPH[k] = api("GET", `/api/hh/rphoto/${encodeURIComponent(rid)}?f=${encodeURIComponent(file)}`, undefined, { blob: true }).then((b) => URL.createObjectURL(b))))
+        .then((u) => { img.src = u; }).catch(() => { delete RPH[k]; const fig = img.closest("figure"); (fig || img).remove(); });
+    });
+  }
+  new MutationObserver(() => hydratePhotos()).observe(document.body, { childList: true, subtree: true });
+  function houseRecipe(x) {
+    return { id: "h" + x.id, house: x.id, name: x.name, tl_name: x.tl_name, cat: "Our recipes", meal: x.meal, cuisine: "", time: x.time, equip: "", veg: false, allergens: [], base: x.base || 1,
+      steps: x.steps, tl_steps: x.tl_steps, note: x.note, tl_note: x.tl_note, ingredients: x.ingredients, active: x.active,
+      photo: x.photos.length ? { house: x.id, file: x.photos[0] } : null, photos: x.photos.map((p) => ({ house: x.id, file: p })) };
+  }
   async function loadRecipes() {
     if (RECIPES) return RECIPES;
+    let ours = [];
+    try { ours = (await api("GET", "/api/hh/recipes")).items.filter((x) => x.active).map(houseRecipe); } catch (e) {}
     const r = await fetch("/sites/dorm-kitchen-atlas/index.html", { cache: "no-cache" });
     if (!r.ok) throw new Error("Could not open the recipe bank.");
     const t = await r.text();
@@ -1009,10 +1037,11 @@
     RECIPES = D.recipes.map((x) => ({ id: x.id, photo: P[String(x.id)] ? { url: P[String(x.id)].url, source: P[String(x.id)].source, publisher: P[String(x.id)].publisher, caption: P[String(x.id)].caption } : null, name: x.name, cat: x.cat, meal: x.meal, cuisine: x.cuisine, time: x.time, equip: x.equip, veg: x.veg, spicy: x.spicy, allergens: x.allergens || [], steps: x.steps || [],
       ingredients: (x.keys || []).map((key) => (I[key] ? { name: I[key][0], amount: I[key][1] } : { name: key, amount: "" }))
         .concat((x.seasoning || []).filter((z) => !(x.keys || []).includes(z.key)).map((z) => ({ name: z.name, amount: z.amount }))) }));
+    RECIPES = ours.concat(RECIPES);
     return RECIPES;
   }
   function recipeList(list) {
-    return list.length ? `<ul class="list">${list.slice(0, 40).map((x) => `<li class="dishrow">${dishPhoto(x.photo, true)}<span><button class="linkbtn" style="text-align:left" data-a="pickrecipe" data-id="${x.id}"><b>${h(x.name)}</b></button><br><span class="small muted">${h(x.meal)} · ${h(x.cat)} · ${x.time} min · ${h(x.equip)}${x.veg ? " · vegetarian" : ""}</span></span></li>`).join("")}</ul>${list.length > 40 ? `<p class="small muted">${list.length - 40} more: type more words.</p>` : ""}` : '<p class="muted">No recipe found.</p>';
+    return list.length ? `<ul class="list">${list.slice(0, 40).map((x) => `<li class="dishrow">${dishPhoto(x.photo, true)}<span><button class="linkbtn" style="text-align:left" data-a="pickrecipe" data-id="${x.id}"><b>${h(x.name)}</b></button><br><span class="small muted">${x.house ? `⭐ Our recipe · ${h(x.meal)} · ${x.time} min · makes ${x.base}` : `${h(x.meal)} · ${h(x.cat)} · ${x.time} min · ${h(x.equip)}${x.veg ? " · vegetarian" : ""}`}</span></span></li>`).join("")}</ul>${list.length > 40 ? `<p class="small muted">${list.length - 40} more: type more words.</p>` : ""}` : '<p class="muted">No recipe found.</p>';
   }
   function filterRecipes(q, meal) {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
@@ -1020,33 +1049,34 @@
   }
   async function openCookAdd(pre) {
     pre = pre || {};
-    openSheet(`<h2 id="sheetT">Add to the cooking menu</h2><p class="small muted">Recipes come from Dorm Kitchen Atlas. New recipes there show here too.</p>
+    openSheet(`<h2 id="sheetT">Add to the cooking menu</h2><p class="small muted">⭐ Our recipes come first, then Dorm Kitchen Atlas. New recipes there show here too.</p>
       <label class="f">Search a recipe<input class="i" id="rq" placeholder="Example: chicken rice" autocomplete="off"></label>
       ${chips("rmeal", { "": "All", Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack: "Snack" }, pre.meal || "")}
       <div id="rres"><p class="muted">Loading recipes…</p></div>`);
     sheet.dataset.cook = JSON.stringify(pre);
     try { await loadRecipes(); } catch (err) { $("#rres").innerHTML = `<p class="banner bad">${h(err.message)}</p>`; return; }
-    if (pre.recipe) return showPicked(+pre.recipe);
+    if (pre.recipe) return showPicked(pre.recipe);
     $("#rres").innerHTML = recipeList(filterRecipes("", pre.meal || ""));
   }
   function showPicked(id) {
-    const r = (RECIPES || []).find((x) => x.id === id); if (!r) return toast("Recipe not found.");
+    const r = (RECIPES || []).find((x) => String(x.id) === String(id)); if (!r) return toast("Recipe not found.");
     const pre = JSON.parse(sheet.dataset.cook || "{}");
     const days = { 0: "Sun", 1: "Mon", 2: "Tue", 3: "Wed", 4: "Thu", 6: "Sat" };
-    sheet.innerHTML = `<div class="in"><form><h2 id="sheetT">${h(r.name)}</h2><p class="small muted">${h(r.meal)} · ${h(r.cat)} · ${r.time} min for 1 person · ${h(r.equip)}</p>${dishPhoto(r.photo)}
-      <details class="fold"><summary>Ingredients and steps</summary><ul>${r.ingredients.map((x) => `<li>${h(x.name)}${x.amount ? ": " + h(x.amount) : ""}</li>`).join("")}</ul><ol>${r.steps.map((x) => `<li>${h(x)}</li>`).join("")}</ol></details>
+    sheet.innerHTML = `<div class="in"><form><h2 id="sheetT">${h(r.name)}</h2><p class="small muted">${r.house ? `⭐ Our recipe · ${h(r.meal)} · ${r.time} min · makes ${r.base} portion${r.base > 1 ? "s" : ""}` : `${h(r.meal)} · ${h(r.cat)} · ${r.time} min for 1 person · ${h(r.equip)}`}</p>${dishPhoto(r.photo)}
+      ${r.photos && r.photos.length > 1 ? `<div class="row">${r.photos.slice(1).map((p) => dishPhoto(p, true)).join("")}</div>` : ""}
+      <details class="fold"><summary>Ingredients and steps</summary><ul>${r.ingredients.map((x) => `<li>${h(x.name)}${x.amount ? ": " + h(x.amount) : ""}</li>`).join("")}</ul><ol>${r.steps.map((x) => `<li>${h(x)}</li>`).join("")}</ol>${r.note ? `<p class="small">${h(r.note)}</p>` : ""}</details>
       <label class="f">Which meal?</label>${chips("meal", { Breakfast: "Breakfast", Lunch: "Lunch", Dinner: "Dinner", Snack: "Snack" }, pre.meal || r.meal)}
       <label class="f">When?</label>${chips("when", { weekly: "Every week", once: "One day only" }, "weekly")}
       <div data-show-for="weekly"><label class="f">Which day?</label>${chips("weekday", days, pre.weekday != null ? String(pre.weekday) : String(dow(me.today) === 5 ? 6 : dow(me.today)))}</div>
       <div data-show-for="once" hidden><label class="f">Date<input class="i noauto" type="date" name="date" min="${me.today}"></label></div>
-      <label class="f">For how many people?<input class="i noauto" type="number" name="servings" min="1" max="30" value="${me.settings.meal_servings || 4}"></label>
+      <label class="f">For how many people?<input class="i noauto" type="number" name="servings" min="1" max="30" value="${r.house ? r.base : me.settings.meal_servings || 4}"></label>
       <label class="f">Note for her (you can skip)<input class="i noauto" name="note" maxlength="300" placeholder="Example: less chilli"></label>
       <button class="btn go full" type="submit" style="margin-top:12px">Add to the menu</button></form>
       <div class="row" style="margin-top:12px"><button class="btn line" type="button" data-a="cookback">← Other recipe</button><button class="btn line" type="button" data-close>Close</button></div></div>`;
     $("form", sheet).addEventListener("submit", async (e) => {
       e.preventDefault(); const f = e.target;
       try {
-        const body = { meal: f.elements.meal.value, recipe: r, servings: f.elements.servings.value, note: f.elements.note.value };
+        const body = { meal: f.elements.meal.value, recipe: r.house ? { house: r.house, name: r.name } : r, servings: f.elements.servings.value, note: f.elements.note.value };
         if (f.elements.when.value === "once") { if (!f.elements.date.value) throw new Error("Choose the date."); if (dow(f.elements.date.value) === 5) throw new Error("Friday is a rest day."); body.date = f.elements.date.value; }
         else body.weekday = +f.elements.weekday.value;
         await api("POST", "/api/hh/meals", body);
@@ -1069,7 +1099,16 @@
         return `<div class="card"><h2>Every ${DAYS[d]}</h2>${list.length ? `<ul class="list">${list.map(cell).join("")}</ul>` : '<p class="muted small">Nothing planned.</p>'}${fam ? `<button class="btn line" style="min-height:44px" data-a="cookadd" data-d="${d}">+ Add a meal</button>` : ""}</div>`;
       }).join("") +
       `<div class="card"><h2>One day only</h2>${items.some((x) => x.date) ? `<ul class="list">${items.filter((x) => x.date).sort((a, b) => (a.date < b.date ? -1 : 1)).map((x) => cell(x).replace("<li>", `<li>${fmtDay(x.date)} · `)).join("")}</ul>` : '<p class="muted small">None.</p>'}${fam ? '<button class="btn line" style="min-height:44px" data-a="cookadd" data-once="1">+ Add for one day</button>' : ""}</div>` +
+      (fam ? await ourRecipesCard() : "") +
       (fam ? `<p class="small muted"><a href="/sites/dorm-kitchen-atlas/" target="_blank" rel="noopener">Open Dorm Kitchen Atlas</a>: on any recipe there, press "Add to home menu".</p>` : "");
+  }
+  async function ourRecipesCard() {
+    let list = []; try { list = (await get("/api/hh/recipes")).items; } catch (e) {}
+    const row = (x) => `<li class="dishrow${x.active ? "" : " muted"}">${dishPhoto(x.photos.length ? { house: x.id, file: x.photos[0] } : null, true)}<span><button class="linkbtn" style="text-align:left" data-a="ouradd" data-id="h${x.id}"><b>${h(x.name)}</b></button><br><span class="small muted">${h(x.meal)} · ${x.time} min · makes ${x.base} · ${x.photos.length} photo${x.photos.length === 1 ? "" : "s"}${x.active ? "" : " · off"}</span>
+      ${isOwner() ? ` <button class="linkbtn small" data-a="ouractive" data-id="${x.id}" data-v="${x.active ? "0" : "1"}">${x.active ? "Hide" : "Show"}</button>` : ""}</span></li>`;
+    return `<div class="card"><h2>⭐ Our recipes</h2><p class="small muted">Your own dishes with photos. Only your household sees them. Tap one to add it to the menu.</p>
+      ${list.length ? `<ul class="list">${list.map(row).join("")}</ul>` : '<p class="muted small">None yet.</p>'}
+      ${isOwner() ? `<details class="fold"><summary class="small">Import recipes from a file</summary><input type="file" id="recfile" aria-label="Recipes file" accept=".json,application/json" multiple><button class="btn line" data-a="recimport" style="margin-top:8px">Import</button><p class="small muted">Same names are updated, not doubled.</p></details>` : ""}</div>`;
   }
   async function alertsView() {
     const a = await get("/api/hh/alerts");
@@ -1135,7 +1174,16 @@
         if (sheet.open) sheet.close(); toast(on ? "Back on the schedule from today." : "Removed from the schedule from today."); return softRefresh();
       }
       if (a === "cookadd") return openCookAdd(b.dataset.once ? {} : { weekday: b.dataset.d != null ? +b.dataset.d : null });
-      if (a === "pickrecipe") return showPicked(+id);
+      if (a === "pickrecipe") return showPicked(id);
+      if (a === "ouradd") { await openCookAdd({}); return showPicked(id); }
+      if (a === "ouractive") { await api("POST", "/api/hh/recipes/" + id, { active: b.dataset.v === "1" }); RECIPES = null; return softRefresh(); }
+      if (a === "recimport") { const fi = $("#recfile"); if (!fi.files.length) return toast("Choose the file first."); b.disabled = true;
+        try { let n = 0; for (const file of fi.files) { const d = JSON.parse(await file.text()); if (d.format !== "home-tasks-recipes-v1") throw new Error("This is not a recipes file.");
+            for (const r of d.recipes) { const fd = new FormData(); const { photo_files, photos, ...data } = r; data.source = d.source || "";
+              fd.append("@jsonPayload", JSON.stringify(data));
+              for (const p of photo_files || []) fd.append("photos", await (await fetch(p.data)).blob(), p.name);
+              await api("POST", "/api/hh/recipes", fd); n++; toast(`Imported ${n}…`); } }
+          toast(`Imported ${n} recipes.`); RECIPES = null; softRefresh(); } catch (err) { showErr(err); } finally { b.disabled = false; } return; }
       if (a === "cookback") { const pre = JSON.parse(sheet.dataset.cook || "{}"); delete pre.recipe; return openCookAdd(pre); }
       if (a === "mealedit") { const x = (await get("/api/hh/meals")).items.find((y) => y.id === id);
         return openSheet(`<form><h2 id="sheetT">${h(x.meal)}: ${h(x.recipe_name)}</h2><p class="small muted">${x.date ? fmtDay(x.date, true) : "Every " + DAYS[x.weekday]}</p>

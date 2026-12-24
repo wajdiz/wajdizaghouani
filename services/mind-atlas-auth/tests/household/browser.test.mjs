@@ -421,6 +421,37 @@ test("Cooking: pick a recipe from Dorm Kitchen Atlas for every Monday dinner; sh
   await q.context().close();
 });
 
+test("Our recipes: admin imports the recipes file with photos; the photos show and a dish goes on the menu", async () => {
+  const ow = await tok(S.owner);
+  const file = path.join(process.env.TMPDIR || "/tmp", "hh_our_recipes_test.json");
+  fs.writeFileSync(file, JSON.stringify({ format: "home-tasks-recipes-v1", source: "test plan", recipes: [{ name: "Shakshouka and oats", tl_name: "Shakshouka at oats", meal: "Breakfast", base: 1, time: 10,
+    ingredients: [{ name: "Eggs", amount: "1 whole egg + 4 egg whites", tl: "Itlog" }], steps: ["Chop the tomato."], tl_steps: ["Hiwain ang kamatis."], note: "", tl_note: "",
+    photo_files: [{ name: "a.jpg", data: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDOooor5s+4P//Z" }, { name: "b.jpg", data: "data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAgGBgcGBQgHBwcJCQgKDBQNDAsLDBkSEw8UHRofHh0aHBwgJC4nICIsIxwcKDcpLDAxNDQ0Hyc5PTgyPC4zNDL/2wBDAQkJCQwLDBgNDRgyIRwhMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjL/wAARCAAIAAgDASIAAhEBAxEB/8QAHwAAAQUBAQEBAQEAAAAAAAAAAAECAwQFBgcICQoL/8QAtRAAAgEDAwIEAwUFBAQAAAF9AQIDAAQRBRIhMUEGE1FhByJxFDKBkaEII0KxwRVS0fAkM2JyggkKFhcYGRolJicoKSo0NTY3ODk6Q0RFRkdISUpTVFVWV1hZWmNkZWZnaGlqc3R1dnd4eXqDhIWGh4iJipKTlJWWl5iZmqKjpKWmp6ipqrKztLW2t7i5usLDxMXGx8jJytLT1NXW19jZ2uHi4+Tl5ufo6erx8vP09fb3+Pn6/8QAHwEAAwEBAQEBAQEBAQAAAAAAAAECAwQFBgcICQoL/8QAtREAAgECBAQDBAcFBAQAAQJ3AAECAxEEBSExBhJBUQdhcRMiMoEIFEKRobHBCSMzUvAVYnLRChYkNOEl8RcYGRomJygpKjU2Nzg5OkNERUZHSElKU1RVVldYWVpjZGVmZ2hpanN0dXZ3eHl6goOEhYaHiImKkpOUlZaXmJmaoqOkpaanqKmqsrO0tba3uLm6wsPExcbHyMnK0tPU1dbX2Nna4uPk5ebn6Onq8vP09fb3+Pn6/9oADAMBAAIRAxEAPwDOooor5s+4P//Z" }] }] }));
+  const p = await page({ auth: ow });
+  await p.goto(url(SUNDAY, "#cook"));
+  await p.getByRole("heading", { name: /Our recipes/ }).waitFor();
+  await p.getByText("Import recipes from a file").click();
+  await p.locator("#recfile").setInputFiles(file);
+  await p.getByRole("button", { name: "Import" }).click();
+  await p.getByText("Imported 1 recipes.").waitFor();
+  await p.getByRole("button", { name: "Shakshouka and oats" }).waitFor();
+  await p.waitForFunction(() => [...document.querySelectorAll("img[data-rphoto]")].some((i) => i.src.startsWith("blob:") && i.naturalWidth > 0));
+  await p.getByRole("button", { name: "Shakshouka and oats" }).click();
+  await p.getByText(/Our recipe · Breakfast/).waitFor();
+  await p.locator("dialog figure.dish img").waitFor();
+  await p.locator("dialog").getByRole("button", { name: "Add to the menu" }).click();
+  await p.getByText("Added to the menu. It starts today.").waitFor();
+  await p.context().close();
+  // she sees the photo and the Tagalog step on the cooking job
+  const q = await page({ auth: await tok(S.hk) });
+  await q.goto(url(SUNDAY, "#today"));
+  await q.getByText(/Breakfast: Shakshouka and oats/).first().click();
+  await q.getByText(/Photo from our meal plan/).waitFor();
+  await q.getByText("Hiwain ang kamatis.").waitFor();
+  await q.waitForFunction(() => { const i = document.querySelector("figure.dish img"); return i && i.src.startsWith("blob:"); });
+  await q.context().close();
+});
+
 test("Phone alerts page: turn pop-ups on and see how to connect the phone", async () => {
   const hk = await tok(S.hk);
   const p = await page({ auth: hk });
