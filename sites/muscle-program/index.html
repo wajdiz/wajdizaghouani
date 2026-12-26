@@ -284,6 +284,10 @@ const SPLITS={
  ul6:{name:'Upper / Lower, 6 days',tag:'Friday is the only rest day',per:6,days:[['U1','Upper 1'],['L1','Lower 1'],['U2','Upper 2'],['U3','Upper 3'],['L2','Lower 2'],['U4','Upper 4']],
   why:'Chest, back and legs are trained twice a week, in shorter sessions than the full-body day. Arms and shoulders appear in every upper session, so they get the most sets. Watch the wrist and shoulder cautions on each upper day.',
   week:['Training days: Saturday Upper 1, Sunday Lower 1, Monday Upper 2, Tuesday Upper 3, Wednesday Lower 2, Thursday Upper 4.','Rest: Friday is the only rest day, so keep it fully off.','Cardio classes: one or two a week, on a training day.'],
+  time:'Allow about 60 to 75 minutes.'},
+ ul5:{name:'Upper / Lower, 5 days',tag:'Saturday to Wednesday, back to back',per:5,ws:6,byDay:{6:'U1',0:'L1',1:'U2',2:'L2',3:'U3'},days:[['U1','Upper 1'],['L1','Lower 1'],['U2','Upper 2'],['L2','Lower 2'],['U3','Upper 3']],
+  why:'Five days in a row, alternating upper and lower, with Thursday and Friday off. Upper body three times a week and legs twice. The log opens on the right day for the date.',
+  week:['Training days: Saturday Upper 1, Sunday Lower 1, Monday Upper 2, Tuesday Lower 2, Wednesday Upper 3.','Rest: Thursday and Friday, so you start each week fresh.','Weeks run Saturday to Friday in the log, so the weekly counts match this layout.','Cardio classes: one or two a week, on a rest day or after a lower day.'],
   time:'Allow about 60 to 75 minutes.'}
 };
 const DAYLAB={};for(const k in SPLITS)for(const d of SPLITS[k].days)DAYLAB[d[0]]=d[1];
@@ -579,7 +583,7 @@ const MG={legpress:'Quads',legext:'Quads',pecdeck:'Chest',press:'Chest',inclinep
 for(const [id,,,m] of T3)if(T3MG[m])MG['3d-'+id]=T3MG[m];
 const MORDER=['Chest','Lats','Upper back','Side shoulders','Rear shoulders','Front shoulders','Biceps','Triceps','Quads','Hamstrings','Glutes','Calves','Abs'];
 const addD=(d,n)=>iso(new Date(toDate(d).getTime()+n*864e5));
-const weekStart=d=>addD(d,-toDate(d).getDay());
+const weekStart=d=>{const w=(typeof SET!=='undefined'&&SPLITS[SET.split]&&SPLITS[SET.split].ws)||0;return addD(d,-((toDate(d).getDay()-w+7)%7))};
 function hardSets(from,to){const m={};for(const e of entries()){if(e.r==null||e.d<from||e.d>to||isHold(e.ex))continue;const g=MG[e.ex];if(!g)continue;const o=m[g]=m[g]||{all:0,hard:0,rated:0};o.all++;if(e.rir!=null){o.rated++;if(e.rir<=1)o.hard++}}return m}
 function hardSetsHtml(){const ws=weekStart(today()),m=hardSets(ws,addD(ws,6)),prev=hardSets(addD(ws,-7),addD(ws,-1));
  return '<h2>Hard sets this week</h2><div class="card">'+MORDER.map(g=>{const o=m[g]||{all:0,hard:0,rated:0},pv=prev[g]||{hard:0};
@@ -686,7 +690,8 @@ function week(d){if(!SET.start)return null;const n=Math.floor((toDate(d)-toDate(
 let tab=(location.hash||'').slice(1);if(!['today','history','body','best','program'].includes(tab))tab='today';
 let curDate=today(),curDay=null,chartEx=null;
 const split=()=>SPLITS[SET.split]||SPLITS.full;
-function pickDay(){const ds=split().days.map(d=>d[0]),s=sessions().filter(x=>ds.includes(x.day));const t=s.find(x=>x.d===curDate);if(t)return t.day;
+function pickDay(){const sp=split(),ds=sp.days.map(d=>d[0]),s=sessions().filter(x=>ds.includes(x.day));const t=s.find(x=>x.d===curDate);if(t)return t.day;
+ if(sp.byDay&&sp.byDay[toDate(curDate).getDay()])return sp.byDay[toDate(curDate).getDay()];
  const prev=s.find(x=>x.d<curDate);return prev?ds[(ds.indexOf(prev.day)+1)%ds.length]:ds[0]}
 curDay=pickDay();
 const view=document.getElementById('view');
@@ -982,7 +987,7 @@ function dayList(d){return PROGRAM[d].map(e=>'<details class="sess"><summary><b>
 function renderProgram(){
  const sp=split(),cur=SPLITS[SET.split]?SET.split:'full';
  view.innerHTML='<h2>Choose your split</h2>'+Object.keys(SPLITS).map(k=>'<button type="button" class="splitc" data-split="'+k+'" aria-pressed="'+(k===cur)+'"><b>'+SPLITS[k].name+'</b><span class="tag">'+SPLITS[k].tag+'</span><p>'+SPLITS[k].why+'</p></button>').join('')+
-  '<p class="note" style="margin:0 0 4px">Both splits use the same exercises, so your history carries over when you switch. Studies that compare splits find about the same muscle growth when the weekly sets are equal, so no split is proven best for a body type. These two are the ones that fit the evidence: each muscle trained at least twice a week, with sets you can take close to failure. Push, pull, legs and one-muscle-a-day splits are left out: they train each muscle once a week unless you lift six days, which is less than the two or three times that works best.</p>'+
+  '<p class="note" style="margin:0 0 4px">All splits use the same exercises, so your history carries over when you switch. Studies that compare splits find about the same muscle growth when the weekly sets are equal, so no split is proven best for a body type. These are the ones that fit the evidence: each muscle trained at least twice a week, with sets you can take close to failure. Push, pull, legs and one-muscle-a-day splits are left out: they train each muscle once a week unless you lift six days, which is less than the two or three times that works best.</p>'+
   '<h2>Weekly layout</h2><div class="card"><p>'+sp.name+', for four weeks. '+sp.time+'</p><ul class="rules">'+sp.week.map(x=>'<li>'+x+'</li>').join('')+'</ul>'+
   '<div class="f" style="margin-top:12px"><label class="wide">Program start date<input type="date" id="start" value="'+(SET.start||'')+'" max="'+today()+'"></label></div></div>'+
   '<h2>If you do not feel the stretch</h2><div class="card"><ul class="rules">'+
