@@ -10,18 +10,95 @@ const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const NAME={};for(const t of T3)NAME[t[0]]=t[1];
 const nm=id=>NAME[id]||id;
 
+/* focus: Cardio, HIIT, Tabata, Strength, Core, Mobility. equip: None, Dumbbells, Kettlebell, Bands, Suspension, Pull-up bar, Jump rope, Gym, Cardio machine.
+   recov: breaks are easy active recovery (keep moving). */
+const W=(id,name,focus,equip,level,work,rest,rounds,brk,ex,note,x)=>Object.assign({id,name,focus,equip,level,work,rest,rounds,brk,ex,note},x||{});
+const R={recov:1};
 const PRESETS=[
- {id:'burn',name:'Full body burner',note:'No equipment. Cardio and strength mixed.',work:45,rest:15,rounds:3,brk:60,ex:['jumping-jack','bodyweight-squat','push-up','mountain-climber','bodyweight-reverse-lunge','glute-bridge','burpee','high-knees-running','front-plank-on-elbows']},
- {id:'db',name:'Dumbbell strength circuit',note:'One pair of dumbbells. Pick a weight you can move well for the whole interval.',work:40,rest:20,rounds:3,brk:60,ex:['dumbbell-goblet-squat','floor-press','dumbbell-single-arm-row','dumbbell-reverse-lunge','standing-dumbbell-overhead-press','dumbbell-stiff-leg-deadlift','dumbbell-curl','dumbbell-tricep-kickback']},
- {id:'gym',name:'Gym machines circuit',note:'Move from machine to machine. Set each one up before you start.',work:45,rest:20,rounds:3,brk:90,ex:['machine-leg-press','machine-chest-press','lat-pulldown','machine-lateral-raise','seated-leg-curl','cable-rope-pushdown','cable-rope-face-pulls','machine-crunch']},
- {id:'legs',name:'Lower body intervals',note:'No equipment. Legs and glutes, with some jumping.',work:40,rest:20,rounds:3,brk:60,ex:['jump-squats','bodyweight-reverse-lunge','glute-bridge','skater-bound','wall-sit','bodyweight-alternating-lateral-lunge','tuck-jump','single-leg-glute-bridge']},
- {id:'upper',name:'Upper body, no equipment',note:'Push-ups, dips on a bench or chair, and back work on the floor.',work:40,rest:20,rounds:3,brk:60,ex:['push-up','pike-push-up','bench-dips','supermans','wide-push-up','prone-y-t-raises','diamond-push-ups','bear-crawl']},
- {id:'core',name:'Core 15',note:'No equipment. Short and steady.',work:30,rest:15,rounds:2,brk:45,ex:['crunches','dead-bug','bodyweight-russian-twist','reverse-crunch','elbow-side-plank','v-up','hollow-body-hold','front-plank-on-elbows']},
- {id:'easy',name:'Low impact, joint friendly',note:'No jumping. Good for a first try or a lighter day.',work:40,rest:20,rounds:2,brk:60,ex:['bodyweight-box-squat','incline-push-up','glute-bridge','bodyweight-step-up','dead-bug','bodyweight-reverse-lunge','supermans','wall-sit']}
+ // Cardio for VO2 max and heart health
+ W('c44home','4x4 intervals at home','Cardio','None','Advanced',60,0,4,180,['high-knees-running','jumping-jack','mountain-climber','squat-thrusts'],'The Norwegian 4x4: four hard 4-minute blocks, each followed by 3 minutes of easy movement. One of the best-studied ways to raise VO2 max. Hard means you can only say a few words.',R),
+ W('c44run','4x4 intervals, treadmill','Cardio','Cardio machine','Advanced',240,0,4,180,['running-intervals'],'Four 4-minute hard runs (or steep fast walks) with 3 minutes of easy walking between. Once or twice a week is enough for VO2 max.',R),
+ W('c44bike','4x4 intervals, bike','Cardio','Cardio machine','Intermediate',240,0,4,180,['cycling-intervals'],'Four 4-minute hard efforts on the bike with 3 easy minutes between. Kind to the knees and back.',R),
+ W('c44row','4x4 intervals, rower','Cardio','Cardio machine','Advanced',240,0,4,180,['rowing-intervals'],'Four 4-minute hard rows with 3 easy minutes between. Works legs, back and arms together.',R),
+ W('c44ell','4x4 intervals, elliptical','Cardio','Cardio machine','Intermediate',240,0,4,180,['elliptical'],'The 4x4 on a low-impact machine: good if running hurts your joints.',R),
+ W('cz2walk','Steady cardio: incline walk','Cardio','Cardio machine','Beginner',600,0,3,0,['incline-treadmill-walk'],'30 minutes at a pace where you can still talk in full sentences (zone 2). Regular steady cardio like this builds heart fitness and helps blood fats, mainly by raising HDL and lowering triglycerides. Aim for 150 minutes or more a week in total.'),
+ W('cz2bike','Steady cardio: bike','Cardio','Cardio machine','Beginner',600,0,3,0,['steady-state-ride'],'30 minutes of easy-to-moderate cycling where you can still talk. Builds the aerobic base that intervals sit on.'),
+ W('cz2ell','Steady cardio: elliptical','Cardio','Cardio machine','Beginner',600,0,3,0,['elliptical'],'30 minutes at talking pace, no impact on the joints.'),
+ W('cz2row','Steady cardio: rower','Cardio','Cardio machine','Intermediate',600,0,3,0,['steady-state-rowing-machine'],'30 minutes of steady rowing at talking pace. Keep the stroke long and smooth.'),
+ W('cz2stair','Steady cardio: stair climber','Cardio','Cardio machine','Intermediate',600,0,2,0,['stair-climber'],'20 minutes on the stair climber at a pace you can hold. Hands light on the rails.'),
+ W('cz2home','Steady cardio at home, low impact','Cardio','None','Beginner',60,0,5,0,['step-up-with-knee-drive','shadow-boxing','heel-and-toe-walks','bodyweight-squat','walking-knee-hugs','bodyweight-alternating-lateral-lunge'],'30 minutes of non-stop easy movement with no jumping. Keep a pace where you can talk. A stair or a low step is enough for the step-ups.'),
+ W('cbox','Shadow boxing cardio','Cardio','None','Beginner',45,15,4,60,['shadow-boxing','jumping-jack','shadow-boxing','bodyweight-squat','shadow-boxing','mountain-climber'],'Punch, move your feet, keep the hands up. Easy to start, hard to stop.'),
+ W('crun','Running 30/30','Cardio','Cardio machine','Intermediate',30,0,12,30,['treadmill-run'],'12 fast 30-second runs with 30 seconds of walking between. A simple VO2 max session if 4-minute blocks feel too long.',R),
+ W('cbike','Bike sprints','Cardio','Cardio machine','Advanced',20,0,10,40,['cycling-sprint'],'10 all-out 20-second sprints with 40 easy seconds between.',R),
+ W('cair','Air bike intervals','Cardio','Cardio machine','Advanced',30,0,8,60,['assault-bike'],'8 hard 30-second efforts on the air bike with a minute of easy pedalling between.',R),
+ W('cerg','Ski erg intervals','Cardio','Cardio machine','Intermediate',45,0,10,45,['ski-erg'],'10 rounds of 45 seconds hard, 45 seconds easy. Pull with the whole body, hinge at the hips.',R),
+ W('cmix','Cardio machine mix','Cardio','Cardio machine','Intermediate',180,60,2,120,['treadmill-run','rowing-intervals','assault-bike','ski-erg'],'Three hard minutes on each machine, twice round. Move between machines during the rest.'),
+ W('crope','Jump rope intervals','Cardio','Jump rope','Intermediate',45,0,10,15,['jump-rope'],'10 rounds of 45 seconds skipping, 15 seconds rest. Small jumps, soft knees, turn the rope with the wrists.',R),
+ W('cropemix','Jump rope and core','Cardio','Jump rope','Intermediate',40,20,3,60,['jump-rope','dead-bug','jump-rope','front-plank-on-elbows','jump-rope','bicycle-crunches'],'Skipping for the heart, with core work in between to catch your breath.'),
+ W('cgym','Gym cardio circuit','Cardio','Gym','Advanced',45,15,3,90,['rowing-sprint','battle-ropes','assault-bike','sled-push-pull','ski-erg','box-jump'],'A hard conditioning circuit on the gym\'s cardio kit. Big efforts, short rests.'),
+ // HIIT (station style)
+ W('burn','Full body burner','HIIT','None','Intermediate',45,15,3,60,['jumping-jack','bodyweight-squat','push-up','mountain-climber','bodyweight-reverse-lunge','glute-bridge','burpee','high-knees-running','front-plank-on-elbows'],'No equipment. Cardio, strength and core mixed.'),
+ W('hbeg','Beginner HIIT','HIIT','None','Beginner',30,30,2,60,['jumping-jack','bodyweight-box-squat','incline-push-up','glute-bridge','bird-dog','bodyweight-reverse-lunge','dead-bug','front-plank-on-elbows'],'Easy to start: no jumping beyond jumping jacks, and as much rest as work. A chair helps for the box squat and incline push-up.'),
+ W('easy','Low impact, joint friendly','HIIT','None','Beginner',40,20,2,60,['bodyweight-box-squat','incline-push-up','glute-bridge','bodyweight-step-up','dead-bug','bodyweight-reverse-lunge','supermans','wall-sit'],'No jumping. Good for a first try or a lighter day.'),
+ W('legs','Lower body intervals','HIIT','None','Intermediate',40,20,3,60,['jump-squats','bodyweight-reverse-lunge','glute-bridge','skater-bound','wall-sit','bodyweight-alternating-lateral-lunge','tuck-jump','single-leg-glute-bridge'],'No equipment. Legs and glutes, with some jumping.'),
+ W('hplyo','Athletic jumps','HIIT','None','Advanced',30,30,3,90,['broad-jump','skater-bound','tuck-jump','pogo-hops','single-leg-hop','burpee','vertical-jump','squat-thrusts'],'Power and speed. Land softly and quietly. Stop if your knees or Achilles complain.'),
+ W('hcore','Cardio and core','HIIT','None','Intermediate',40,20,3,60,['high-knees-running','v-up','mountain-climber','bicycle-crunches','burpee','hollow-body-hold','skater-bound','elbow-side-plank'],'Each cardio burst is followed by a core move, so you keep working while your heart rate settles.'),
+ W('hpush','Push-ups, dips and cardio','HIIT','None','Intermediate',40,20,3,60,['push-up','jumping-jack','bench-dips','mountain-climber','pike-push-up','high-knees-running','diamond-push-ups','burpee'],'Muscle for chest, shoulders and triceps, with cardio between. A chair or bench for the dips.'),
+ W('hdb','Dumbbell HIIT','HIIT','Dumbbells','Intermediate',40,20,3,60,['dumbbell-thruster','dumbbell-reverse-lunge','dumbbell-single-arm-row','burpee','dumbbell-goblet-squat','standing-dumbbell-overhead-press','mountain-climber','dumbbell-stiff-leg-deadlift'],'One pair of dumbbells. Pick a weight you can move well for the whole interval.'),
+ W('hkb','Kettlebell HIIT','HIIT','Kettlebell','Intermediate',40,20,3,60,['kettlebell-swing','kettlebell-goblet-squat','kettlebell-push-press','kettlebell-renegade-rows','kettlebell-thruster','kettlebell-romanian-deadlift','mountain-climber','kettlebell-halo'],'One kettlebell. Swings drive the heart rate, the rest build strength.'),
+ W('hgym','Gym conditioning, F45 style','HIIT','Gym','Advanced',45,15,3,90,['assault-bike','wall-ball','battle-ropes','kettlebell-swing','rowing-sprint','sled-push-pull','box-jump','ski-erg'],'Stations across the gym. Set everything up before you start.'),
+ W('hsusp','Suspension trainer circuit','HIIT','Suspension','Intermediate',40,20,3,60,['suspension-squat-row','suspension-chest-press','suspension-row','suspension-lunge','suspension-mountain-climber','suspension-hamstring-curl','suspension-knee-tuck','suspension-y-raise'],'TRX-style straps. Walk your feet forward to make each move harder.'),
+ W('hband','Resistance band circuit','HIIT','Bands','Beginner',40,20,3,60,['band-squat','band-row','band-overhead-press','band-romanian-deadlift','band-curl','band-tricep-kickbacks','band-glute-bridge','band-wood-chopper'],'Long resistance bands. Good for home or travel.'),
+ // More station workouts at home
+ W('h20','20-minute express','HIIT','None','Intermediate',40,20,2,60,['burpee','push-up','jump-squats','bicycle-crunches','mountain-climber','bench-dips','skater-bound','front-plank-on-elbows','high-knees-running','glute-bridge'],'Ten stations, twice round. Quick and complete.'),
+ W('h45','45-minute marathon','HIIT','None','Advanced',45,15,3,90,['jumping-jack','bulgarian-split-squat','push-up','mountain-climber','single-legged-romanian-deadlifts','bench-dips','burpee','v-up','skater-bound','pike-push-up','tuck-jump','elbow-side-plank','high-knees-running','cossack-squat','diamond-push-ups','hollow-body-hold'],'Sixteen stations, three rounds: a long session in the spirit of an F45 class.'),
+ W('hpyr','Pyramid burner','HIIT','None','Intermediate',30,15,4,60,['squat-thrusts','bodyweight-squat','push-up','reverse-crunch','high-knees-running','walking-lunge','bear-crawl','bird-dog'],'Short intervals, four rounds. Try to keep the same pace in round four as in round one.'),
+ W('hhotel','Hotel room workout','HIIT','None','Beginner',40,20,3,60,['bodyweight-squat','incline-push-up','bodyweight-reverse-lunge','bench-dips','glute-bridge','dead-bug','jumping-jack','front-plank-on-elbows'],'Quiet enough for a hotel room: a bed or chair is all you need.'),
+ W('hquiet','No-jump apartment HIIT','HIIT','None','Intermediate',40,20,3,60,['squat-thrusts','shadow-boxing','bodyweight-alternating-reverse-lunges','push-up','mountain-climber','cossack-squat','bear-crawl','bicycle-crunches'],'Hard, but with no jumping, so the neighbours stay happy.'),
+ W('hcard','Deck of moves','HIIT','None','Intermediate',35,15,3,60,['burpee','wide-push-up','jump-squats','supermans','skater-bound','decline-push-up','mountain-climber','single-leg-glute-bridge','tuck-jump','v-up'],'Ten different moves so no muscle gets bored.'),
+ W('hboxing','Fight conditioning','HIIT','None','Intermediate',60,15,3,60,['shadow-boxing','squat-thrusts','shadow-boxing','push-up','shadow-boxing','bicycle-crunches'],'One-minute boxing rounds with strength and core between.'),
+ W('hrun','Run and bodyweight','HIIT','Cardio machine','Intermediate',60,15,3,60,['treadmill-run','push-up','treadmill-run','bodyweight-reverse-lunge','treadmill-run','front-plank-on-elbows'],'Treadmill runs alternating with floor work, as in a hybrid class.'),
+ W('hrow','Row and bodyweight','HIIT','Cardio machine','Intermediate',60,15,3,60,['rowing-intervals','push-up','rowing-intervals','jump-squats','rowing-intervals','v-up'],'Rower intervals alternating with floor work.'),
+ W('hdbcore','Dumbbells and core','HIIT','Dumbbells','Intermediate',40,20,3,60,['dumbbell-goblet-squat','dead-bug','standing-dumbbell-overhead-press','bicycle-crunches','dumbbell-reverse-lunge','front-plank-on-elbows','dumbbell-single-arm-row','reverse-crunch'],'Every dumbbell move is followed by a core move.'),
+ W('tpush','Tabata: push-up challenge','Tabata','None','Advanced',20,10,4,60,['push-up','high-knees-running','wide-push-up','jumping-jack','diamond-push-ups','mountain-climber'],'Push-up variations alternating with cardio. Drop to the knees when form slips.'),
+ W('tquick','Tabata 12','Tabata','None','Intermediate',20,10,4,60,['burpee','front-plank-on-elbows','jump-squats','bicycle-crunches'],'Two Tabata blocks, about 12 minutes in all.'),
+ // Tabata: 20 seconds work, 10 seconds rest, alternating two moves
+ W('tcc','Tabata: cardio and core','Tabata','None','Intermediate',20,10,4,60,['jump-squats','front-plank-on-elbows','high-knees-running','bicycle-crunches','mountain-climber','v-up','burpee','dead-bug'],'Tabata timing: 20 seconds all-out, 10 seconds rest. A cardio move alternates with a core move, four times round, so each block is 4 minutes.'),
+ W('tcm','Tabata: cardio and muscle','Tabata','None','Intermediate',20,10,4,60,['burpee','push-up','skater-bound','bench-dips','jumping-jack','pike-push-up','squat-thrusts','diamond-push-ups'],'20 seconds on, 10 off. Cardio alternates with push-ups and dips for chest, shoulders and triceps. A chair or bench for the dips.'),
+ W('tfull','Tabata: full body','Tabata','None','Advanced',20,10,4,60,['burpee','hollow-body-hold','jump-squats','push-up','mountain-climber','single-leg-glute-bridge','tuck-jump','bench-dips'],'Cardio, core and muscle in one hard 20-minute session.'),
+ W('tbeg','Tabata for beginners','Tabata','None','Beginner',20,10,3,90,['jumping-jack','dead-bug','bodyweight-squat','incline-push-up','high-knees-running','glute-bridge'],'The same 20/10 timing with gentler moves and fewer rounds.'),
+ W('tlegs','Tabata: legs and core','Tabata','None','Advanced',20,10,4,60,['jump-squats','hollow-body-hold','skater-bound','reverse-crunch','bodyweight-alternating-reverse-lunges','elbow-side-plank','pogo-hops','v-up'],'Leg power alternating with core holds.'),
+ W('tkb','Tabata: kettlebell','Tabata','Kettlebell','Intermediate',20,10,4,60,['kettlebell-swing','front-plank-on-elbows','kettlebell-goblet-squat','push-up','kettlebell-thruster','dead-bug'],'Kettlebell moves alternate with bodyweight core and push-ups.'),
+ W('tdb','Tabata: dumbbells','Tabata','Dumbbells','Intermediate',20,10,4,60,['dumbbell-thruster','bicycle-crunches','dumbbell-reverse-lunge','push-up','dumbbell-single-arm-row','mountain-climber'],'Dumbbell work alternating with core and push-ups.'),
+ W('trope','Tabata: jump rope and core','Tabata','Jump rope','Intermediate',20,10,4,60,['jump-rope','front-plank-on-elbows','jump-rope','bicycle-crunches','jump-rope','hollow-body-hold'],'Skipping alternating with core.'),
+ // Strength, mostly bodyweight
+ W('upper','Upper body, no equipment','Strength','None','Intermediate',40,20,3,60,['push-up','pike-push-up','bench-dips','supermans','wide-push-up','prone-y-t-raises','diamond-push-ups','bear-crawl'],'Push-ups, dips on a bench or chair, and back work on the floor.'),
+ W('sbeg','Bodyweight strength, beginner','Strength','None','Beginner',40,20,2,60,['bodyweight-box-squat','bodyweight-knee-push-ups','glute-bridge','towel-doorframe-row','bodyweight-reverse-lunge','bird-dog','wall-sit','dead-bug'],'Builds a base: squats, push-ups from the knees, rows with a towel round a door frame, and core.'),
+ W('slegs','Legs and glutes, no equipment','Strength','None','Intermediate',45,15,3,60,['bulgarian-split-squat','single-leg-glute-bridge','cossack-squat','walking-lunge','single-legged-romanian-deadlifts','wall-sit','single-leg-standing-calf-raise','frog-pump'],'One-leg work makes bodyweight hard enough to build muscle. A chair for the split squats.'),
+ W('spush','Push-ups and dips ladder','Strength','None','Advanced',40,20,3,90,['push-up','bench-dips','decline-push-up','archer-push-up','pike-push-up','diamond-push-ups','hollow-body-hold'],'Chest, shoulders and triceps with push-up variations from hard to harder, and a core hold to finish each round.'),
+ W('sbar','Pull-up bar strength','Strength','Pull-up bar','Advanced',40,20,3,90,['pull-ups','push-up','chin-ups','parallel-bar-dips','hanging-knee-raises','bulgarian-split-squat','dead-hang'],'A bar for pull-ups and dips. Use foot-assisted pull-ups if full ones are not there yet.'),
+ W('sbarb','Pull-up bar, beginner','Strength','Pull-up bar','Beginner',30,30,2,90,['foot-assisted-pull-up','incline-push-up','scapular-pull-up','bench-dips','dead-hang','dead-bug'],'Builds up to your first pull-up.'),
+ W('db','Dumbbell strength circuit','Strength','Dumbbells','Intermediate',40,20,3,60,['dumbbell-goblet-squat','floor-press','dumbbell-single-arm-row','dumbbell-reverse-lunge','standing-dumbbell-overhead-press','dumbbell-stiff-leg-deadlift','dumbbell-curl','dumbbell-tricep-kickback'],'One pair of dumbbells. Pick a weight you can move well for the whole interval.'),
+ W('dbbeg','Dumbbell basics','Strength','Dumbbells','Beginner',30,30,2,60,['dumbbell-goblet-squat','floor-press','dumbbell-stiff-leg-deadlift','standing-dumbbell-overhead-press','dumbbell-curl','dead-bug'],'Six key moves with light dumbbells and plenty of rest.'),
+ W('skb','Kettlebell strength','Strength','Kettlebell','Intermediate',45,30,3,90,['kettlebell-goblet-squat','kettlebell-single-arm-row','kettlebell-floor-press','kettlebell-romanian-deadlift','single-arm-kettlebell-military-press-to-side','kettlebell-walking-lunges','kettlebell-suitcase-carry','kettlebell-halo'],'One kettlebell, slower and heavier than the HIIT version.'),
+ W('gym','Gym machines circuit','Strength','Gym','Intermediate',45,20,3,90,['machine-leg-press','machine-chest-press','lat-pulldown','machine-lateral-raise','seated-leg-curl','cable-rope-pushdown','cable-rope-face-pulls','machine-crunch'],'Move from machine to machine. Set each one up before you start.'),
+ W('ssusp','Suspension strength','Strength','Suspension','Intermediate',45,20,3,60,['suspension-squat','suspension-feet-elevated-push-up','suspension-inverted-row','suspension-lunge','suspension-standing-triceps-extension','suspension-biceps-curl','suspension-pike','suspension-side-plank'],'Straps only. Body angle sets the difficulty.'),
+ // Core
+ W('core','Core 15','Core','None','Intermediate',30,15,2,45,['crunches','dead-bug','bodyweight-russian-twist','reverse-crunch','elbow-side-plank','v-up','hollow-body-hold','front-plank-on-elbows'],'No equipment. Short and steady.'),
+ W('cbas','Core basics','Core','None','Beginner',30,30,2,60,['dead-bug','bird-dog','front-plank-on-elbows','glute-bridge','elbow-side-plank','crunches'],'The core moves that protect the back: start here.'),
+ W('cadv','Core, advanced','Core','None','Advanced',45,15,3,60,['v-up','hollow-body-hold','body-saw','bicycle-crunches','copenhagen-plank','rkc-plank','reverse-crunch','mountain-climber'],'Hard holds and full-range moves. A bench or chair for the Copenhagen plank.'),
+ W('chang','Hanging core','Core','Pull-up bar','Advanced',30,30,3,60,['hanging-knee-raises','hollow-body-hold','hanging-leg-raise','elbow-side-plank','toes-to-bar','dead-bug'],'Hanging work alternating with floor core.'),
+ // Mobility and recovery
+ W('mob','Mobility and recovery','Mobility','None','Beginner',45,15,1,0,['cat-camel','worlds-greatest-stretch','90-90-hip-switches','open-book-rotation','half-kneeling-hip-flexor-rock','spiderman-stretch','adductor-groin-stretch','leg-swings-front-to-back','arm-circles-front-back','quadruped-thoracic-rotation'],'Easy movement for rest days or after a workout. Breathe slowly, no pain.'),
+ W('mobw','Warm-up before training','Mobility','None','Beginner',30,0,1,0,['arm-circles-front-back','hip-circles','leg-swings-front-to-back','walking-knee-hugs','worlds-greatest-stretch','bodyweight-squat','jumping-jack','inchworm-placeholder'].filter(i=>i!=='inchworm-placeholder'),'Five minutes to get warm before any workout here.')
 ];
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const total=w=>10+w.rounds*(w.ex.length*w.work+(w.ex.length-1)*w.rest)+(w.rounds-1)*w.brk;
 
+const FOCI=['Cardio','HIIT','Tabata','Strength','Core','Mobility'], LEVELS=['Beginner','Intermediate','Advanced'];
+const EQS=['Dumbbells','Kettlebell','Bands','Suspension','Pull-up bar','Jump rope','Gym','Cardio machine'];
+const LENS=[['short','Under 20 min',0,1200],['mid','20 to 35 min',1200,2100],['long','Over 35 min',2100,1e9]];
+let flt=Object.assign({eq:'',focus:'',level:'',len:''},read('muscle-program-guided-filter',{}));
 let root=null, view='list', cur=null, opts=Object.assign({beeps:true,voice:true},read(KO,{})), q='', draft=null;
 let run=null, timer=null, lock=null, ac=null, demo=null, demoClip='', d3=null;
 
@@ -40,16 +117,27 @@ function paint(){
   const r=el();
   if(view==='list'){
     const log=read(KL,[]).slice(-5).reverse();
-    r.innerHTML=head('Guided workouts')+'<div class="gwbody"><p class="note">Station workouts: each exercise runs for a set time, then a short rest, round after round. The timer counts down in minutes and seconds, a 3D figure shows each move, beeps mark the last 5 seconds, and a voice tells you what comes next.</p>'+
-      PRESETS.concat(customs()).map(w=>'<button type="button" class="gwcard" data-w="'+esc(w.id)+'"><b>'+esc(w.name)+'</b><span>'+Math.round(total(w)/60)+' min, '+w.ex.length+' exercises, '+w.rounds+' round'+(w.rounds>1?'s':'')+'</span><small>'+esc(w.note||'Your own workout')+'</small></button>').join('')+
+    const all=PRESETS.concat(customs()), L=LENS.find(x=>x[0]===flt.len);
+    const list=all.filter(w=>(!flt.eq||(flt.eq==='none'?w.equip==='None':flt.eq==='any'?w.equip!=='None':w.equip===flt.eq))&&(!flt.focus||w.focus===flt.focus)&&(!flt.level||w.level===flt.level)&&(!L||(total(w)>=L[2]&&total(w)<L[3])));
+    const ch=(k,v,t)=>'<button type="button" class="gwchip" data-f="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+(flt[k]===v)+'">'+esc(t)+'</button>';
+    r.innerHTML=head('Guided workouts')+'<div class="gwbody"><p class="note">Station workouts like an F45 class: each exercise runs for a set time, then a short rest, round after round. A countdown in minutes and seconds, a 3D figure for each move, beeps in the last 5 seconds and a voice that says what comes next.</p>'+
+      '<details class="gwtips"><summary>Which ones for VO2 max and cholesterol?</summary><p><b>VO2 max:</b> hard intervals raise it fastest. Do one 4x4 or Tabata session a week, or two if you recover well. "Hard" means you can only say a few words.</p><p><b>Cholesterol and heart health:</b> regular steady cardio helps most, mainly by raising HDL and lowering triglycerides. Aim for at least 150 minutes a week of the Steady cardio sessions, plus two strength sessions.</p><p>If you have a heart condition, high blood pressure or chest pain when you exert yourself, check with your doctor before hard intervals.</p></details>'+
+      '<div class="gwf" role="group" aria-label="Equipment">'+ch('eq','','All')+ch('eq','none','No equipment')+ch('eq','any','Any equipment')+EQS.map(e=>ch('eq',e,e)).join('')+'</div>'+
+      '<div class="gwf" role="group" aria-label="Type">'+ch('focus','','All types')+FOCI.map(f=>ch('focus',f,f==='Cardio'?'Cardio and VO2 max':f)).join('')+'</div>'+
+      '<div class="gwf" role="group" aria-label="Difficulty">'+ch('level','','All levels')+LEVELS.map(l=>ch('level',l,l)).join('')+'</div>'+
+      '<div class="gwf" role="group" aria-label="Length">'+ch('len','','Any length')+LENS.map(x=>ch('len',x[0],x[1])).join('')+'</div>'+
+      '<p class="gwcount">'+(list.length?list.length+' workout'+(list.length>1?'s':''):'No workouts match. Clear a filter.')+'</p>'+
+      list.map(w=>'<button type="button" class="gwcard" data-w="'+esc(w.id)+'"><b>'+esc(w.name)+'</b><span>'+Math.round(total(w)/60)+' min, '+(w.focus?esc(w.focus==='Cardio'?'cardio':w.focus)+', ':'')+esc((w.level||'your level').toLowerCase())+'</span><em>'+(w.equip==='None'||!w.equip?'No equipment':esc(w.equip))+'</em><small>'+esc(w.note||'Your own workout')+'</small></button>').join('')+
       '<button type="button" class="btn pri wide" data-new>Build your own</button>'+
       (log.length?'<h3>Recent</h3><ul class="gwlog">'+log.map(l=>'<li>'+esc(l.d)+': '+esc(l.name)+', '+l.mins+' min'+(l.full?'':' (stopped early)')+'</li>').join('')+'</ul>':'')+'</div>';
   } else if(view==='setup'){
     const w=cur;
     r.innerHTML=head(w.name,true)+'<div class="gwbody"><p class="note">'+esc(w.note||'')+'</p>'+
+      (w.level?'<div class="gwf" role="group" aria-label="Difficulty">'+LEVELS.map(l=>'<button type="button" class="gwchip" data-lv="'+l+'" aria-pressed="'+((w.atLevel||w.level)===l)+'">'+l+'</button>').join('')+'</div>':'')+
       '<div class="gwset">'+step('work','Work',w.work,'s')+step('rest','Rest',w.rest,'s')+step('rounds','Rounds',w.rounds,'')+step('brk','Break between rounds',w.brk,'s')+'</div>'+
       '<p class="gwtot">Total time: <b>'+fmt(total(w))+'</b> (includes a 10 second start)</p>'+
       '<div class="gwtog"><label><input type="checkbox" data-opt="beeps"'+(opts.beeps?' checked':'')+'> Beeps</label><label><input type="checkbox" data-opt="voice"'+(opts.voice?' checked':'')+'> Voice</label></div>'+
+      '<p class="gwtot">'+(w.equip==='None'?'No equipment needed.':'Needs: '+esc(w.equip)+'.')+(w.recov?' Breaks are easy recovery: keep moving gently.':'')+'</p>'+
       '<ol class="gwlist">'+w.ex.map(i=>'<li>'+esc(nm(i))+'</li>').join('')+'</ol>'+
       '<p class="note">On iPhone, turn the ring switch off silent mode to hear the beeps. The screen stays on during the workout.</p>'+
       (w.custom?'<button type="button" class="btn quiet" data-edit>Edit exercises</button> <button type="button" class="btn quiet" data-del>Delete this workout</button>':'')+
@@ -69,7 +157,13 @@ function paint(){
 function hitsHtml(hits,qs){ return qs.length?(hits.length?hits.map(t=>'<button type="button" class="gwhit" data-add="'+esc(t[0])+'"><span>'+esc(t[1])+'</span><small>'+esc(t[2])+'</small></button>').join(''):'<p class="note">No match. Try a shorter word.</p>'):'' }
 function head(t,back,noclose){ return '<div class="gwhead">'+(back?'<button type="button" class="btn quiet" data-back>‹ Back</button>':'<span></span>')+'<h2>'+esc(t)+'</h2>'+(noclose?'<span></span>':'<button type="button" class="btn quiet" data-close>Close</button>')+'</div>' }
 function step(k,l,v,u){ return '<div class="gwstep"><span>'+l+'</span><div><button type="button" class="btn" data-dec="'+k+'" aria-label="Less '+l+'">−</button><b>'+v+(u?' '+u:'')+'</b><button type="button" class="btn" data-inc="'+k+'" aria-label="More '+l+'">+</button></div></div>' }
-const LIM={work:[10,180,5],rest:[0,120,5],rounds:[1,8,1],brk:[0,300,15]};
+const LIM={work:[10,900,5],rest:[0,120,5],rounds:[1,15,1],brk:[0,300,15]};
+/* Difficulty: each level step changes the timing from the workout's own level. */
+function levelize(w,to){ const n=LEVELS.indexOf(to)-LEVELS.indexOf(w.level||'Intermediate'), r={work:w.work,rest:w.rest,rounds:w.rounds,brk:w.brk};
+  if(w.focus==='Tabata'){ r.rounds=Math.max(2,w.rounds+n); }
+  else if(w.work>=180||w.recov){ r.rounds=Math.max(1,w.rounds+n*(w.rounds>=8?2:1)); if(w.recov&&w.work<180) r.brk=Math.max(15,w.brk-n*15); }
+  else { r.work=Math.max(15,Math.min(90,w.work+n*10)); if(w.rest>0) r.rest=Math.max(10,Math.min(60,w.rest-n*5)); r.rounds=Math.max(1,w.rounds+(n>0?1:n<0?-1:0)); }
+  return pick(r); }
 
 function onInput(e){
   if(e.target.id==='gwq'){ q=e.target.value; const qs=q.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -83,7 +177,9 @@ function onClick(e){
   if('back' in d){ if(view==='build'&&draft&&draft.from){cur=draft.from;view='setup'} else view='list'; paint(); return; }
   if(d.w){ const w=PRESETS.concat(customs()).find(x=>x.id===d.w); if(!w) return; const saved=read('muscle-program-guided-set-'+w.id,{});
     cur=Object.assign({},w,{ex:w.ex.slice()},pick(saved)); view='setup'; paint(); return; }
-  if(d.dec||d.inc){ const k=d.dec||d.inc,[lo,hi,st]=LIM[k]; cur[k]=Math.min(hi,Math.max(lo,cur[k]+(d.inc?st:-st)));
+  if(d.f!==undefined){ flt[d.f]=flt[d.f]===d.v?'':d.v; write('muscle-program-guided-filter',flt); paint(); return; }
+  if(d.lv){ const base=PRESETS.find(x=>x.id===cur.id)||cur; Object.assign(cur,levelize(base,d.lv)); cur.atLevel=d.lv; write('muscle-program-guided-set-'+cur.id,pick(cur)); paint(); return; }
+  if(d.dec||d.inc){ const k=d.dec||d.inc,[lo,hi,st0]=LIM[k], st=(k==='work'||k==='brk')&&cur[k]>=(d.inc?120:150)?30:st0; cur[k]=Math.min(hi,Math.max(lo,cur[k]+(d.inc?st:-st)));
     write('muscle-program-guided-set-'+cur.id,pick(cur)); paint(); return; }
   if('start' in d){ start(); return; }
   if('new' in d){ draft={name:'My workout',ex:[],from:null}; q=''; view='build'; paint(); return; }
@@ -136,7 +232,7 @@ function enter(k){
   r.end=Date.now()+p.s*1000; r.lastSec=null; r.paused=false;
   const w=r.w, id=w.ex[p.i], ph=document.getElementById('gwph');
   el().querySelector('.gwrun').dataset.ph=p.t;
-  ph.textContent={ready:'Get ready',work:'Work',rest:'Rest',break:'Round break'}[p.t];
+  ph.textContent={ready:'Get ready',work:'Work',rest:'Rest',break:w.recov?'Easy recovery':'Round break'}[p.t];
   document.getElementById('gwpos').textContent='Exercise '+(p.i+1)+' of '+w.ex.length+', round '+p.r+' of '+w.rounds;
   document.getElementById('gwex').textContent=(p.t==='work'?'':'Next: ')+nm(id);
   const nx=r.P.slice(k+1).find(x=>x.t==='work');
@@ -146,7 +242,7 @@ function enter(k){
   if(nx) prefetch(w.ex[nx.i]);
   if(p.t==='work'){ r.works++; beep(1320,.45); say(nm(id)+'. Go!'); }
   else if(p.t==='rest'){ beep(660,.35); say('Rest. Next: '+nm(id)); }
-  else if(p.t==='break'){ beep(660,.35); say('Round '+(p.r-1)+' done. Take a breather. Next round starts with '+nm(id)); }
+  else if(p.t==='break'){ beep(660,.35); say(w.recov?'Easy recovery. Keep moving gently. Next: '+nm(id):'Round '+(p.r-1)+' done. Take a breather. Next round starts with '+nm(id)); }
   else say('Get ready. First up: '+nm(id));
   draw();
 }
@@ -162,7 +258,7 @@ function draw(){
   document.getElementById('gwbar').style.width=Math.max(0,Math.min(100,100*(1-left/p.s)))+'%';
   let rest=Math.max(0,left); for(const x of r.P.slice(r.k+1)) rest+=x.s;
   document.getElementById('gwleft').textContent='Time left in the workout: '+fmt(rest);
-  if(!r.paused && sec!==r.lastSec){ r.lastSec=sec; if(sec>=1&&sec<=5) beep(sec===1?1100:880,.12); if(p.t==='work'&&p.s>=30&&sec===Math.ceil(p.s/2)) say('Halfway'); }
+  if(!r.paused && sec!==r.lastSec){ r.lastSec=sec; if(sec>=1&&sec<=5) beep(sec===1?1100:880,.12); if(p.t==='work'&&p.s>=30&&p.s<180&&sec===Math.ceil(p.s/2)) say('Halfway'); if(p.s>=120&&sec%60===0&&sec>0&&sec<p.s) say(sec/60+(sec===60?' minute':' minutes')+' left'); }
 }
 function pauseToggle(){
   const r=run; if(!r) return;
