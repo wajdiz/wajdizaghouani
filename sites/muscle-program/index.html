@@ -1150,6 +1150,16 @@ let tries=0;const chk=setInterval(()=>{const b=document.querySelector('#acctSlot
 </script>
 <script src="/sites/shared/atlas-account.js" data-collection="muscle_program_progress" data-prefixes="muscle-program-" data-site="Muscle Program" data-mount="#acctSlot"></script>
 <script>window.goatcounter={path:function(p){return "/wajdizaghouani"+p}}</script><script data-goatcounter="https://marsad-studio.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
-<script>(function(){try{var g=window.goatcounter,P=g&&g.path?g.path(location.pathname):location.pathname;fetch("https://marsad-studio.goatcounter.com/counter/"+encodeURIComponent(P)+".json").then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.count)return;var ar=/^ar/.test(document.documentElement.lang||""),e=document.createElement("p");e.className="gc-visits";e.style.cssText="text-align:center;font-size:12px;opacity:.65;margin:10px 0";e.textContent=ar?"زيارات هذه الصفحة: "+d.count:"Visits to this page: "+d.count;(document.querySelector("footer")||document.body).appendChild(e)}).catch(function(){})}catch(x){}})();</script>
+<script>(function(){try{var g=window.goatcounter,P=g&&g.path?g.path(location.pathname):location.pathname;fetch("https://marsad-studio.goatcounter.com/counter/"+encodeURIComponent(P)+".json").then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.count)return;var ar=/^ar/.test(document.documentElement.lang||""),e=document.createElement("p");e.className="gc-visits";e.style.cssText="text-align:center;font-size:12px;opacity:.65;margin:10px 0";e.textContent=ar?"زيارات هذه الصفحة: "+d.count:"Visits to this page: "+d.count;(document.querySelector("footer")||document.body).appendChild(e)}).catch(function(){})}catch(x){}})();
+/* ---------- self-update: an iPhone Home Screen app resumes the old page from memory, so check for a newer version when it comes back ---------- */
+const BUILD='2026-12-26b';
+let buildCheck=0;
+async function checkBuild(){if(Date.now()-buildCheck<60000||navigator.onLine===false)return;buildCheck=Date.now();
+ try{const r=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([^']+)'/);
+  if(m&&m[1]!==BUILD){const a=document.activeElement;if(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)){a.addEventListener('blur',()=>location.reload(),{once:true});return}location.reload()}}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkBuild()});
+window.addEventListener('pageshow',e=>{if(e.persisted)checkBuild()});
+setTimeout(checkBuild,3000);
+</script>
 </body>
 </html>
