@@ -142,9 +142,10 @@ label.f textarea{resize:vertical;min-height:84px;line-height:1.45}
 .face.left .fi,.face.right .fi{width:520px}
 .face.left .fi::before,.face.right .fi::before{content:"";position:absolute;inset:0;background:#0000001f;pointer-events:none;z-index:1}
 .face.floor,.face.ceil{width:calc(960px*var(--s));height:calc(520px*var(--s));left:calc(-480px*var(--s));top:calc(-260px*var(--s))}
-.face.floor{transform:rotateX(90deg) translateZ(calc(-270px*var(--s)))}
+/* floor and ceiling sit a hair outside the walls: when their planes touch the wall edges exactly, Chrome drops part of a wall */
+.face.floor{transform:rotateX(90deg) translateZ(calc(-272px*var(--s)))}
 .face.floor .fi{height:520px;background:repeating-linear-gradient(90deg,var(--floor) 0 78px,var(--floor2) 78px 80px)}
-.face.ceil{transform:rotateX(-90deg) translateZ(calc(-270px*var(--s)));background:radial-gradient(circle at 50% 50%,#fffdf2 0 9%,#f1ede2 32%,#d9d5ca 100%)}
+.face.ceil{transform:rotateX(-90deg) translateZ(calc(-272px*var(--s)));background:radial-gradient(circle at 50% 50%,#fffdf2 0 9%,#f1ede2 32%,#d9d5ca 100%)}
 .rug{position:absolute;left:230px;top:130px;width:500px;height:300px;border-radius:50%;background:radial-gradient(closest-side,var(--rug2) 0 42%,var(--rug) 43% 78%,var(--rug2) 79% 86%,var(--rug) 87%)}
 .cab{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;left:calc(-320px*var(--s));width:calc(640px*var(--s))}
 .cab.front{height:calc(130px*var(--s));top:calc(140px*var(--s));transform:translateZ(calc(-150px*var(--s)));background:linear-gradient(#7a5536,#5f4028);box-shadow:inset 0 0 0 calc(5px*var(--s)) #4a3120}
@@ -173,6 +174,10 @@ label.f textarea{resize:vertical;min-height:84px;line-height:1.45}
 .ob.pin.card .in::after{content:"";position:absolute;right:8px;top:8px;width:24px;height:28px;border:2px dotted #c92a2a;background:#ffe3e3}
 .ob.pin.doc .in{background:#fdfdfd;border:1px solid #ccc;display:grid;place-items:center;color:#667}
 .ob.pin.doc .in svg{width:50%;height:50%}
+.ob.pin.vinyl{box-shadow:none}
+.ob.pin.vinyl .in{border-radius:50%;background:radial-gradient(circle,#f1ede2 0 4%,var(--rug,#e8590c) 5% 19%,#0d0d0f 20% 22%,#26262b 23% 44%,#0d0d0f 45% 47%,#26262b 48% 70%,#0d0d0f 71% 73%,#26262b 74%);box-shadow:2px 6px 10px #0006}
+.ob.pin.screen .in{background:#14161c;border:6px solid #2b2f3a;border-radius:8px;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:700;text-align:center;line-height:1.2;padding:6px}
+.ob.pin.screen .in svg{width:34px;height:34px;display:block;margin:0 auto 4px}
 .ob.tape{background:#23262e;border-radius:6px;box-shadow:0 0 0 2px #0b0d11,0 8px 10px #0005}
 .ob.tape i{position:absolute;left:8px;right:8px;top:7px;height:20px;background:#fff7c9;border-radius:2px;font:700 12px/20px system-ui,sans-serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;color:#33270a}
 .ob.tape::before,.ob.tape::after{content:"";position:absolute;bottom:9px;width:22px;height:22px;border-radius:50%;border:5px solid #e8ebf1;background:#23262e}
@@ -201,6 +206,42 @@ label.f textarea{resize:vertical;min-height:84px;line-height:1.45}
 .linkbox{display:flex;gap:8px;margin:10px 0}
 .linkbox input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);font-size:14px}
 .textbtn{border:0;background:none;color:var(--bad);font-weight:650;cursor:pointer;padding:8px 0;text-decoration:underline}
+
+.ob.news{background:#f4f1e8;border:1px solid #c9c2b2;box-shadow:0 8px 10px #0005;font:900 15px/1.05 Georgia,"Times New Roman",serif;color:#222;text-align:center;padding:7px 4px 0}
+.ob.news::after{content:"";position:absolute;left:8px;right:8px;top:44px;bottom:8px;background:repeating-linear-gradient(#9a958a 0 2px,transparent 2px 7px)}
+.homebtns{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 0}
+/* the world that year (Wikipedia) */
+.world{border:1px solid var(--line);border-radius:12px;background:var(--card);margin:10px 0 0;padding:0 12px}
+.world summary{cursor:pointer;font-weight:650;padding:12px 0;list-style-position:outside;margin-left:18px}
+.world h3{font-size:15px;margin:14px 0 4px;color:var(--stamp-text)}
+.world ul{margin:0 0 6px;padding-left:20px}
+.world li{margin:0 0 6px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.world .src{font-size:13px;color:var(--muted);margin:10px 0 14px}
+/* family tree */
+.treewrap{overflow-x:auto;margin:14px -16px 0;padding:0 16px 8px;-webkit-overflow-scrolling:touch}
+.tree{position:relative;display:inline-flex;flex-direction:column;align-items:center;gap:46px;min-width:100%;padding:8px 4px 12px}
+.tlines{position:absolute;left:0;top:0;pointer-events:none;overflow:visible}
+.tlines path{fill:none;stroke:var(--muted);stroke-width:1.6;opacity:.75}
+.trow{display:flex;gap:12px;justify-content:center;position:relative}
+.kin{width:92px;border:0;background:none;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;text-align:center}
+.kph{width:68px;height:68px;border-radius:50%;background:var(--soft);border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line);overflow:hidden;display:grid;place-items:center;font-weight:750;font-size:22px;color:var(--muted);position:relative}
+.kph img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kph img:not([src]){visibility:hidden}
+.kin.you .kph{box-shadow:0 0 0 3px var(--stamp)}
+.kin b{font-size:13.5px;font-weight:650;line-height:1.2;overflow-wrap:anywhere}
+.kin small{font-size:12.5px;color:var(--muted)}
+.kbig{display:flex;gap:14px;align-items:center;margin:0 0 10px}
+.kbig .kph{width:96px;height:96px;font-size:30px;flex:none}
+.kbig h2{font-size:21px;margin:0}
+.kbig p{margin:2px 0 0;color:var(--muted)}
+.krel{margin:8px 0;font-size:15px}
+.krel button{border:0;background:none;padding:0;color:var(--stamp-text);font-weight:650;cursor:pointer;text-decoration:underline}
+.kacts{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.chips span{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border-radius:999px;padding:5px 6px 5px 12px;font-size:14px;font-weight:500}
+.chips button{border:0;background:none;font-size:18px;line-height:1;cursor:pointer;color:var(--muted);padding:0 4px}
+.pick b{display:block}.pick small{display:block;font-weight:400;color:var(--muted);font-size:13.5px;margin-top:2px}
+.implist .pick{text-align:left;padding:14px}
 
 /* floating add button */
 #fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 20px #0004;border-radius:999px;padding:14px 20px}
@@ -248,7 +289,9 @@ audio{width:100%;margin:0 0 10px}
 .stage .voice svg{width:72px;height:72px;color:#ff922b}
 .stage .voice .btn{background:#eef0f3;color:#10131a}
 .stage .linkc{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:560px;text-align:center}
-.stage .linkc iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:6px;background:#000}
+.stage .linkc iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:10px;background:#000}
+.stage .linkc video,.stage .linkc img.ext{max-width:100%;max-height:48dvh;border-radius:6px;width:auto;height:auto}
+.stage .linkc audio{width:100%}
 .stage .linkc .dom{color:#9ba5b7;overflow-wrap:anywhere}
 .stage .linkc .btn{background:#eef0f3;color:#10131a}
 .vnav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:56px;border:0;border-radius:10px;background:#0b0e14aa;color:#fff;font-size:26px;cursor:pointer;z-index:2}
@@ -305,7 +348,8 @@ footer{max-width:680px;margin:40px auto 0;padding:0 16px;color:var(--muted);font
   <label class="pick small"><input type="file" id="fAudio" accept="audio/*"><span id="fAudioLbl">or choose an audio file</span></label>
  </div>
  <div data-for="link">
-  <label class="f">Link<input id="aUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://" maxlength="2000"></label>
+  <label class="f">Links, one per line<textarea id="aUrl" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="https://" rows="2" style="min-height:64px"></textarea></label>
+  <p class="hint" style="margin:-6px 0 12px">YouTube videos and playlists, Spotify, SoundCloud, Apple Music, Vimeo, Dailymotion and Google Drive files play inside the room. Any other link is kept as a card that opens the page.</p>
  </div>
  <label class="f"><span id="aTitleLbl">Title (optional)</span><input id="aTitle" maxlength="200" autocomplete="off"></label>
  <label class="pick small" id="fOneWrap"><input type="file" id="fOne" accept="image/*"><span id="fOneLbl">Add a photo (optional)</span></label>
@@ -332,6 +376,34 @@ footer{max-width:680px;margin:40px auto 0;padding:0 16px;color:var(--muted);font
  </div>
  <p class="msg" id="eMsg" role="alert"></p>
  <button class="btn go" type="submit" id="eGo">Save changes</button>
+</form></dialog>
+
+<dialog class="sheet" id="impDlg" aria-labelledby="impT"><div class="in">
+ <header><h2 id="impT">Import</h2><button class="x" type="button" data-close aria-label="Close">×</button></header>
+ <p class="hint" style="margin:0 0 12px">Every picture, video and recording is filed under the date it was taken. Files that carry no date go to the year you set here.</p>
+ <label class="f">Year for files with no date<input id="iYear" type="number" inputmode="numeric" min="1900"></label>
+ <div class="implist" id="iPick">
+  <label class="pick"><input type="file" id="iFiles" multiple accept="image/*,video/*,audio/*"><span><b>From this phone or computer</b><small>Google Photos, Google Drive and iCloud show up in the picker when their apps are on the phone.</small></span></label>
+  <label class="pick"><input type="file" id="iZip" accept=".zip,application/zip,application/x-zip-compressed"><span><b>From an export file (.zip)</b><small>Google Takeout (Photos or Drive), Facebook, Instagram, or a WhatsApp chat exported with media.</small></span></label>
+  <label class="pick" id="iDirWrap"><input type="file" id="iDir" webkitdirectory multiple><span><b>A whole folder</b><small>On a computer: choose a folder and everything inside it comes in.</small></span></label>
+ </div>
+ <div id="iRun" hidden><div class="prog"><progress max="1" value="0"></progress><span id="iLab"></span></div><p class="hint" id="iNow" style="margin:0 0 10px"></p><button class="btn ghost small" type="button" id="iStop">Stop</button></div>
+ <p class="msg" id="iMsg" role="status"></p>
+</div></dialog>
+
+<dialog class="sheet" id="kinView" aria-label="Relative"><div class="in" id="kinViewIn"></div></dialog>
+
+<dialog class="sheet" id="kinDlg" aria-labelledby="kinT"><form class="in" id="kinForm" novalidate>
+ <header><h2 id="kinT">Add a person</h2><button class="x" type="button" data-close aria-label="Close">×</button></header>
+ <label class="f">Name<input id="kName" maxlength="120" autocomplete="off"></label>
+ <label class="pick small"><input type="file" id="kPhoto" accept="image/*"><span id="kPhotoLbl">Add a photo (optional)</span></label>
+ <div class="when" style="grid-template-columns:1fr 1fr"><label class="f">Born (year)<input id="kBorn" type="number" inputmode="numeric" placeholder="1950"></label><label class="f">Died (year)<input id="kDied" type="number" inputmode="numeric" placeholder="If they have died"></label></div>
+ <label class="f">Parents<span class="chips" id="kParents"></span><select id="kParentAdd"></select></label>
+ <label class="f">Partners<span class="chips" id="kPartners"></span><select id="kPartnerAdd"></select></label>
+ <label class="f">About them (optional)<textarea id="kNote" maxlength="3000" rows="3"></textarea></label>
+ <label class="chk"><input type="checkbox" id="kMe"><span>This is me</span></label>
+ <p class="msg" id="kMsg" role="alert"></p>
+ <button class="btn go" type="submit" id="kGo">Save</button>
 </form></dialog>
 
 <dialog class="sheet" id="shareDlg" aria-labelledby="shT"><div class="in" id="shareIn"></div></dialog>
@@ -380,19 +452,21 @@ const IC={
  scan:svg('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>'),
  object:svg('<path d="M4 9h16v11H4z"/><path d="M3 6h18v3H3zM12 6v14M12 6c-1-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-4-2-5 1"/>'),
  person:svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
+ music:svg('<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/>'),
+ list:svg('<path d="M3 6h11M3 11h11M3 16h7"/><path d="m16 13 5 3-5 3z"/>'),
  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
 };
 const KIND_NAME={photo:'Photo',video:'Video',audio:'Voice recording',link:'Link',note:'Note',scan:'Scan',object:'Keepsake',person:'Person'};
 const ADD_KINDS=[['media','photo','Photo, video'],['voice','audio','Voice'],['note','note','Note'],['link','link','Link'],['scan','scan','Scan'],['object','object','Keepsake'],['person','person','Person']];
 
 /* ---------- state ---------- */
-let auth=readAuth(),mine=[],guest=new Map(),rooms={mine:[],joined:[]},loaded=false,loadErr='',usage=null;
+let auth=readAuth(),mine=[],guest=new Map(),rooms={mine:[],joined:[]},kin=[],kinOk=false,loaded=false,loadErr='',usage=null;
 function readAuth(){try{const a=JSON.parse(localStorage.getItem(AK)||'null');return a&&a.token&&a.record&&a.record.id?a:null}catch(e){return null}}
 const me=()=>auth?auth.record.id:'';
 function prefs(){try{const p=JSON.parse(localStorage.getItem(PK)||'{}');return p&&typeof p==='object'?p:{}}catch(e){return {}}}
 function savePrefs(p){try{localStorage.setItem(PK,JSON.stringify(p))}catch(e){}if(window.AtlasAccount&&AtlasAccount.push)try{AtlasAccount.push()}catch(e){}}
 const gkey=(o,y)=>o+'|'+y;
-function byId(id){let it=mine.find(i=>i.id===id);if(it)return it;for(const L of guest.values()){it=L&&L.find(i=>i.id===id);if(it)return it}return null}
+function byId(id){let it=mine.find(i=>i.id===id)||kin.find(i=>i.id===id);if(it)return it;for(const L of guest.values()){it=L&&L.find(i=>i.id===id);if(it)return it}return null}
 const sortKey=i=>(i.date||'9999')+'|'+i.created;
 function listFor(owner,year){const L=owner===me()?mine.filter(i=>i.year===year):(guest.get(gkey(owner,year))||[]);return L.slice().sort((a,b)=>sortKey(a)<sortKey(b)?-1:1)}
 function addLocal(r){if(r.user===me())mine.push(r);else{const k=gkey(r.user,r.year);if(!guest.get(k))guest.set(k,[]);guest.get(k).push(r)}}
@@ -417,12 +491,13 @@ function upload(fd,onProg){return new Promise((res,rej)=>{const x=new XMLHttpReq
  x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch(e){}if(x.status>=200&&x.status<300){res(j);return}const d=j&&j.data&&(j.data.file||j.data.thumb),dm=d?(d.code||'')+' '+(d.message||''):'';
   const er=new Error(x.status===413?'This file is too large for the server.':/mime|type/i.test(dm)?'This kind of file cannot be saved here.':/size|large/i.test(dm)?'This file is over 100 MB. Save it as a link.':x.status===401?'Please sign in again.':(j&&j.message&&[400,403].includes(x.status)&&!/^Failed to create/.test(j.message)?j.message:'This one could not be saved. Try again.'));er.status=x.status;rej(er)};
  x.onerror=()=>rej(new Error('The connection dropped while saving. Try again.'));x.send(fd)})}
-async function fetchItems(filter){const out=[];for(let p=1;p<200;p++){const r=await api('/api/collections/'+COL+'/records?perPage=500&skipTotal=1&page='+p+'&sort=year,date,created&filter='+encodeURIComponent(filter));out.push(...r.items);if(r.items.length<500)break}return out}
+async function fetchAll(col,filter,sort){const out=[];for(let p=1;p<200;p++){const r=await api('/api/collections/'+col+'/records?perPage=500&skipTotal=1&page='+p+'&sort='+sort+'&filter='+encodeURIComponent(filter));out.push(...r.items);if(r.items.length<500)break}return out}
+const fetchItems=filter=>fetchAll(COL,filter,'year,date,created');
 async function loadRooms(){try{const r=await api('/api/memories/rooms');rooms={mine:r.mine||[],joined:r.joined||[]}}catch(e){if(e.status===401)throw e}}
 async function refreshUsage(){try{usage=await api('/api/memories/usage')}catch(e){usage=null}paintUsage()}
 let ft=null,ftAt=0,ftP=null;
 function fileToken(){if(ft&&Date.now()-ftAt<90000)return Promise.resolve(ft);if(!ftP)ftP=api('/api/files/token',{method:'POST'}).then(r=>{ft=r.token;ftAt=Date.now();ftP=null;return ft},e=>{ftP=null;throw e});return ftP}
-async function fileUrl(it,field){return API+'/api/files/'+COL+'/'+it.id+'/'+encodeURIComponent(it[field])+'?token='+encodeURIComponent(await fileToken())}
+async function fileUrl(it,field){return API+'/api/files/'+(it.collectionName||COL)+'/'+it.id+'/'+encodeURIComponent(it[field])+'?token='+encodeURIComponent(await fileToken())}
 /* small previews: fetched a few at a time, kept for the session */
 const thumbs=new Map(),pending=new Map(),queue=[];let active=0;
 function pump(){while(active<4&&queue.length){active++;queue.shift()().finally(()=>{active--;pump()})}}
@@ -439,7 +514,28 @@ function watchThumbs(root){root.querySelectorAll('img[data-thumb]').forEach(img=
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)}
 function fmtDate(it){const d=it.date||'';if(d.length>=7){const m=MONTHS[+d.slice(5,7)-1];return (d.length===10?(+d.slice(8,10))+' ':'')+m+' '+it.year}return String(it.year)}
 function ageLine(y){const b=prefs().birthYear;if(!b||y<b)return '';return y===b?'The year you were born':'You turned '+(y-b)}
-function ytId(u){const m=/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/i.exec(u||'');return m?m[1]:''}
+/* Links that can play inside the page: returns how to embed one, or null for an ordinary link.
+   Only known players are embedded, each from its own fixed address built from an id found in the link. */
+function embedOf(u){u=safeUrl(u);if(!u)return null;let x;try{x=new URL(u)}catch(e){return null}
+ const full=x.hostname.toLowerCase(),host=full.replace(/^(www|m|music|open|player)\./,''),p=x.pathname,q=x.searchParams;let m;
+ if(host==='youtube.com'||host==='youtu.be'||host==='youtube-nocookie.com'){
+  let id=host==='youtu.be'?p.slice(1).split('/')[0]:p==='/watch'?(q.get('v')||''):((m=/^\/(?:shorts|embed|live|v)\/([\w-]{11})/.exec(p))?m[1]:'');if(!/^[\w-]{11}$/.test(id))id='';
+  const list=/^[\w-]{10,64}$/.test(q.get('list')||'')?q.get('list'):'';
+  if(id)return {label:list?'YouTube video from a playlist':'YouTube video',look:'video',thumb:'https://i.ytimg.com/vi/'+id+'/mqdefault.jpg',src:'https://www.youtube-nocookie.com/embed/'+id+(list?'?list='+list:'')};
+  if(list)return {label:'YouTube playlist',look:'list',src:'https://www.youtube-nocookie.com/embed/videoseries?list='+list};
+  return null}
+ if(full==='open.spotify.com'&&(m=/^\/(?:intl-[a-z-]{2,5}\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,40})/.exec(p)))
+  return {label:'Spotify '+m[1],look:'music',src:'https://open.spotify.com/embed/'+m[1]+'/'+m[2],height:m[1]==='track'||m[1]==='episode'?152:352};
+ if(full==='music.apple.com'&&/^\/[a-z]{2}\/(album|playlist|song|station|music-video)\//.test(p))
+  return {label:'Apple Music',look:'music',src:'https://embed.music.apple.com'+p+(/^\d+$/.test(q.get('i')||'')?'?i='+q.get('i'):''),height:/\/song\//.test(p)||q.get('i')?175:450};
+ if(host==='soundcloud.com'&&/^\/[\w-]+\/[\w-]+/.test(p))return {label:/\/sets\//.test(p)?'SoundCloud playlist':'SoundCloud track',look:'music',src:'https://w.soundcloud.com/player/?url='+encodeURIComponent('https://soundcloud.com'+p)+'&visual=false&show_comments=false',height:/\/sets\//.test(p)?352:166};
+ if(host==='vimeo.com'&&(m=/^\/(?:video\/)?(\d{6,12})(?:$|\/|\?)/.exec(p)))return {label:'Vimeo video',look:'video',src:'https://player.vimeo.com/video/'+m[1]};
+ if((host==='dailymotion.com'&&(m=/^\/video\/([a-z0-9]{5,12})/i.exec(p)))||(host==='dai.ly'&&(m=/^\/([a-z0-9]{5,12})/i.exec(p))))return {label:'Dailymotion video',look:'video',src:'https://www.dailymotion.com/embed/video/'+m[1]};
+ if(full==='drive.google.com'&&(m=/^\/file\/d\/([\w-]{20,80})/.exec(p)))return {label:'Google Drive file',look:'video',src:'https://drive.google.com/file/d/'+m[1]+'/preview',ratio:'4/3'};
+ if(/\.(mp4|webm|m4v|mov)$/i.test(p))return {label:'Video file',look:'video',media:'video'};
+ if(/\.(mp3|m4a|wav|ogg|aac|flac)$/i.test(p))return {label:'Audio file',look:'music',media:'audio'};
+ if(/\.(jpe?g|png|gif|webp|avif)$/i.test(p))return {label:'Picture',look:'picture',media:'image'};
+ return null}
 function safeUrl(u){return /^https?:\/\//i.test(u||'')?u:''}
 function domain(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}}
 function mb(n){return n>=1073741824?(n/1073741824).toFixed(1).replace(/\.0$/,'')+' GB':Math.max(n?1:0,Math.round(n/1048576))+' MB'}
@@ -456,15 +552,16 @@ function route(){const h=location.hash;let m;
  if((m=/^#\/y\/(\d{4})$/.exec(h))&&okYear(+m[1]))return {owner:me(),year:+m[1],own:true};
  if((m=/^#\/r\/([a-z0-9]{15})\/(\d{4})$/.exec(h))&&okYear(+m[2]))return {owner:m[1],year:+m[2],own:m[1]===me()};
  if((m=/^#\/join\/([A-Za-z0-9]{16,40})$/.exec(h)))return {join:m[1]};
+ if(h==='#/tree')return {tree:true};
  return {}}
 function render(){
- const r=route(),inApp=!!auth&&loaded;$('#setBtn').hidden=!inApp;$('#rndBtn').hidden=!inApp||!mine.length;$('#fab').hidden=!inApp||!!r.year||!!r.join;
+ const r=route(),inApp=!!auth&&loaded;$('#setBtn').hidden=!inApp;$('#rndBtn').hidden=!inApp||!mine.length;$('#fab').hidden=!inApp||!!r.year||!!r.join||!!r.tree;
  if(!auth){renderHello(!!r.join);return}
  if(!loaded){app.innerHTML=loadErr?'<div class="blank"><p>'+esc(loadErr)+'</p><button class="btn" type="button" data-act="retry">Try again</button></div>':'<p class="blank">Opening your memories…</p>';return}
  if(r.join){doJoin(r.join);return}
  if(r.year&&!r.own&&!guest.has(gkey(r.owner,r.year))){app.innerHTML='<p class="blank">Opening the room…</p>';loadGuest(r.owner,r.year);return}
- if(r.year)renderYear(r);else renderHome();
- watchThumbs(app);initRoom(r.year?gkey(r.owner,r.year):'')}
+ if(r.tree)renderTree();else if(r.year)renderYear(r);else renderHome();
+ watchThumbs(app);initRoom(r.year?gkey(r.owner,r.year):'');if(r.tree)drawTreeLines()}
 function renderHello(invited){
  app.innerHTML='<section class="hello"><div class="stack" aria-hidden="true">'+[0,1,2,3].map(i=>'<span class="num">'+(THIS-i)+'</span>').join('')+'</div>'+
  (invited?'<h1>A friend invited you into one of their years</h1><p>Sign in or create a free account to step into the room, look around and add what you remember.</p>':
@@ -476,7 +573,8 @@ function tile(it,extra){const cap=(it.kind==='scan'||it.kind==='object'||it.kind
 function renderHome(){
  const p=prefs(),counts=new Map();for(const i of mine){if(!counts.has(i.year))counts.set(i.year,[]);counts.get(i.year).push(i)}
  const ys=mine.map(i=>i.year),first=Math.min(p.birthYear||THIS,THIS,...ys),last=Math.max(THIS,...ys);
- let h='<div class="lead"><h1>Your years</h1><p>'+(mine.length?plural(mine.length,'memory')+' in '+plural(counts.size,'year'):'Nothing here yet. Open a year and add your first memory.')+'</p></div>';
+ let h='<div class="lead"><h1>Your years</h1><p>'+(mine.length?plural(mine.length,'memory')+' in '+plural(counts.size,'year'):'Nothing here yet. Open a year and add your first memory.')+'</p>'+
+  '<div class="homebtns"><button class="btn ghost small" type="button" data-act="import">Import photos and files</button>'+(kinOk?'<a class="btn ghost small" href="#/tree">Family tree'+(kin.length?' ('+kin.length+')':'')+'</a>':'')+'</div></div>';
  if(!p.birthYear)h+='<form class="note-card" id="birthForm" novalidate><h2>What year were you born?</h2><p>Every year of your life gets its own room, with your age that year.</p><div class="inline"><input id="bYear" type="number" inputmode="numeric" min="1900" max="'+THIS+'" placeholder="1985" aria-label="Birth year"><button class="btn small" type="submit">Save</button></div><p class="msg" id="bMsg" role="alert"></p></form>';
  if(rooms.joined.length)h+='<section class="friends"><h2>Rooms friends opened for you</h2>'+rooms.joined.map(r=>'<a href="#/r/'+r.owner+'/'+r.year+'"><span class="num">'+r.year+'</span><span>'+esc(r.ownerName)+'’s room</span></a>').join('')+'</section>';
  const md=new Date(),tag='-'+String(md.getMonth()+1).padStart(2,'0')+'-'+String(md.getDate()).padStart(2,'0');
@@ -499,6 +597,7 @@ function renderYear(r){
  '<div class="addbar" aria-label="Add to '+y+'"><h2>Add to this room</h2>'+ADD_KINDS.map(a=>'<button type="button" data-add="'+a[0]+'">'+IC[a[1]]+a[2]+'</button>').join('')+'</div>';
  if(r.own){const sh=myRoom(y),fr=sh?sh.people.filter(p=>p.id!==me()).map(p=>p.name):[];
   h+='<div class="sharerow"><span>'+(sh?(fr.length?'Shared with '+esc(names(fr)):'Invite link is on. Nobody has joined yet.'):'Only you can see this room.')+'</span><button class="btn ghost small" type="button" data-act="share">'+(sh?'Manage sharing':'Invite friends')+'</button></div>'}
+ h+='<details class="world" id="world" data-year="'+y+'"><summary>The world in '+y+'</summary><div id="worldBody"><p class="hint" style="margin:0 0 12px">Loading the events of '+y+'…</p></div></details>';
  const groups=new Map();for(const i of L){const k=i.date?i.date.slice(5,7):'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
  for(const [k,G] of groups){const media=G.filter(isTile),other=G.filter(i=>!isTile(i));
   h+='<section class="sec"><h2>'+(k?MONTHS[+k-1]:groups.size>1?'Sometime in '+y:'Everything in '+y)+'</h2>'+(media.length?'<div class="grid">'+media.map(i=>tile(i)).join('')+'</div>':'')+
@@ -507,7 +606,8 @@ function renderYear(r){
 function rowHtml(it){const when=it.date?fmtDate(it):'',from=it.by!==it.user?'from '+who(it.by):'',sub=a=>esc(a.filter(Boolean).join(', '));
  const open='<button class="row" type="button" data-open="'+it.id+'">';
  if(it.kind==='audio')return open+'<span class="gl">'+IC.audio+'</span><span><b>'+esc(it.title||'Voice recording')+'</b><small>'+sub([when||'Tap to listen',from])+'</small></span></button>';
- if(it.kind==='link'){const yt=ytId(it.url);return open+'<span class="gl">'+(yt?'<img src="https://i.ytimg.com/vi/'+yt+'/default.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':IC.link)+'</span><span><b>'+esc(it.title||domain(it.url)||'Link')+'</b><small>'+sub([domain(it.url),when,from])+'</small></span></button>'}
+ if(it.kind==='link'){const em=embedOf(it.url),gl=!em?IC.link:em.thumb?'<img src="'+esc(em.thumb)+'" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':em.look==='music'?IC.music:em.look==='list'?IC.list:em.look==='picture'?IC.photo:IC.video;
+  return open+'<span class="gl">'+gl+'</span><span><b>'+esc(it.title||(em?em.label:domain(it.url))||'Link')+'</b><small>'+sub([em&&it.title?em.label:'',domain(it.url),when,from])+'</small></span></button>'}
  if(it.kind==='note')return open+'<span class="gl">'+IC.note+'</span><span>'+(it.title?'<b>'+esc(it.title)+'</b>':'')+'<span class="ex">'+esc(it.note)+'</span>'+(when||from?'<small>'+sub([when,from])+'</small>':'')+'</span></button>';
  return open+'<span class="gl">'+(hasImage(it)?'<img data-thumb="'+it.id+'" alt="">':IC[it.kind])+'</span><span><b>'+esc(it.title||KIND_NAME[it.kind])+'</b><small>'+sub([KIND_NAME[it.kind],when,from])+'</small>'+(it.note?'<span class="ex">'+esc(it.note)+'</span>':'')+'</span></button>'}
 
@@ -532,23 +632,28 @@ function roomHtml(L,y){
  const frame=(it,s)=>btn(it,'fr'+(it.kind==='video'?' tv':''),box(s))+(it.thumb||it.kind==='photo'?'<img data-thumb="'+it.id+'" alt="">':IC.video)+(it.kind==='video'?'<span class="pl">'+IC.play+'</span>':'')+'</button>';
  const people=spread(L.filter(i=>i.kind==='person'),LEFT.length),cap=BACK.length+LEFT.length-people.length,vids=spread(L.filter(i=>i.kind==='video'),2);
  const pics=vids.concat(spread(L.filter(i=>i.kind==='photo'),cap-vids.length)).sort((a,b)=>L.indexOf(a)-L.indexOf(b));
- const pins=spread(L.filter(i=>i.kind==='note'||i.kind==='link'||i.kind==='scan'),6),shelf=spread(L.filter(i=>i.kind==='audio'||i.kind==='object'),6);
+ const pins=spread(L.filter(i=>i.kind==='note'||i.kind==='link'||i.kind==='scan'),6),shelf=spread(L.filter(i=>i.kind==='audio'||i.kind==='object'),5);
  const shown=people.length+pics.length+pins.length+shelf.length,e=era(y);
  const back='<div class="cal" aria-hidden="true"><span class="num">'+y+'</span></div>'+pics.slice(0,BACK.length).map((it,i)=>frame(it,BACK[i])).join('')+
   (L.length?'':'<button class="ob empty" type="button" data-add="media" style="left:330px;top:150px;width:300px;height:150px">Nothing hangs here yet. Add the first memory of '+y+'.</button>');
  const left=people.map((it,i)=>{const s=LEFT[i];return btn(it,'who',box([s[0],s[1],s[2],s[3]+34]))+'<span class="ov">'+(hasImage(it)?'<img data-thumb="'+it.id+'" alt="">':IC.person)+'</span><span class="np">'+esc(it.title)+'</span></button>'}).join('')+
   pics.slice(BACK.length).map((it,i)=>{const s=LEFT[people.length+i];return frame(it,[s[0]-8,s[1]+10,s[2]+16,s[3]-30])}).join('');
- const board=pins.map((it,i)=>{const s=[12+(i%3)*138,26+Math.floor(i/3)*160,124,124],rot=';transform:rotate('+TILT[i]+'deg)',yt=it.kind==='link'&&ytId(it.url);
+ const board=pins.map((it,i)=>{const s=[12+(i%3)*138,26+Math.floor(i/3)*160,124,124],rot=';transform:rotate('+TILT[i]+'deg)',em=it.kind==='link'?embedOf(it.url):null;
   if(it.kind==='note')return btn(it,'pin paper',box(s,rot))+'<span class="in">'+esc((it.title||it.note).slice(0,80))+'</span></button>';
-  if(it.kind==='link')return yt?btn(it,'pin doc',box(s,rot))+'<span class="in"><img src="https://i.ytimg.com/vi/'+yt+'/mqdefault.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><span class="pl" style="position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center">'+IC.play.replace('<svg','<svg style="width:20px;height:20px"')+'</span></span></button>':btn(it,'pin card',box(s,rot))+'<span class="in">'+esc((it.title||domain(it.url)||'Link').slice(0,60))+'</span></button>';
+  if(em&&em.thumb)return btn(it,'pin doc',box(s,rot))+'<span class="in"><img src="'+esc(em.thumb)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><span class="pl" style="position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center">'+IC.play.replace('<svg','<svg style="width:20px;height:20px"')+'</span></span></button>';
+  if(em&&em.look==='music')return btn(it,'pin vinyl',box(s,rot))+'<span class="in"></span></button>';
+  if(em&&em.look!=='picture')return btn(it,'pin screen',box(s,rot))+'<span class="in"><span>'+(em.look==='list'?IC.list:IC.play)+esc(em.look==='list'?'Playlist':(it.title||em.label).slice(0,24))+'</span></span></button>';
+  if(it.kind==='link')return btn(it,'pin card',box(s,rot))+'<span class="in">'+esc((it.title||domain(it.url)||'Link').slice(0,60))+'</span></button>';
   return btn(it,'pin doc',box(s,rot))+'<span class="in">'+(hasImage(it)?'<img data-thumb="'+it.id+'" alt="">':IC.scan)+'</span></button>'}).join('');
  const onShelf=shelf.map((it,i)=>{const x=-296+i*100;
   const at=(l,t)=>'<span class="sh" style="left:calc('+l+'px*var(--s));top:calc('+t+'px*var(--s))">';
   return it.kind==='audio'?at(x,78)+btn(it,'tape','style="width:92px;height:62px"')+'<i>'+esc(it.title||'Voice')+'</i></button></span>':
    at(x+2,36)+btn(it,'keep','style="width:88px;height:104px"')+(hasImage(it)?'<img data-thumb="'+it.id+'" alt="">':IC.object)+'<b>'+esc(it.title)+'</b></button></span>'}).join('');
  return '<div class="roomwrap"><div class="scene" id="scene" role="group" aria-label="The '+y+' room" style="--wall:'+e.wall+';--trim:'+e.trim+';--floor:'+e.floor+';--floor2:'+e.floor2+';--rug:'+e.rug+';--rug2:'+e.rug2+'"><div class="cam" id="cam">'+
-  '<div class="face ceil"></div><div class="face floor"><div class="fi"><div class="rug"></div></div></div><div class="face wall back"><div class="fi">'+back+'</div></div><div class="face wall left"><div class="fi">'+left+'</div></div><div class="face wall right"><div class="fi"><div class="board">'+board+'</div></div></div>'+
-  '<div class="cab front"></div><div class="cab top"></div>'+onShelf+'</div>'+
+  '<div class="face wall back"><div class="fi">'+back+'</div></div><div class="face wall left"><div class="fi">'+left+'</div></div><div class="face wall right"><div class="fi"><div class="board">'+board+'</div></div></div>'+
+  '<div class="cab front"></div><div class="cab top"></div>'+onShelf+
+  '<span class="sh" style="left:calc(212px*var(--s));top:calc(30px*var(--s))"><button class="ob news" type="button" data-act="world" aria-label="Newspaper: the world in '+y+'" style="width:92px;height:110px">THE '+y+' NEWS</button></span>'+
+  '<div class="face floor"><div class="fi"><div class="rug"></div></div></div><div class="face ceil"></div></div>'+
   '<button class="turn l" type="button" data-turn="-1" aria-label="Turn to the left wall">‹</button><button class="turn r" type="button" data-turn="1" aria-label="Turn to the right wall">›</button></div>'+
   '<p class="roomhint">Drag to turn the room. Tap anything to open it.'+(shown<L.length?' The room shows '+shown+' of '+L.length+'; the rest are in the list below.':'')+'</p></div>'}
 let yaw=0,roomKey='';
@@ -566,6 +671,180 @@ function initRoom(key){const s=$('#scene');if(!s)return;fitRoom();setYaw(key===r
  s.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){setYaw(yaw-13);e.preventDefault()}else if(e.key==='ArrowRight'){setYaw(yaw+13);e.preventDefault()}});
  s.addEventListener('scroll',()=>{s.scrollLeft=0;s.scrollTop=0})}
 window.addEventListener('resize',fitRoom);
+
+/* ---------- the world that year: the Events section of the Wikipedia article for the year ---------- */
+const worldMem=new Map();
+async function worldEvents(y){
+ if(worldMem.has(y))return worldMem.get(y);
+ try{const c=JSON.parse(sessionStorage.getItem('ml-world-'+y)||'null');if(c&&c.length){worldMem.set(y,c);return c}}catch(e){}
+ const base='https://en.wikipedia.org/w/api.php?action=parse&format=json&formatversion=2&origin=*&redirects=1&page='+y;
+ const get=async u=>{const r=await fetch(u);if(!r.ok)throw new Error('wiki');return r.json()};
+ let html='',scoped=false;const text=j=>{const t=(j.parse||{}).text;return typeof t==='string'?t:(t&&t['*'])||''};
+ try{const secs=(((await get(base+'&prop=sections')).parse||{}).sections)||[],ev=secs.find(x=>/^events\b/i.test(x.line||x.anchor||''));
+  if(ev){html=text(await get(base+'&prop=text&disableeditsection=1&disabletoc=1&section='+encodeURIComponent(ev.index)));scoped=!!html}}catch(e){}
+ if(!html)html=text(await get(base+'&prop=text&disableeditsection=1&disabletoc=1')); // fall back to the whole article and keep only its Events part
+ const doc=new DOMParser().parseFromString(html,'text/html');
+ doc.querySelectorAll('sup,style,script,figure,table,.mw-editsection,.reference,.thumb,.hatnote,.noprint,.gallery,.navbox,.infobox').forEach(e=>e.remove());
+ const clean=t=>t.replace(/\[\d+\]/g,'').replace(/\s+/g,' ').trim().slice(0,700),groups=[];let cur=null,inside=scoped;
+ for(const el of doc.body.querySelectorAll('h2,h3,h4,li')){
+  if(el.tagName==='H2'){if(!scoped)inside=/^events\b/i.test(clean(el.textContent));cur=null;continue}
+  if(!inside)continue;
+  if(el.tagName!=='LI'){cur={title:clean(el.textContent),items:[]};groups.push(cur);continue}
+  if(el.parentElement.closest('li'))continue;
+  if(!cur){cur={title:'',items:[]};groups.push(cur)}
+  const sub=[...el.children].filter(c=>c.tagName==='UL'||c.tagName==='OL'),own=el.cloneNode(true);own.querySelectorAll('ul,ol').forEach(e=>e.remove());const head=clean(own.textContent);
+  if(sub.length){for(const u of sub)for(const li of u.children){const t=clean(li.textContent);if(t)cur.items.push((head?head.replace(/\s*[–-]\s*$/,'')+': ':'')+t)}}
+  else if(head)cur.items.push(head)}
+ const out=groups.filter(g=>g.items.length);if(!out.length)throw new Error('empty');
+ worldMem.set(y,out);try{sessionStorage.setItem('ml-world-'+y,JSON.stringify(out))}catch(e){}
+ return out}
+async function fillWorld(det){const y=+det.dataset.year,body=det.querySelector('#worldBody');if(!body||det.dataset.done)return;det.dataset.done='1';
+ const link='<a href="https://en.wikipedia.org/wiki/'+y+'" target="_blank" rel="noopener noreferrer">the Wikipedia article on '+y+'</a>';
+ try{const groups=await worldEvents(y);if(!det.isConnected)return;
+  body.innerHTML=groups.map(g=>(g.title?'<h3>'+esc(g.title)+'</h3>':'')+'<ul>'+g.items.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>').join('')+'<p class="src">Events from '+link+', text under the CC BY-SA 4.0 licence.</p>'}
+ catch(e){det.dataset.done='';if(det.isConnected)body.innerHTML='<p class="hint" style="margin:0 0 12px">The events could not be loaded right now. You can read '+link+'.</p>'}}
+document.addEventListener('toggle',e=>{if(e.target.id==='world'&&e.target.open)fillWorld(e.target)},true);
+
+/* ---------- family tree ---------- */
+const kinById=id=>kin.find(k=>k.id===id);
+const kinYears=k=>k.born||k.died?(k.born||'?')+(k.died?'-'+k.died:''):'';
+const initials=n=>(n||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+function kinGraph(){const ids=new Set(kin.map(k=>k.id)),par=k=>(k.parents||[]).filter(i=>ids.has(i)&&i!==k.id),partners=new Map(kin.map(k=>[k.id,new Set()]));
+ for(const k of kin)for(const p of k.partners||[])if(ids.has(p)&&p!==k.id){partners.get(k.id).add(p);partners.get(p).add(k.id)}
+ const children=k=>kin.filter(c=>par(c).includes(k.id));return {par,partners,children}}
+function kinLayout(){const {par,partners}=kinGraph(),side=new Map(kin.map(k=>[k.id,new Set(partners.get(k.id))]));
+ for(const k of kin){const ps=par(k);if(ps.length===2){side.get(ps[0]).add(ps[1]);side.get(ps[1]).add(ps[0])}} // two parents of a child stand together
+ const gen=new Map(kin.map(k=>[k.id,0]));
+ for(let pass=0;pass<kin.length+2;pass++){let ch=false;for(const k of kin){let g=gen.get(k.id);for(const p of par(k))g=Math.max(g,gen.get(p)+1);for(const p of side.get(k.id))g=Math.max(g,gen.get(p));g=Math.min(g,60);if(g!==gen.get(k.id)){gen.set(k.id,g);ch=true}}if(!ch)break}
+ const rows=[];for(const k of kin){const g=gen.get(k.id);(rows[g]=rows[g]||[]).push(k)}
+ const pos=new Map(),out=[];
+ for(const row of rows){if(!row)continue;
+  const key=k=>{const ps=par(k).map(p=>pos.get(p)).filter(v=>v!=null);return ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null};
+  const sorted=row.slice().sort((a,b)=>{const ka=key(a),kb=key(b);if(ka!=null&&kb!=null&&ka!==kb)return ka-kb;if((ka==null)!==(kb==null))return ka==null?1:-1;return (a.born||9999)-(b.born||9999)||a.name.localeCompare(b.name)});
+  const line=[],used=new Set();for(const k of sorted){if(used.has(k.id))continue;used.add(k.id);line.push(k);for(const p of side.get(k.id)){const q=kinById(p);if(q&&!used.has(p)&&row.includes(q)){used.add(p);line.push(q)}}}
+  line.forEach((k,i)=>pos.set(k.id,i));out.push(line)}
+ return out}
+function kinCard(k){const you=prefs().meKin===k.id;return '<button class="kin'+(you?' you':'')+'" type="button" data-kin="'+k.id+'" id="k-'+k.id+'"><span class="kph">'+(k.thumb?'<img data-thumb="'+k.id+'" alt="">':esc(initials(k.name)))+'</span><b>'+esc(k.name)+'</b><small>'+esc([you?'You':'',kinYears(k)].filter(Boolean).join(', '))+'</small></button>'}
+function renderTree(){
+ let h='<div class="lead"><h1>Family tree</h1><p>'+(kin.length?plural(kin.length,'person').replace('persons','people')+'. Tap someone to see them or to add their parents, partner and children.':'Add yourself first, then your parents, partner and children. Each person can have a photo.')+'</p></div>';
+ if(!kinOk)h+='<p class="blank">The family tree is being set up on the server. Try again in a few minutes.</p>';
+ else h+=(kin.length?'<div class="treewrap"><div class="tree" id="tree"><svg class="tlines" id="tlines" aria-hidden="true"></svg>'+kinLayout().map(row=>'<div class="trow">'+row.map(kinCard).join('')+'</div>').join('')+'</div></div>':'')+
+  '<div class="homebtns"><button class="btn" type="button" data-act="kinadd">'+(kin.length?'Add a person':'Add yourself')+'</button></div>';
+ app.innerHTML=h+'<a class="backlink" href="#/">‹ All years</a>'}
+function drawTreeLines(){const tree=$('#tree'),sv=$('#tlines');if(!tree||!sv)return;const {par,partners}=kinGraph(),o=tree.getBoundingClientRect();
+ const box=id=>{const e=document.getElementById('k-'+id);if(!e)return null;const ph=e.querySelector('.kph').getBoundingClientRect(),b=e.getBoundingClientRect();return {cx:ph.left+ph.width/2-o.left,top:ph.top-o.top,bottom:b.bottom-o.top,mid:ph.top+ph.height/2-o.top,l:ph.left-o.left,r:ph.right-o.left}};
+ let d='';const seen=new Set();
+ for(const k of kin){for(const p of partners.get(k.id)){const key=[k.id,p].sort().join();if(seen.has(key))continue;seen.add(key);const a=box(k.id),b=box(p);if(a&&b&&Math.abs(a.mid-b.mid)<4){const [x,y]=a.cx<b.cx?[a,b]:[b,a];d+='M'+x.r+','+x.mid+'H'+y.l}}
+  const ps=par(k).map(box).filter(Boolean),c=box(k.id);if(!ps.length||!c)continue;
+  const sx=ps.reduce((t,p)=>t+p.cx,0)/ps.length,sy=ps.length===2&&Math.abs(ps[0].mid-ps[1].mid)<4?ps[0].mid:Math.max(...ps.map(p=>p.bottom)),my=c.top-16;
+  d+='M'+sx.toFixed(1)+','+sy.toFixed(1)+'V'+my.toFixed(1)+'H'+c.cx.toFixed(1)+'V'+(c.top-2).toFixed(1)}
+ sv.setAttribute('width',tree.scrollWidth);sv.setAttribute('height',tree.scrollHeight);sv.innerHTML='<path d="'+d+'"/>'}
+window.addEventListener('resize',()=>{if(route().tree)drawTreeLines()});
+const kView=$('#kinView'),kDlg=$('#kinDlg');let kEdit=null,kAfter=null,kParents=[],kPartners=[];
+function openKin(id){const k=kinById(id);if(!k)return;const {par,partners,children}=kinGraph(),you=prefs().meKin===id;
+ const who2=a=>a.map(x=>'<button type="button" data-kin="'+x.id+'">'+esc(x.name)+'</button>').join(', ');
+ const ps=par(k).map(kinById),pt=[...partners.get(id)].map(kinById),ch=children(k),age=k.born?(k.died?k.died-k.born:THIS-k.born):0;
+ $('#kinViewIn').innerHTML='<header><span></span><button class="x" type="button" data-close aria-label="Close">×</button></header>'+
+  '<div class="kbig"><span class="kph">'+(k.thumb?'<img data-thumb="'+k.id+'" alt="">':esc(initials(k.name)))+'</span><div><h2>'+esc(k.name)+'</h2><p>'+esc([you?'You':'',kinYears(k),k.born&&age>=0&&age<130?(k.died?'lived '+age+' years':'turns '+age+' this year'):''].filter(Boolean).join(', '))+'</p></div></div>'+
+  (k.note?'<p style="white-space:pre-wrap;overflow-wrap:anywhere;margin:0 0 6px">'+esc(k.note)+'</p>':'')+
+  (ps.length?'<p class="krel">Parents: '+who2(ps)+'</p>':'')+(pt.length?'<p class="krel">Partner'+(pt.length>1?'s':'')+': '+who2(pt)+'</p>':'')+(ch.length?'<p class="krel">Children: '+who2(ch)+'</p>':'')+
+  (okYear(k.born)&&k.born>=1900?'<p class="krel"><a href="#/y/'+k.born+'" data-close>Open the '+k.born+' room</a></p>':'')+
+  '<div class="kacts">'+(ps.length<2?'<button class="btn ghost small" type="button" data-kact="parent">Add a parent</button>':'')+'<button class="btn ghost small" type="button" data-kact="partner">Add a partner</button><button class="btn ghost small" type="button" data-kact="child">Add a child</button><button class="btn small" type="button" data-kact="edit">Edit</button><button class="textbtn" type="button" data-kact="del">Delete</button></div>';
+ kView.dataset.id=id;if(!kView.open)kView.showModal();watchThumbs(kView)}
+function paintKinLinks(){const draw=(arr,box,sel,word,max)=>{$(box).innerHTML=arr.map(id=>{const k=kinById(id);return k?'<span>'+esc(k.name)+'<button type="button" data-drop="'+id+'" aria-label="Remove '+esc(k.name)+'">×</button></span>':''}).join('');
+   const taken=new Set(arr.concat(kEdit?[kEdit]:[]));const opts=kin.filter(k=>!taken.has(k.id)).sort((a,b)=>a.name.localeCompare(b.name));
+   $(sel).innerHTML='<option value="">'+(arr.length>=max?'No more can be added':opts.length?'Choose '+word+'…':'Nobody else in the tree yet')+'</option>'+(arr.length>=max?'':opts.map(k=>'<option value="'+k.id+'">'+esc(k.name)+(kinYears(k)?' ('+esc(kinYears(k))+')':'')+'</option>').join(''));$(sel).disabled=arr.length>=max||!opts.length};
+ draw(kParents,'#kParents','#kParentAdd','a parent',2);draw(kPartners,'#kPartners','#kPartnerAdd','a partner',8)}
+function openKinForm(id,preset,after){kEdit=id||null;kAfter=after||null;const k=id?kinById(id):null,{partners}=kinGraph();$('#kinForm').reset();
+ $('#kinT').textContent=k?'Edit '+k.name:(preset&&preset.title)||'Add a person';$('#kName').value=k?k.name:(preset&&preset.name)||'';$('#kBorn').value=k&&k.born?k.born:'';$('#kDied').value=k&&k.died?k.died:'';$('#kNote').value=k?k.note||'':'';
+ kParents=k?(k.parents||[]).filter(kinById):((preset&&preset.parents)||[]).slice();kPartners=k?[...partners.get(id)]:((preset&&preset.partners)||[]).slice();
+ $('#kMe').checked=k?prefs().meKin===id:!!(preset&&preset.me);$('#kPhotoLbl').textContent=k&&k.photo?'Replace the photo (optional)':'Add a photo (optional)';$('#kMsg').textContent='';paintKinLinks();kDlg.showModal()}
+kDlg.addEventListener('change',e=>{if(e.target.id==='kParentAdd'&&e.target.value){kParents.push(e.target.value);paintKinLinks()}else if(e.target.id==='kPartnerAdd'&&e.target.value){kPartners.push(e.target.value);paintKinLinks()}
+ else if(e.target.id==='kPhoto'){const f=e.target.files[0];$('#kPhotoLbl').textContent=f?f.name+' chosen. Tap to change':'Add a photo (optional)'}});
+kDlg.addEventListener('click',e=>{const b=e.target.closest('[data-drop]');if(!b)return;e.preventDefault();const id=b.dataset.drop;if(b.closest('#kParents'))kParents=kParents.filter(x=>x!==id);else kPartners=kPartners.filter(x=>x!==id);paintKinLinks()});
+async function loadKin(){try{kin=await fetchAll('memories_kin',"user='"+me()+"'",'born,name');kinOk=true}catch(e){kin=[];kinOk=false;if(e.status===401)throw e}}
+const kinPatch=(id,body)=>api('/api/collections/memories_kin/records/'+id,{method:'PATCH',json:body});
+$('#kinForm').addEventListener('submit',async e=>{e.preventDefault();const msg=$('#kMsg'),name=$('#kName').value.trim(),yr=v=>{v=String(v).trim();if(!v)return 0;const n=Math.round(+v);return n>=1000&&n<=THIS+1?n:-1},born=yr($('#kBorn').value),died=yr($('#kDied').value);
+ if(!name){msg.textContent='Enter a name.';return}if(born<0||died<0){msg.textContent='Enter the years as numbers, for example 1950.';return}if(born&&died&&died<born){msg.textContent='The year of death is before the year of birth.';return}
+ $('#kGo').disabled=true;msg.textContent='';
+ try{const f=$('#kPhoto').files[0],pic=f?await prepPhoto(f,1200,.85):null,before=kEdit?kinGraph().partners.get(kEdit):new Set();
+  const own=kEdit?(kinById(kEdit).partners||[]):[],mineSide=kPartners.filter(p=>own.includes(p)||!before.has(p)); // links kept on the other person's record stay there
+  let rec;
+  if(kEdit){rec=await kinPatch(kEdit,{name,born,died,note:$('#kNote').value.trim(),parents:kParents,partners:mineSide});
+   if(pic){const fd=new FormData();fd.append('photo',pic.file,'photo.jpg');if(pic.thumb)fd.append('thumb',pic.thumb,'thumb.jpg');rec=await sendForm('PATCH','/api/collections/memories_kin/records/'+kEdit,fd);const u=thumbs.get(kEdit);if(u){URL.revokeObjectURL(u);thumbs.delete(kEdit)}}
+   for(const p of before)if(!kPartners.includes(p)){const o=kinById(p);if(o&&(o.partners||[]).includes(kEdit))await kinPatch(p,{partners:o.partners.filter(x=>x!==kEdit)})}}
+  else{const fd=new FormData();fd.append('user',me());fd.append('name',name);fd.append('born',born);fd.append('died',died);fd.append('note',$('#kNote').value.trim());for(const p of kParents)fd.append('parents',p);for(const p of kPartners)fd.append('partners',p);
+   if(pic){fd.append('photo',pic.file,'photo.jpg');if(pic.thumb)fd.append('thumb',pic.thumb,'thumb.jpg')}
+   rec=await sendForm('POST','/api/collections/memories_kin/records',fd);
+   if(kAfter&&kAfter.parentOf){const c=kinById(kAfter.parentOf);if(c)await kinPatch(c.id,{parents:[...(c.parents||[]).filter(kinById),rec.id].slice(0,2)})}}
+  const p=prefs();if($('#kMe').checked)p.meKin=rec.id;else if(p.meKin===rec.id)delete p.meKin;savePrefs(p);
+  await loadKin();kDlg.close();if(kView.open)kView.close();render();toast('Saved')}
+ catch(er){msg.textContent=er.message}finally{$('#kGo').disabled=false}});
+kView.addEventListener('click',async e=>{const go=e.target.closest('[data-kin]');if(go){openKin(go.dataset.kin);return}const b=e.target.closest('[data-kact]');if(!b)return;const id=kView.dataset.id,k=kinById(id);if(!k)return;const a=b.dataset.kact,{partners}=kinGraph();
+ if(a==='edit')openKinForm(id);
+ else if(a==='child'){const pt=[...partners.get(id)];openKinForm(null,{title:'Add a child of '+k.name,parents:pt.length===1?[id,pt[0]]:[id]})}
+ else if(a==='partner')openKinForm(null,{title:'Add a partner of '+k.name,partners:[id]});
+ else if(a==='parent')openKinForm(null,{title:'Add a parent of '+k.name},{parentOf:id});
+ else if(a==='del'){if(!confirm('Remove '+k.name+' from the tree? Their links to other people go too.'))return;try{await api('/api/collections/memories_kin/records/'+id,{method:'DELETE'});await loadKin();kView.close();render();toast('Removed')}catch(er){toast(er.message)}}});
+
+/* ---------- import: device files, a folder, or an export zip (Google Takeout, Facebook, Instagram, WhatsApp) ---------- */
+const MEDIA={jpg:['photo','image/jpeg'],jpeg:['photo','image/jpeg'],png:['photo','image/png'],webp:['photo','image/webp'],gif:['photo','image/gif'],bmp:['photo','image/bmp'],heic:['photo','image/heic'],heif:['photo','image/heif'],
+ mp4:['video','video/mp4'],mov:['video','video/quicktime'],m4v:['video','video/x-m4v'],webm:['video','video/webm'],mp3:['audio','audio/mpeg'],m4a:['audio','audio/mp4'],wav:['audio','audio/wav'],ogg:['audio','audio/ogg'],opus:['audio','audio/ogg'],aac:['audio','audio/aac']};
+const extOf=n=>{const m=/\.([a-z0-9]{2,5})$/i.exec(n||'');return m?m[1].toLowerCase():''};
+const mediaOf=n=>/(^|\/)(\._|__MACOSX\/)/.test(n)?null:MEDIA[extOf(n)]||null;
+function tsWhen(sec){const d=new Date(sec*1000),y=d.getFullYear();return sec>0&&okYear(y)?{year:y,date:mkDate(y,d.getMonth()+1,d.getDate())}:null}
+function nameWhen(path){const parts=path.split('/'),base=parts.pop();let m=/(?:^|[^0-9])((?:19|20)\d{2})[-_.]?(0[1-9]|1[0-2])[-_.]?(0[1-9]|[12]\d|3[01])(?:[^0-9]|$)/.exec(base);
+ if(m&&okYear(+m[1]))return {year:+m[1],date:mkDate(+m[1],+m[2],+m[3])};
+ for(let i=parts.length-1;i>=0;i--){m=/^(?:Photos from )?((?:19|20)\d{2})$/.exec(parts[i]);if(m&&okYear(+m[1]))return {year:+m[1],date:''}}return null}
+/* the little .json files that exports put beside each picture carry the real date */
+function readSidecar(path,text,map){let j;try{j=JSON.parse(text)}catch(e){return}if(!j||typeof j!=='object')return;
+ const dir=path.includes('/')?path.slice(0,path.lastIndexOf('/')+1):'',ts=j.photoTakenTime&&+j.photoTakenTime.timestamp;
+ if(ts){if(typeof j.title==='string')map.set(dir+j.title,ts);map.set(path.replace(/(\.[a-z-]*)?(\(\d+\))?\.json$/i,''),ts);return}
+ const walk=(o,d)=>{if(!o||d>10)return;if(Array.isArray(o)){for(const v of o)walk(v,d+1);return}if(typeof o!=='object')return;if(typeof o.uri==='string'&&+o.creation_timestamp){map.set(o.uri,+o.creation_timestamp);map.set('*'+o.uri.split('/').pop(),+o.creation_timestamp)}for(const k in o)walk(o[k],d+1)};walk(j,0)}
+const sideTs=(map,path)=>map.get(path)||map.get(path.replace(/^[^/]+\//,''))||map.get('*'+path.split('/').pop())||0;
+function sendForm(method,path,fd,onProg){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open(method,API+path);x.setRequestHeader('Authorization',auth.token);if(onProg)x.upload.onprogress=e=>{if(e.lengthComputable)onProg(e.loaded/e.total)};
+ x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch(e){}if(x.status>=200&&x.status<300)res(j);else{const er=new Error(j&&j.message&&[400,403].includes(x.status)&&!/^Failed to/.test(j.message)?j.message:x.status===401?'Please sign in again.':'This could not be saved. Try again.');er.status=x.status;rej(er)}};
+ x.onerror=()=>rej(new Error('The connection dropped while saving. Try again.'));x.send(fd)})}
+const iDlg=$('#impDlg');let impStop=false,importing=false;
+function openImport(){if(importing)return;$('#iYear').value=THIS;$('#iYear').max=THIS+1;$('#iMsg').textContent='';$('#iRun').hidden=true;$('#iPick').hidden=false;for(const i of ['#iFiles','#iZip','#iDir'])$(i).value='';
+ $('#iDirWrap').hidden=!('webkitdirectory' in HTMLInputElement.prototype)||matchMedia('(pointer:coarse)').matches;iDlg.showModal()}
+/* one file in: work out its date, shrink it if it is a picture, save it */
+async function importOne(path,file,ts,lm,fallback){const md=mediaOf(path),kind=md[0];
+ let when=ts?tsWhen(ts):null;if(!when&&kind==='photo'){const x=await exifDate(file);if(x)when={year:x.y,date:mkDate(x.y,x.m,x.d)}}
+ if(!when)when=nameWhen(path);if(!when&&lm&&Date.now()-lm>2*864e5)when=tsWhen(lm/1000);if(!when)when={year:fallback,date:''};
+ const fd=new FormData();
+ if(kind==='photo'){const p=await prepPhoto(file);fd.append('file',p.file,p.name);if(p.thumb)fd.append('thumb',p.thumb,'thumb.jpg')}
+ else{if(file.size>MAXFILE)throw new Error('over 100 MB');fd.append('file',file,file.name||'file');if(kind==='video'){const t=await videoThumb(file);if(t)fd.append('thumb',t,'thumb.jpg')}}
+ const fields={user:me(),by:me(),kind,year:when.year,date:when.date,title:'',note:''};for(const k in fields)fd.append(k,fields[k]);
+ for(let t=0;;t++){try{const r=await upload(fd);addLocal(r);return r}catch(er){if(er.status===429&&t<8){await sleep(2500);continue}throw er}}}
+async function zipWalk(file,want,onEntry){const unz=new fflate.Unzip();unz.register(fflate.UnzipInflate);const ready=[];let bad=null;
+ unz.onfile=f=>{if(/\/$/.test(f.name)||!want(f.name,f.originalSize))return;let chunks=[],size=0;f.ondata=(err,d,fin)=>{if(err){bad=err;return}if(!chunks)return;size+=d.length;if(size>MAXFILE){chunks=null;ready.push({name:f.name,tooBig:true});try{f.terminate()}catch(e){}return}chunks.push(d);if(fin)ready.push({name:f.name,chunks})};f.start()};
+ const drain=async()=>{while(ready.length&&!impStop)await onEntry(ready.shift())};
+ const rd=file.stream().getReader();
+ try{for(;;){const {done,value}=await rd.read();if(done)break;unz.push(value);if(bad)throw new Error('This file is not a zip export that can be read here.');await drain();if(impStop)return}
+  unz.push(new Uint8Array(0),true);await drain()}finally{try{rd.cancel()}catch(e){}}}
+async function runImport(source){if(importing||!auth)return;const fallback=Math.round(+$('#iYear').value),msg=$('#iMsg');if(!okYear(fallback)){msg.textContent='Choose a year between 1900 and '+(THIS+1)+'.';return}
+ importing=true;impStop=false;msg.textContent='';$('#iPick').hidden=true;$('#iRun').hidden=false;const bar=$('#iRun progress'),lab=$('#iLab'),now=$('#iNow');bar.removeAttribute('value');lab.textContent='Getting ready…';now.textContent='';
+ const years=new Set(),map=new Map();let ok=0,skip=0,total=0,n=0,halt='';
+ const one=async(path,file,lm)=>{n++;if(total)bar.value=Math.min(1,n/total);lab.textContent=total?n+' of '+total:String(n);now.textContent=path.split('/').pop();
+  try{const r=await importOne(path,file,sideTs(map,path),lm,fallback);years.add(r.year);ok++}catch(er){skip++;if(/storage is full|storage for memories|sign in/i.test(er.message)){halt=er.message;impStop=true}}};
+ try{
+  if(source.zip){await loadScript('fflate.min.js');lab.textContent='Reading the export…';const dec=new TextDecoder();
+   await zipWalk(source.zip,(name,size)=>{if(mediaOf(name)){total++;return false}return /\.json$/i.test(name)&&!(size>400000)},async x=>{if(x.chunks)readSidecar(x.name,dec.decode(await new Blob(x.chunks).arrayBuffer()),map)});
+   if(!total)throw new Error('No pictures, videos or recordings were found in this file.');
+   if(!impStop)await zipWalk(source.zip,name=>!!mediaOf(name),async x=>{if(x.tooBig){n++;skip++;return}const base=x.name.split('/').pop();await one(x.name,new File(x.chunks,base,{type:mediaOf(x.name)[1]}),0)})}
+  else{const files=[...source.files],media=files.filter(f=>mediaOf(f.webkitRelativePath||f.name));total=media.length;if(!total)throw new Error('No pictures, videos or recordings were chosen.');
+   for(const f of files)if(/\.json$/i.test(f.name)&&f.size<400000)readSidecar(f.webkitRelativePath||f.name,await f.text(),map);
+   for(const f of media){if(impStop)break;await one(f.webkitRelativePath||f.name,f,f.lastModified)}}
+  msg.textContent=(ok?'Imported '+plural(ok,'file')+' into '+plural(years.size,'year')+'.':'Nothing was imported.')+(skip?' '+skip+' could not be read or '+(skip===1?'was':'were')+' too large.':'')+(halt?' Stopped: '+halt:impStop&&!halt?' Stopped.':'')}
+ catch(er){msg.textContent=er.message}
+ importing=false;$('#iRun').hidden=true;$('#iPick').hidden=false;for(const i of ['#iFiles','#iZip','#iDir'])$(i).value='';refreshUsage();render()}
+function loadScript(src){return window.fflate?Promise.resolve():new Promise((res,rej)=>{const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=()=>rej(new Error('The unzip helper could not load. Check the connection and try again.'));document.head.appendChild(el)})}
+$('#iFiles').addEventListener('change',e=>{if(e.target.files.length)runImport({files:e.target.files})});
+$('#iDir').addEventListener('change',e=>{if(e.target.files.length)runImport({files:e.target.files})});
+$('#iZip').addEventListener('change',e=>{if(e.target.files[0])runImport({zip:e.target.files[0]})});
+$('#iStop').addEventListener('click',()=>{impStop=true;$('#iLab').textContent='Stopping after this file…'});
+iDlg.addEventListener('cancel',e=>{if(importing)e.preventDefault()});
 
 /* ---------- viewer ---------- */
 const view=$('#viewDlg'),stage=$('#stage');let vList=[],vIdx=0;
@@ -585,7 +864,13 @@ async function showView(){const it=byId(vList[vIdx]);if(!it){closeView();return}
   else if(it.kind==='video'){stage.innerHTML='<video controls playsinline preload="metadata"'+(thumbs.get(it.id)?' poster="'+thumbs.get(it.id)+'"':'')+'></video>'+nav;mediaSrc(stage.querySelector('video'),it,still)}
   else if(it.kind==='audio'){stage.innerHTML='<div class="voice">'+IC.audio+'<audio controls preload="metadata"></audio></div>'+nav;mediaSrc(stage.querySelector('audio'),it,still)}
   else if(it.kind==='scan'){stage.innerHTML='<div class="voice">'+IC.scan+'<a class="btn" target="_blank" rel="noopener">Open the document</a></div>'+nav;const u=await fileUrl(it,'file');if(still())stage.querySelector('a.btn').href=u}
-  else if(it.kind==='link'){const u=safeUrl(it.url),yt=ytId(u);stage.innerHTML='<div class="linkc">'+(yt?'<iframe src="https://www.youtube-nocookie.com/embed/'+yt+'" title="Video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>':IC.link.replace('<svg','<svg style="width:56px;height:56px;color:#ff922b"'))+'<span class="dom">'+esc(u)+'</span>'+(u?'<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open link</a>':'')+'</div>'+nav}
+  else if(it.kind==='link'){const u=safeUrl(it.url),em=embedOf(u);let body;
+   if(em&&em.src)body='<iframe src="'+esc(em.src)+'" title="'+esc(em.label)+'" loading="lazy" style="'+(em.height?'aspect-ratio:auto;height:'+em.height+'px':'aspect-ratio:'+(em.ratio||'16/9'))+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; clipboard-write" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-presentation allow-forms"></iframe>';
+   else if(em&&em.media==='video')body='<video controls playsinline preload="metadata" src="'+esc(u)+'" referrerpolicy="no-referrer"></video>';
+   else if(em&&em.media==='audio')body=IC.music.replace('<svg','<svg style="width:56px;height:56px;color:#ff922b"')+'<audio controls preload="metadata" src="'+esc(u)+'" referrerpolicy="no-referrer"></audio>';
+   else if(em&&em.media==='image')body='<img class="ext" src="'+esc(u)+'" alt="'+esc(it.title||'Picture')+'" referrerpolicy="no-referrer">';
+   else body=IC.link.replace('<svg','<svg style="width:56px;height:56px;color:#ff922b"');
+   stage.innerHTML='<div class="linkc">'+body+'<span class="dom">'+esc(em?em.label+', '+domain(u):u)+'</span>'+(u?'<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open '+(em?'on '+esc(domain(u)):'link')+'</a>':'')+'</div>'+nav}
   else{stage.innerHTML='<div class="paper">'+(it.title?'<strong style="display:block;font-size:20px;margin-bottom:8px">'+esc(it.title)+'</strong>':'')+esc(it.note)+'</div>'+nav}
  }catch(e){if(still())stage.innerHTML='<p>'+esc(e.message||'This could not be opened.')+'</p>'+nav}}
 /* file links carry a short-lived key; if it runs out while playing, get a new one and carry on */
@@ -677,7 +962,9 @@ $('#addForm').addEventListener('submit',async e=>{e.preventDefault();if(saving||
  else if(aKind==='scan'){const fs=[...$('#fScan').files];if(!fs.length){msg.textContent='Choose at least one scan.';return}for(const f of fs)jobs.push({kind:'scan',src:f})}
  else if(aKind==='voice'){const f=$('#fAudio').files[0];if(rec&&rec.state==='recording'){msg.textContent='Stop the recording first.';return}if(!recBlob&&!f){msg.textContent='Record something, or choose an audio file.';return}
   jobs.push(f?{kind:'audio',src:f}:{kind:'audio',src:recBlob,name:/mp4/.test(recBlob.type)?'recording.m4a':'recording.webm'})}
- else if(aKind==='link'){const u=normUrl($('#aUrl').value);if(!u){msg.textContent='Enter the link, for example https://youtube.com/…';return}jobs.push({kind:'link',url:u})}
+ else if(aKind==='link'){const raw=$('#aUrl').value.split(/\s+/).filter(Boolean),urls=[...new Set(raw.map(normUrl).filter(Boolean))];
+  if(!urls.length||urls.length<raw.length&&new Set(raw).size>urls.length){msg.textContent=raw.length>1?'One of these is not a link. Put one link on each line, for example https://youtube.com/…':'Enter the link, for example https://youtube.com/…';return}
+  if(urls.length>40){msg.textContent='Add up to 40 links at a time.';return}for(const u of urls)jobs.push({kind:'link',url:u.slice(0,2000)})}
  else if(aKind==='object'||aKind==='person'){if(!title){msg.textContent=aKind==='person'?'Enter their name.':'Say what it is.';return}jobs.push({kind:aKind,src:$('#fOne').files[0]||null,image:true})}
  else{if(!note&&!title){msg.textContent='Write a few words first.';return}jobs.push({kind:'note'})}
  saving=true;$('#aGo').disabled=true;const prog=$('#aProg'),bar=prog.querySelector('progress'),lab=prog.querySelector('span');prog.hidden=false;
@@ -739,25 +1026,29 @@ $('#setForm').addEventListener('submit',e=>{e.preventDefault();const y=birthFrom
 $('#rndBtn').addEventListener('click',()=>{if(!mine.length)return;const it=mine[Math.floor(Math.random()*mine.length)];openView(it.id,listFor(me(),it.year).map(i=>i.id))});
 
 /* ---------- clicks, routing, session ---------- */
-document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c){const d=c.closest('dialog');if(d&&!(d===aDlg&&saving))d.close();return}
- if(e.target.tagName==='DIALOG'&&e.target.classList.contains('sheet')&&!(e.target===aDlg&&saving))e.target.close()});
-app.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-add],[data-act],[data-jump]');if(!t)return;const r=route();
+const busy=d=>(d===aDlg&&saving)||(d===iDlg&&importing);
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c){const d=c.closest('dialog');if(d&&!busy(d))d.close();return}
+ if(e.target.tagName==='DIALOG'&&e.target.classList.contains('sheet')&&!busy(e.target))e.target.close()});
+app.addEventListener('click',async e=>{const kc=e.target.closest('[data-kin]');if(kc){openKin(kc.dataset.kin);return}const t=e.target.closest('[data-open],[data-add],[data-act],[data-jump]');if(!t)return;const r=route();
  if(t.dataset.open){const it=byId(t.dataset.open);if(!it)return;const inToday=t.closest('.todayrow');openView(it.id,inToday?[...inToday.querySelectorAll('[data-open]')].map(b=>b.dataset.open):listFor(it.user,it.year).map(i=>i.id))}
  else if(t.dataset.add){if(r.year)openAdd(t.dataset.add,r,false)}
  else if(t.dataset.jump){const el=document.getElementById('y'+t.dataset.jump);if(el)el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
  else if(t.dataset.act==='signin'){if(window.AtlasAccount)AtlasAccount.open();else toast('The sign-in is still loading. Try again in a moment.')}
  else if(t.dataset.act==='retry')start()
  else if(t.dataset.act==='share'){if(r.own&&r.year)openShare(r.year)}
+ else if(t.dataset.act==='import')openImport()
+ else if(t.dataset.act==='kinadd')openKinForm(null,kin.length?null:{title:'Add yourself',name:(auth.record.name||''),me:true})
+ else if(t.dataset.act==='world'){const d=$('#world');if(d){d.open=true;d.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}}
  else if(t.dataset.act==='leave'){if(!r.year||r.own||!confirm('Leave this room? You will need a new invite to come back.'))return;
   try{await api('/api/memories/rooms/leave',{method:'POST',json:{owner:r.owner,year:r.year}});guest.delete(gkey(r.owner,r.year));await loadRooms();location.hash='#/';toast('You left the room')}catch(er){toast(er.message)}}});
 app.addEventListener('submit',e=>{if(e.target.id!=='birthForm')return;e.preventDefault();const y=birthFrom($('#bYear').value);if(y<=0){$('#bMsg').textContent='Enter a year between 1900 and '+THIS+'.';return}const p=prefs();p.birthYear=y;savePrefs(p);render();toast('Saved')});
 $('#fab').addEventListener('click',()=>openAdd('media',{owner:me(),year:THIS,own:true},true));
 window.addEventListener('hashchange',()=>{if(view.open)closeView();render();window.scrollTo(0,0)});
 async function start(){loaded=false;loadErr='';render();const uid=me();
- try{const res=await Promise.all([fetchItems("user='"+uid+"'"),loadRooms()]);if(me()!==uid)return;mine=res[0];loaded=true}
+ try{const res=await Promise.all([fetchItems("user='"+uid+"'"),loadRooms(),loadKin()]);if(me()!==uid)return;mine=res[0];loaded=true}
  catch(e){if(me()!==uid)return;loadErr=e.status===404?'Memory Lane is being set up on the server. Try again in a few minutes.':e.message}
  render();if(loaded)refreshUsage()}
-function reset(){mine=[];guest=new Map();rooms={mine:[],joined:[]};loaded=false;usage=null;ft=null;for(const u of thumbs.values())URL.revokeObjectURL(u);thumbs.clear();for(const d of document.querySelectorAll('dialog[open]'))if(!d.classList.contains('dlg9'))d.close()}
+function reset(){mine=[];guest=new Map();rooms={mine:[],joined:[]};kin=[];kinOk=false;impStop=true;loaded=false;usage=null;ft=null;for(const u of thumbs.values())URL.revokeObjectURL(u);thumbs.clear();for(const d of document.querySelectorAll('dialog[open]'))if(!d.classList.contains('dlg9'))d.close()}
 setInterval(()=>{const a=readAuth(),was=me(),now=a?a.record.id:'';auth=a;if(was!==now){reset();if(auth)start();else render()}},800);
 window.addEventListener('storage',e=>{if(e.key===PK&&auth&&loaded&&!document.querySelector('dialog[open]'))render()});
 if(auth)start();else render();

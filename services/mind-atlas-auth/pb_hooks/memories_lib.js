@@ -94,6 +94,37 @@ module.exports = {
       if (!isMember(e.app, r.getString("user"), r.getInt("year"), auth.id)) throw new ForbiddenError("You are no longer invited to this year.");
     }
   },
+  // ----- family tree -----
+  checkKin(e, isNew) {
+    const r = e.record, owner = r.getString("user"), now = new Date().getFullYear();
+    if (isNew) {
+      const n = new DynamicModel({ n: 0 });
+      e.app.db().newQuery("SELECT COUNT(*) AS n FROM memories_kin WHERE user = {:u}").bind({ u: owner }).one(n);
+      if (n.n >= 600) throw new BadRequestError("The family tree is full (600 people).");
+    }
+    const born = r.getInt("born"), died = r.getInt("died");
+    for (const y of [born, died]) if (y && (y < 1000 || y > now + 1)) throw new BadRequestError("Enter a year, for example 1950.");
+    if (born && died && died < born) throw new BadRequestError("The year of death is before the year of birth.");
+    const parents = r.getStringSlice("parents"), partners = r.getStringSlice("partners");
+    for (const id of parents.concat(partners)) {
+      if (id === r.id) throw new BadRequestError("A person cannot be linked to themselves.");
+      let other;
+      try { other = e.app.findRecordById("memories_kin", id); } catch (err) { throw new BadRequestError("That relative no longer exists."); }
+      if (other.getString("user") !== owner) throw new ForbiddenError("That relative is not in your tree.");
+    }
+    if (!isNew && parents.length) { // a person cannot be their own ancestor
+      const seen = {}; let level = parents.slice();
+      for (let depth = 0; level.length && depth < 60; depth++) {
+        const next = [];
+        for (const id of level) {
+          if (id === r.id) throw new BadRequestError("That would make this person their own ancestor.");
+          if (seen[id]) continue; seen[id] = true;
+          try { next.push.apply(next, e.app.findRecordById("memories_kin", id).getStringSlice("parents")); } catch (err) {}
+        }
+        level = next;
+      }
+    }
+  },
   usage(e) {
     const mine = sum(e.app, "by = {:u}", { u: e.auth.id });
     return e.json(200, { used: mine.bytes, count: mine.count, quota: quotaFor(e.auth), maxFile: 104857600 });

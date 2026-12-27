@@ -11,3 +11,6 @@ routerAdd("POST", "/api/memories/rooms/unshare", (e) => require(`${__hooks}/memo
 routerAdd("POST", "/api/memories/rooms/remove", (e) => require(`${__hooks}/memories_lib.js`).removeMember(e), $apis.requireAuth());
 routerAdd("POST", "/api/memories/rooms/leave", (e) => require(`${__hooks}/memories_lib.js`).leave(e), $apis.requireAuth());
 routerAdd("POST", "/api/memories/rooms/join", (e) => require(`${__hooks}/memories_lib.js`).join(e), $apis.requireAuth());
+// family tree: relatives may only link to relatives of the same owner
+onRecordCreateRequest((e) => { require(`${__hooks}/memories_lib.js`).checkKin(e, true); return e.next(); }, "memories_kin");
+onRecordUpdateRequest((e) => { require(`${__hooks}/memories_lib.js`).checkKin(e, false); return e.next(); }, "memories_kin");

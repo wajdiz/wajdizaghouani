@@ -136,3 +136,25 @@ test('storage limit (server started with MEM_QUOTA_MB=2) and large files', async
   assert.equal(over.status, 400); assert.match(over.j.message, /storage is full/);
   assert.equal((await add(ann, { kind: 'note', note: 'text still fits' })).status, 200);
 });
+
+test('family tree: private, links stay inside one tree, no loops', async () => {
+  const ann = await user('Ann'), bob = await user('Bob');
+  const kin = (u, body, id) => call('/api/collections/memories_kin/records' + (id ? '/' + id : ''), { token: u.token, json: id ? body : { user: u.id, ...body }, method: id ? 'PATCH' : 'POST' });
+  const gran = (await kin(ann, { name: 'Gran', born: 1930, died: 2010 })).j;
+  const mum = (await kin(ann, { name: 'Mum', born: 1955, parents: [gran.id] })).j;
+  const dad = (await kin(ann, { name: 'Dad', partners: [mum.id] })).j;
+  assert.deepEqual(mum.parents, [gran.id]); assert.deepEqual(dad.partners, [mum.id]);
+  const theirs = (await kin(bob, { name: 'Bob senior' })).j;
+  assert.equal((await kin(ann, { name: 'X', parents: [theirs.id] })).status, 403, 'no link into another tree');
+  assert.equal((await kin(ann, { name: 'X', user: bob.id })).status, 400, 'no writing into another tree');
+  assert.equal((await kin(ann, { parents: [mum.id] }, gran.id)).status, 400, 'no ancestor loop');
+  assert.equal((await kin(ann, { partners: [gran.id] }, gran.id)).status, 400, 'no self link');
+  assert.equal((await kin(ann, { name: 'Y', born: 1950, died: 1940 })).status, 400);
+  assert.equal((await kin(ann, { name: 'Y', born: 12 })).status, 400);
+  assert.equal((await kin(ann, { name: '' })).status, 400);
+  assert.equal((await kin(bob, { name: 'hijack' }, gran.id)).status, 404);
+  const seen = async (u) => (await call('/api/collections/memories_kin/records?perPage=50', { token: u && u.token })).j.items.map((i) => i.name).sort();
+  assert.deepEqual(await seen(ann), ['Dad', 'Gran', 'Mum']); assert.deepEqual(await seen(bob), ['Bob senior']); assert.deepEqual(await seen(null), []);
+  assert.equal((await call('/api/collections/memories_kin/records/' + gran.id, { token: ann.token, method: 'DELETE' })).status, 204);
+  assert.deepEqual((await call('/api/collections/memories_kin/records/' + mum.id, { token: ann.token })).j.parents, [], 'the link to a removed parent is cleared');
+});
