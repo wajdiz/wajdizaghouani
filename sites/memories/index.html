@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Memory Lane: your life, year by year | Wajdi Zaghouani</title>
+<meta name="description" content="Keep photos, videos, voice recordings, scans, keepsakes, people, links and notes under the year they belong to. Every year becomes a 3D room you can walk back into, alone or with invited friends. Free and private.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Memories">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#eef0f3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#10131a" media="(prefers-color-scheme: dark)">
+<link rel="preload" href="doto-900.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+/* Doto, by the Doto Project Authors, SIL Open Font License 1.1 (see doto-LICENSE.txt) */
+@font-face{font-family:"Doto";src:url("doto-900.woff2") format("woff2");font-weight:900;font-display:swap}
+:root{--bg:#eef0f3;--card:#fff;--ink:#1b2233;--muted:#586378;--line:#d5dae2;--soft:#e2e6ec;--stamp:#e8590c;--stamp-text:#b8440a;--act:#1b2233;--act-ink:#fff;--bad:#b3261e;--field:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#10131a;--card:#1a1f2a;--ink:#e8ebf1;--muted:#9ba5b7;--line:#2c3342;--soft:#232a38;--stamp:#ff922b;--stamp-text:#ffa94d;--act:#e8ebf1;--act-ink:#10131a;--bad:#f2867c;--field:#10131a}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 0 calc(96px + env(safe-area-inset-bottom))}
+a{color:inherit}
+button,input,select,textarea,a,label{touch-action:manipulation;font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--stamp);outline-offset:2px}
+.num{font-family:"Doto",ui-monospace,"SF Mono",Menlo,monospace;font-weight:900;color:var(--stamp);letter-spacing:.01em;font-variant-numeric:tabular-nums}
+.wrap{max-width:680px;margin:0 auto;padding:0 16px}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:8px;min-height:54px}
+.brand{font-weight:750;font-size:18px;text-decoration:none;letter-spacing:-.01em}
+.sp{flex:1}
+.ib{border:1px solid var(--line);background:var(--card);border-radius:999px;width:38px;height:38px;display:grid;place-items:center;cursor:pointer;padding:0}
+.ib svg{width:19px;height:19px}
+#acctSlot{display:flex}
+
+/* buttons and fields */
+.btn{border:0;border-radius:12px;background:var(--act);color:var(--act-ink);font-weight:700;padding:12px 18px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:8px 12px;font-size:14.5px;border-radius:10px}
+.btn[disabled]{opacity:.55;cursor:wait}
+.btn svg{width:18px;height:18px;flex:none}
+label.f{display:block;font-size:14px;font-weight:650;margin:0 0 12px}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:5px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);font-size:16px;font-weight:400}
+label.f textarea{resize:vertical;min-height:84px;line-height:1.45}
+.hint{color:var(--muted);font-size:14px;margin:6px 0 0}
+.msg{color:var(--bad);font-size:14.5px;min-height:1px;margin:8px 0}
+
+/* welcome (signed out) */
+.hello{padding:28px 0 8px}
+.stack{display:flex;flex-direction:column;line-height:.9;margin:0 0 22px;user-select:none}
+.stack span{font-size:clamp(64px,24vw,132px)}
+.stack span:nth-child(2){opacity:.55}.stack span:nth-child(3){opacity:.28}.stack span:nth-child(4){opacity:.12}
+.hello h1{font-size:clamp(28px,7vw,40px);line-height:1.12;margin:0 0 10px;letter-spacing:-.02em}
+.hello p{margin:0 0 14px;max-width:34em;color:var(--muted)}
+.hello ul{margin:0 0 20px;padding-left:20px;color:var(--muted)}
+
+/* home: the years */
+.lead{padding:18px 0 4px}
+.lead h1{font-size:24px;margin:0 0 2px;letter-spacing:-.01em}
+.lead p{margin:0;color:var(--muted)}
+.note-card{border:1px solid var(--line);border-radius:14px;background:var(--card);padding:14px;margin:14px 0}
+.note-card h2{font-size:17px;margin:0 0 4px}
+.note-card p{margin:0 0 10px;color:var(--muted);font-size:15px}
+.inline{display:flex;gap:8px;align-items:center}
+.inline input{width:120px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);font-size:16px}
+.today{margin:16px 0 4px}
+.today h2,.sec h2{font-size:15px;margin:0 0 8px;color:var(--muted);font-weight:650}
+.todayrow{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px}
+.todayrow .tile{flex:0 0 104px}
+.todayrow .tile .yr-tag{position:absolute;left:5px;bottom:3px;font-size:17px;text-shadow:0 0 3px #000,0 0 8px #000;color:#ffa23f}
+.decades{display:flex;gap:6px;overflow-x:auto;padding:12px 0 4px;margin:0}
+.decades button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:6px 12px;font-size:14px;font-weight:650;cursor:pointer}
+.years{list-style:none;margin:8px 0 0;padding:0;border-top:1px solid var(--line)}
+.years a{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px;padding:12px 2px;border-bottom:1px solid var(--line);text-decoration:none;min-height:44px}
+.years .num{font-size:44px;line-height:1}
+.years .meta{display:flex;flex-direction:column;min-width:0}
+.years .meta b{font-weight:650;font-size:15px}
+.years .meta i{font-style:normal;color:var(--muted);font-size:14px}
+.years .empty{padding:7px 2px}
+.years .empty .num{font-size:24px;color:var(--muted);opacity:.7}
+.years .empty .meta i{font-size:13.5px}
+.years .plus{color:var(--muted);font-size:20px;padding:0 6px}
+.strip{display:flex}
+.strip>*{width:46px;height:46px;border-radius:5px;border:2px solid var(--card);background:var(--soft);margin-left:-8px;object-fit:cover;display:grid;place-items:center;color:var(--muted);flex:none}
+.strip>*:first-child{margin-left:0}
+.strip svg{width:19px;height:19px}
+@media(max-width:480px){.strip>*{width:40px;height:40px}.strip>*:nth-child(n+4){display:none}.years a{gap:10px}}
+
+/* one year */
+.ynav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:18px 0 0}
+.ynav h1{margin:0;font-size:clamp(76px,27vw,128px);line-height:.95}
+.ynav a{text-decoration:none;color:var(--muted);font-weight:650;font-size:15px;padding:10px 2px}
+.ynav a:last-child{text-align:right}
+.age{text-align:center;color:var(--muted);margin:2px 0 14px}
+.addbar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 6px}
+.addbar h2{grid-column:1/-1;font-size:15px;margin:6px 0 0;color:var(--muted);font-weight:650}
+.addbar button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 4px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:13.5px;font-weight:650}
+.addbar svg{width:22px;height:22px;color:var(--stamp-text)}
+.sec{margin:22px 0 0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+@media(min-width:560px){.grid{grid-template-columns:repeat(4,1fr)}}
+.tile{position:relative;aspect-ratio:1;border:0;padding:0;background:var(--soft);border-radius:6px;overflow:hidden;cursor:pointer;display:grid;place-items:center;color:var(--muted)}
+.tile img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.tile img:not([src]){visibility:hidden}
+.tile>svg{width:28px;height:28px}
+.tile .badge{position:absolute;right:5px;bottom:5px;width:24px;height:24px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center}
+.tile .badge svg{width:12px;height:12px}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:12.5px;font-weight:650;padding:2px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left}
+.rows{display:flex;flex-direction:column;margin-top:6px}
+.row{display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start;text-align:left;border:0;border-bottom:1px solid var(--line);background:none;padding:12px 2px;cursor:pointer;width:100%}
+.row .gl{width:40px;height:40px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--stamp-text);overflow:hidden}
+.row .gl svg{width:20px;height:20px}
+.row .gl img{width:100%;height:100%;object-fit:cover}
+.row b{display:block;font-weight:650;overflow-wrap:anywhere}
+.row small{display:block;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.row .ex{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;color:var(--ink);font-size:15px;white-space:pre-line}
+.blank{color:var(--muted);text-align:center;padding:26px 8px 8px}
+.backlink{display:inline-block;margin:26px 0 0;color:var(--muted);font-weight:650}
+
+/* the year room: a CSS 3D box you stand inside; every object is a button */
+.roomwrap{margin:0 0 14px}
+.scene{--s:.373;position:relative;height:min(58vh,440px,96vw);overflow:hidden;border-radius:14px;background:radial-gradient(circle at 50% 45%,#2b3244,#0b0e14 75%);perspective:var(--p,312px);touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.scene.drag{cursor:grabbing}
+.cam{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;transform:translateZ(calc(var(--p,312px) - 620px*var(--s))) rotateY(var(--yaw,0deg));transition:transform .3s}
+.scene.drag .cam{transition:none}
+/* You look into the room through its open front and turn it like a diorama, so nothing is ever beside or behind
+   the camera (that breaks in some browsers). Sizes are room units (back wall 960 by 540, 520 deep) times --s. */
+.face{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.fi{position:absolute;left:0;top:0;width:960px;height:540px;transform:scale(var(--s));transform-origin:0 0;background:var(--wall)}
+.face.wall .fi::after{content:"";position:absolute;left:0;right:0;bottom:0;height:18px;background:var(--trim);box-shadow:0 -2px 0 #0002}
+.face.back{width:calc(960px*var(--s));height:calc(540px*var(--s));left:calc(-480px*var(--s));top:calc(-270px*var(--s));transform:translateZ(calc(-260px*var(--s)))}
+.face.left,.face.right{width:calc(520px*var(--s));height:calc(540px*var(--s));left:calc(-260px*var(--s));top:calc(-270px*var(--s))}
+.face.left{transform:rotateY(90deg) translateZ(calc(-480px*var(--s)))}
+.face.right{transform:rotateY(-90deg) translateZ(calc(-480px*var(--s)))}
+.face.left .fi,.face.right .fi{width:520px}
+.face.left .fi::before,.face.right .fi::before{content:"";position:absolute;inset:0;background:#0000001f;pointer-events:none;z-index:1}
+.face.floor,.face.ceil{width:calc(960px*var(--s));height:calc(520px*var(--s));left:calc(-480px*var(--s));top:calc(-260px*var(--s))}
+.face.floor{transform:rotateX(90deg) translateZ(calc(-270px*var(--s)))}
+.face.floor .fi{height:520px;background:repeating-linear-gradient(90deg,var(--floor) 0 78px,var(--floor2) 78px 80px)}
+.face.ceil{transform:rotateX(-90deg) translateZ(calc(-270px*var(--s)));background:radial-gradient(circle at 50% 50%,#fffdf2 0 9%,#f1ede2 32%,#d9d5ca 100%)}
+.rug{position:absolute;left:230px;top:130px;width:500px;height:300px;border-radius:50%;background:radial-gradient(closest-side,var(--rug2) 0 42%,var(--rug) 43% 78%,var(--rug2) 79% 86%,var(--rug) 87%)}
+.cab{position:absolute;backface-visibility:hidden;-webkit-backface-visibility:hidden;left:calc(-320px*var(--s));width:calc(640px*var(--s))}
+.cab.front{height:calc(130px*var(--s));top:calc(140px*var(--s));transform:translateZ(calc(-150px*var(--s)));background:linear-gradient(#7a5536,#5f4028);box-shadow:inset 0 0 0 calc(5px*var(--s)) #4a3120}
+.cab.top{height:calc(110px*var(--s));top:calc(85px*var(--s));transform:translateZ(calc(-205px*var(--s))) rotateX(90deg);background:#8a6340}
+.sh{position:absolute;transform:translateZ(calc(-205px*var(--s)))}
+.sh .ob{left:0;top:0;transform:scale(var(--s));transform-origin:0 0}
+.ob{position:absolute;border:0;padding:0;margin:0;cursor:pointer;font:inherit;color:#1b2233;background:none;display:block;overflow:hidden}
+.ob:focus-visible{outline:5px solid #ff922b;outline-offset:3px}
+.ob img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ob img:not([src]){visibility:hidden}
+.ob.fr{background:#ddd;border:9px solid #5b4129;box-shadow:0 0 0 1px #0003,0 10px 14px #0005,inset 0 0 0 4px #fff}
+.ob.fr.tv{border-color:#17191f;border-radius:10px;background:#000;box-shadow:0 10px 14px #0005}
+.ob.fr .pl{position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center}
+.ob.fr .pl svg{width:22px;height:22px}
+.ob.fr>svg{position:absolute;inset:0;margin:auto;width:46px;height:46px;color:#777}
+.ob.who{overflow:visible}
+.ob.who .ov{position:absolute;left:0;top:0;width:100%;height:calc(100% - 34px);border-radius:50%;border:8px solid #b8892d;background:#e9e2d0;overflow:hidden;box-shadow:0 10px 14px #0005;display:grid;place-items:center;color:#8a7a5a}
+.ob.who .ov svg{width:56%;height:56%}
+.ob.who .np{position:absolute;left:-10px;right:-10px;bottom:0;height:27px;background:#d9b65c;border:1px solid #8f6f22;border-radius:3px;font-size:16px;font-weight:700;line-height:25px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 6px;text-align:center;color:#33270a}
+.board{position:absolute;left:36px;top:84px;width:448px;height:350px;background:#b98b56 radial-gradient(#a67947 12%,transparent 13%) 0 0/14px 14px;border:12px solid #6b4a2f;box-shadow:0 10px 16px #0005}
+.ob.pin{box-shadow:2px 6px 10px #0005;overflow:visible}
+.ob.pin::before{content:"";position:absolute;left:50%;top:-7px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#c92a2a;box-shadow:0 2px 3px #0006;z-index:2}
+.ob.pin .in{position:absolute;inset:0;overflow:hidden;display:block}
+.ob.pin.paper .in{background:#fff7c9;padding:16px 10px 8px;font:italic 15px/1.3 Georgia,"Times New Roman",serif;text-align:left;overflow-wrap:anywhere}
+.ob.pin.card .in{background:#fff;border:1px solid #d8d8d8;padding:28px 8px 6px;font-size:14px;font-weight:700;text-align:left;overflow-wrap:anywhere;line-height:1.25}
+.ob.pin.card .in::after{content:"";position:absolute;right:8px;top:8px;width:24px;height:28px;border:2px dotted #c92a2a;background:#ffe3e3}
+.ob.pin.doc .in{background:#fdfdfd;border:1px solid #ccc;display:grid;place-items:center;color:#667}
+.ob.pin.doc .in svg{width:50%;height:50%}
+.ob.tape{background:#23262e;border-radius:6px;box-shadow:0 0 0 2px #0b0d11,0 8px 10px #0005}
+.ob.tape i{position:absolute;left:8px;right:8px;top:7px;height:20px;background:#fff7c9;border-radius:2px;font:700 12px/20px system-ui,sans-serif;font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 4px;color:#33270a}
+.ob.tape::before,.ob.tape::after{content:"";position:absolute;bottom:9px;width:22px;height:22px;border-radius:50%;border:5px solid #e8ebf1;background:#23262e}
+.ob.tape::before{left:18px}.ob.tape::after{right:18px}
+.ob.keep{background:#f3efe6;border:5px solid #c9c2b2;border-radius:8px 8px 3px 3px;box-shadow:0 8px 10px #0005;display:grid;place-items:center;color:#8a7a5a}
+.ob.keep svg{width:54%;height:54%}
+.ob.keep b{position:absolute;left:0;right:0;bottom:0;background:#000a;color:#fff;font-size:12px;font-weight:700;line-height:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 3px;z-index:1}
+.cal{position:absolute;left:402px;top:22px;width:156px;height:86px;background:#fff;border-radius:3px;box-shadow:0 6px 10px #0005;text-align:center;overflow:hidden}
+.cal::before{content:"";display:block;height:18px;background:#c92a2a}
+.cal span{font-size:50px;line-height:66px;color:#e8590c}
+.ob.empty{background:#fff7c9;padding:18px 14px;font:italic 20px/1.35 Georgia,serif;box-shadow:2px 8px 12px #0005;transform:rotate(-2deg);overflow:visible}
+.turn{position:absolute;bottom:10px;width:44px;height:44px;border-radius:50%;border:0;background:#0b0e14b3;color:#fff;font-size:24px;line-height:1;cursor:pointer;z-index:3}
+.turn.l{left:10px}.turn.r{right:10px}
+.roomhint{color:var(--muted);font-size:13.5px;margin:6px 2px 0;text-align:center}
+.sharerow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0 0;background:var(--card);font-size:14.5px}
+.sharerow span{flex:1;min-width:150px;color:var(--muted)}
+.guesthead{text-align:center;margin:18px 0 -12px;color:var(--muted);font-weight:650}
+.friends{margin:18px 0 0}
+.friends h2{font-size:15px;margin:0 0 6px;color:var(--muted);font-weight:650}
+.friends a{display:flex;align-items:center;gap:12px;padding:10px 2px;border-top:1px solid var(--line);text-decoration:none}
+.friends a:last-child{border-bottom:1px solid var(--line)}
+.friends .num{font-size:28px;line-height:1}
+.plist{list-style:none;margin:10px 0;padding:0}
+.plist li{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.plist li span{flex:1}
+.linkbox{display:flex;gap:8px;margin:10px 0}
+.linkbox input{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--field);font-size:14px}
+.textbtn{border:0;background:none;color:var(--bad);font-weight:650;cursor:pointer;padding:8px 0;text-decoration:underline}
+
+/* floating add button */
+#fab{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;box-shadow:0 6px 20px #0004;border-radius:999px;padding:14px 20px}
+
+/* dialogs */
+dialog{border:0;padding:0;color:var(--ink);background:var(--card)}
+dialog::backdrop{background:#0b0e1499}
+.sheet{width:100%;max-width:560px;margin:auto auto 0;border-radius:18px 18px 0 0;max-height:92dvh;overflow:auto}
+@media(min-width:620px){.sheet{margin:auto;border-radius:18px}}
+.sheet .in{padding:18px 18px calc(18px + env(safe-area-inset-bottom))}
+.sheet header{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px}
+.sheet h2{font-size:20px;margin:0}
+.x{border:0;background:none;font-size:28px;line-height:1;cursor:pointer;color:var(--muted);padding:4px 8px}
+.seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--soft);padding:4px;border-radius:12px;margin:0 0 14px}
+.seg button{border:0;background:none;border-radius:9px;padding:9px 2px;font-size:13.5px;font-weight:650;cursor:pointer;color:var(--muted)}
+.seg button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0003}
+.pick{display:block;border:1.5px dashed var(--line);border-radius:12px;padding:18px 12px;text-align:center;font-weight:650;cursor:pointer;margin:0 0 8px;background:var(--field)}
+.pick.small{padding:10px;font-weight:500;font-size:14.5px;color:var(--muted)}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick:focus-within{outline:3px solid var(--stamp);outline-offset:2px}
+.chk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;margin:10px 0 14px}
+.chk input{width:20px;height:20px;margin:1px 0 0;flex:none;accent-color:var(--stamp)}
+.rec{display:flex;align-items:center;gap:14px;margin:0 0 10px}
+.rec .num{font-size:30px}
+.rec .btn.on{background:var(--bad);color:#fff}
+audio{width:100%;margin:0 0 10px}
+.when{display:grid;grid-template-columns:1fr 1.3fr .9fr;gap:8px}
+.prog{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--muted);margin:0 0 10px}
+.prog progress{flex:1;height:8px;accent-color:var(--stamp)}
+.go{width:100%}
+.bar{height:8px;border-radius:99px;background:var(--soft);overflow:hidden;margin:8px 0 6px}
+.bar i{display:block;height:100%;background:var(--stamp)}
+
+/* viewer: always dark, like a darkroom */
+.viewer{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;background:#0b0e14;color:#eef0f3}
+.viewer .vin{display:grid;grid-template-rows:auto 1fr auto;height:100%}
+.vtop{display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 10px 8px}
+.vtop button{border:1px solid #ffffff33;background:none;color:#eef0f3;border-radius:999px;padding:8px 14px;font-size:14.5px;font-weight:650;cursor:pointer}
+.vtop .cnt{flex:1;text-align:center;color:#9ba5b7;font-size:14px}
+.stage{position:relative;min-height:0;display:grid;place-items:center;overflow:hidden;padding:0 8px}
+.stage img.full,.stage video{max-width:100%;max-height:100%;object-fit:contain;border-radius:4px;min-height:0}
+.stage video{width:100%;height:100%;background:#000}
+.stage .paper{background:#f7f5ef;color:#1b2233;border-radius:6px;padding:22px 20px;max-width:560px;width:100%;max-height:100%;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:17px;line-height:1.6;box-shadow:0 8px 30px #0008}
+.stage .voice{display:flex;flex-direction:column;align-items:center;gap:18px;width:100%;max-width:480px}
+.stage .voice svg{width:72px;height:72px;color:#ff922b}
+.stage .voice .btn{background:#eef0f3;color:#10131a}
+.stage .linkc{display:flex;flex-direction:column;align-items:center;gap:14px;width:100%;max-width:560px;text-align:center}
+.stage .linkc iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:6px;background:#000}
+.stage .linkc .dom{color:#9ba5b7;overflow-wrap:anywhere}
+.stage .linkc .btn{background:#eef0f3;color:#10131a}
+.vnav{position:absolute;top:50%;transform:translateY(-50%);width:42px;height:56px;border:0;border-radius:10px;background:#0b0e14aa;color:#fff;font-size:26px;cursor:pointer;z-index:2}
+.vnav.prev{left:6px}.vnav.next{right:6px}
+.vnav[hidden]{display:none}
+.vinfo{padding:10px 16px calc(14px + env(safe-area-inset-bottom));max-height:34dvh;overflow:auto}
+.vinfo .num{font-size:20px;color:#ff922b;display:block}
+.vinfo h2{font-size:18px;margin:2px 0 0;overflow-wrap:anywhere}
+.vinfo p{margin:4px 0 0;color:#c9cfdb;white-space:pre-wrap;overflow-wrap:anywhere}
+.vinfo .by{display:block;color:#9ba5b7;font-size:14px;margin-top:4px}
+
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--act);color:var(--act-ink);padding:10px 16px;border-radius:10px;font-size:14.5px;z-index:9999;opacity:0;transition:opacity .25s;pointer-events:none;max-width:90vw;text-align:center}
+#toast.on{opacity:1}
+footer{max-width:680px;margin:40px auto 0;padding:0 16px;color:var(--muted);font-size:13.5px;text-align:center}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+ <a class="brand" href="#/">Memory Lane</a><span class="sp"></span>
+ <button class="ib" id="rndBtn" type="button" aria-label="Open a random memory" title="Open a random memory" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg></button>
+ <button class="ib" id="setBtn" type="button" aria-label="Settings" title="Settings" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 14H3a2 2 0 1 1 0-4h.1A1.7 1.7 0 0 0 4.3 7l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 10 3.1V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+ <span id="acctSlot"></span>
+</div></header>
+
+<main class="wrap" id="app"></main>
+<button class="btn" id="fab" type="button" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Add a memory</button>
+
+<dialog class="sheet" id="addDlg" aria-labelledby="addT"><form class="in" id="addForm" novalidate>
+ <header><h2 id="addT">Add a memory</h2><button class="x" type="button" data-close aria-label="Close">×</button></header>
+ <div class="seg" role="tablist" aria-label="Kind of memory">
+  <button type="button" role="tab" data-kind="media">Photo, video</button>
+  <button type="button" role="tab" data-kind="voice">Voice</button>
+  <button type="button" role="tab" data-kind="note">Note</button>
+  <button type="button" role="tab" data-kind="link">Link</button>
+  <button type="button" role="tab" data-kind="scan">Scan</button>
+  <button type="button" role="tab" data-kind="object">Keepsake</button>
+  <button type="button" role="tab" data-kind="person">Person</button>
+ </div>
+ <div data-for="media">
+  <label class="pick"><input type="file" id="fMedia" multiple accept="image/*,video/*"><span id="fMediaLbl">Choose photos or videos</span></label>
+  <p class="hint">Up to 100 MB each. For a longer video, save its link.</p>
+  <label class="chk" id="ownWrap"><input type="checkbox" id="ownDate"><span>Put each file under the date it was taken, when the file knows it</span></label>
+ </div>
+ <div data-for="scan">
+  <label class="pick"><input type="file" id="fScan" multiple accept="image/*,application/pdf"><span id="fScanLbl">Choose scans or take a picture of the paper</span></label>
+  <p class="hint" style="margin-bottom:12px">Letters, tickets, school reports, drawings, certificates. Pictures or PDF files.</p>
+ </div>
+ <div data-for="object"><p class="hint" style="margin:0 0 12px">A toy, a gift, a ticket, a piece of clothing: anything you kept, or wish you had.</p></div>
+ <div data-for="person"><p class="hint" style="margin:0 0 12px">Someone who mattered that year. Their portrait hangs in the room.</p></div>
+ <div data-for="voice">
+  <div class="rec"><button class="btn" type="button" id="recBtn">Start recording</button><span class="num" id="recTime" aria-live="off">0:00</span></div>
+  <audio id="recPlay" controls hidden></audio>
+  <label class="pick small"><input type="file" id="fAudio" accept="audio/*"><span id="fAudioLbl">or choose an audio file</span></label>
+ </div>
+ <div data-for="link">
+  <label class="f">Link<input id="aUrl" type="url" inputmode="url" autocapitalize="off" autocomplete="off" placeholder="https://" maxlength="2000"></label>
+ </div>
+ <label class="f"><span id="aTitleLbl">Title (optional)</span><input id="aTitle" maxlength="200" autocomplete="off"></label>
+ <label class="pick small" id="fOneWrap"><input type="file" id="fOne" accept="image/*"><span id="fOneLbl">Add a photo (optional)</span></label>
+ <label class="f"><span id="aNoteLbl">Note (optional)</span><textarea id="aNote" maxlength="6000" rows="3"></textarea></label>
+ <div class="when">
+  <label class="f">Year<input id="aYear" type="number" inputmode="numeric" min="1900" required></label>
+  <label class="f">Month<select id="aMonth"></select></label>
+  <label class="f">Day<select id="aDay"></select></label>
+ </div>
+ <p class="msg" id="aMsg" role="alert"></p>
+ <div class="prog" id="aProg" hidden><progress max="1" value="0"></progress><span></span></div>
+ <button class="btn go" type="submit" id="aGo">Save memory</button>
+</form></dialog>
+
+<dialog class="sheet" id="editDlg" aria-labelledby="editT"><form class="in" id="editForm" novalidate>
+ <header><h2 id="editT">Edit memory</h2><button class="x" type="button" data-close aria-label="Close">×</button></header>
+ <label class="f" id="eUrlWrap">Link<input id="eUrl" type="url" inputmode="url" autocapitalize="off" maxlength="2000"></label>
+ <label class="f">Title<input id="eTitle" maxlength="200" autocomplete="off"></label>
+ <label class="f">Note<textarea id="eNote" maxlength="6000" rows="5"></textarea></label>
+ <div class="when">
+  <label class="f">Year<input id="eYear" type="number" inputmode="numeric" min="1900" required></label>
+  <label class="f">Month<select id="eMonth"></select></label>
+  <label class="f">Day<select id="eDay"></select></label>
+ </div>
+ <p class="msg" id="eMsg" role="alert"></p>
+ <button class="btn go" type="submit" id="eGo">Save changes</button>
+</form></dialog>
+
+<dialog class="sheet" id="shareDlg" aria-labelledby="shT"><div class="in" id="shareIn"></div></dialog>
+
+<dialog class="sheet" id="setDlg" aria-labelledby="setT"><div class="in">
+ <header><h2 id="setT">Settings</h2><button class="x" type="button" data-close aria-label="Close">×</button></header>
+ <form id="setForm" novalidate>
+  <label class="f">Your birth year<input id="sBirth" type="number" inputmode="numeric" min="1900" placeholder="For example 1985"></label>
+  <p class="hint" style="margin:-6px 0 12px">Every year from then on gets its own page, with your age that year. Leave it empty to hide ages.</p>
+  <p class="msg" id="sMsg" role="alert"></p>
+  <button class="btn" type="submit">Save</button>
+ </form>
+ <h2 style="margin-top:22px;font-size:17px">Storage</h2>
+ <div class="bar"><i id="sBar" style="width:0"></i></div>
+ <p class="hint" id="sUse">Checking…</p>
+ <p class="hint">Photos are saved at a smaller size to make them last. One file can be up to 100 MB; save longer videos as a link.</p>
+ <p class="hint" style="margin-top:14px">Your memories are private to your account. Friends see a year only after you send them its invite link. <a href="/sites/">All sites</a></p>
+</div></dialog>
+
+<dialog class="viewer" id="viewDlg" aria-label="Memory"><div class="vin">
+ <div class="vtop"><button type="button" data-v="close">Close</button><span class="cnt" id="vCnt"></span><button type="button" data-v="edit">Edit</button><button type="button" data-v="del">Delete</button></div>
+ <div class="stage" id="stage"></div>
+ <div class="vinfo"><span class="num" id="vDate"></span><h2 id="vTitle"></h2><p id="vNote"></p><span class="by" id="vBy"></span></div>
+</div></dialog>
+
+<div id="toast" role="status"></div>
+<footer><p>What you add stays private to your account, unless you invite friends into a year. <a href="/sites/">All sites</a></p></footer>
+
+<script>
+(function(){
+'use strict';
+const API=(window.ATLAS_API||'https://atlas-api.wajdizaghouani.com').replace(/\/$/,'');
+const COL='memories_items',AK='mind-atlas-auth',PK='memory-lane-prefs',MAXFILE=104857600;
+const $=s=>document.querySelector(s),app=$('#app');
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const THIS=new Date().getFullYear(),okYear=y=>y>=1900&&y<=THIS+1;
+const MONTHS=Array.from({length:12},(_,i)=>new Date(2000,i,1).toLocaleString('en',{month:'long'}));
+const svg=d=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+d+'</svg>';
+const IC={
+ photo:svg('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="m21 16-5-5-8 8"/>'),
+ video:svg('<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>'),
+ audio:svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
+ link:svg('<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.700l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.700l1-1"/>'),
+ note:svg('<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13 7 4 4"/>'),
+ scan:svg('<path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h7"/>'),
+ object:svg('<path d="M4 9h16v11H4z"/><path d="M3 6h18v3H3zM12 6v14M12 6c-1-3-5-3-5-1s3 1 5 1c2 0 5 1 5-1s-4-2-5 1"/>'),
+ person:svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>'),
+ play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>'
+};
+const KIND_NAME={photo:'Photo',video:'Video',audio:'Voice recording',link:'Link',note:'Note',scan:'Scan',object:'Keepsake',person:'Person'};
+const ADD_KINDS=[['media','photo','Photo, video'],['voice','audio','Voice'],['note','note','Note'],['link','link','Link'],['scan','scan','Scan'],['object','object','Keepsake'],['person','person','Person']];
+
+/* ---------- state ---------- */
+let auth=readAuth(),mine=[],guest=new Map(),rooms={mine:[],joined:[]},loaded=false,loadErr='',usage=null;
+function readAuth(){try{const a=JSON.parse(localStorage.getItem(AK)||'null');return a&&a.token&&a.record&&a.record.id?a:null}catch(e){return null}}
+const me=()=>auth?auth.record.id:'';
+function prefs(){try{const p=JSON.parse(localStorage.getItem(PK)||'{}');return p&&typeof p==='object'?p:{}}catch(e){return {}}}
+function savePrefs(p){try{localStorage.setItem(PK,JSON.stringify(p))}catch(e){}if(window.AtlasAccount&&AtlasAccount.push)try{AtlasAccount.push()}catch(e){}}
+const gkey=(o,y)=>o+'|'+y;
+function byId(id){let it=mine.find(i=>i.id===id);if(it)return it;for(const L of guest.values()){it=L&&L.find(i=>i.id===id);if(it)return it}return null}
+const sortKey=i=>(i.date||'9999')+'|'+i.created;
+function listFor(owner,year){const L=owner===me()?mine.filter(i=>i.year===year):(guest.get(gkey(owner,year))||[]);return L.slice().sort((a,b)=>sortKey(a)<sortKey(b)?-1:1)}
+function addLocal(r){if(r.user===me())mine.push(r);else{const k=gkey(r.user,r.year);if(!guest.get(k))guest.set(k,[]);guest.get(k).push(r)}}
+function dropLocal(id){mine=mine.filter(i=>i.id!==id);for(const [k,L] of guest)if(L)guest.set(k,L.filter(i=>i.id!==id))}
+function who(id){if(!id)return 'a friend who has left';if(id===me())return 'you';for(const r of rooms.mine.concat(rooms.joined))for(const p of r.people)if(p.id===id)return p.name;return 'a friend'}
+const myRoom=y=>rooms.mine.find(r=>r.year===y);
+const joinedRoom=(o,y)=>rooms.joined.find(r=>r.owner===o&&r.year===y);
+const isPdf=it=>/\.pdf$/i.test(it.file||'');
+const hasImage=it=>!!it.file&&!isPdf(it)&&(it.kind==='photo'||it.kind==='scan'||it.kind==='object'||it.kind==='person');
+const isTile=it=>it.kind==='photo'||it.kind==='video'||(it.kind==='scan'&&!isPdf(it));
+
+/* ---------- server ---------- */
+async function api(path,o){o=o||{};const h={};if(auth)h.Authorization=auth.token;if(o.json)h['Content-Type']='application/json';
+ let r;for(let t=0;;t++){try{r=await fetch(API+path,{method:o.method||'GET',headers:h,body:o.json?JSON.stringify(o.json):undefined})}catch(e){const er=new Error('No connection to the server. Check the internet and try again.');er.status=0;throw er}
+  if(r.status!==429||t>=4)break;await sleep(1800)}
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok){const own=j&&j.message&&!/^(The requested resource|Failed to|Something went wrong)/.test(j.message)&&[400,403,404].includes(r.status);
+  const er=new Error(r.status===401?'Please sign in again.':own?j.message:r.status===429?'Too many requests at once. Wait a moment and try again.':'Something went wrong. Try again.');er.status=r.status;throw er}
+ return j}
+function upload(fd,onProg){return new Promise((res,rej)=>{const x=new XMLHttpRequest();x.open('POST',API+'/api/collections/'+COL+'/records');x.setRequestHeader('Authorization',auth.token);
+ x.upload.onprogress=e=>{if(e.lengthComputable&&onProg)onProg(e.loaded/e.total)};
+ x.onload=()=>{let j=null;try{j=JSON.parse(x.responseText)}catch(e){}if(x.status>=200&&x.status<300){res(j);return}const d=j&&j.data&&(j.data.file||j.data.thumb),dm=d?(d.code||'')+' '+(d.message||''):'';
+  const er=new Error(x.status===413?'This file is too large for the server.':/mime|type/i.test(dm)?'This kind of file cannot be saved here.':/size|large/i.test(dm)?'This file is over 100 MB. Save it as a link.':x.status===401?'Please sign in again.':(j&&j.message&&[400,403].includes(x.status)&&!/^Failed to create/.test(j.message)?j.message:'This one could not be saved. Try again.'));er.status=x.status;rej(er)};
+ x.onerror=()=>rej(new Error('The connection dropped while saving. Try again.'));x.send(fd)})}
+async function fetchItems(filter){const out=[];for(let p=1;p<200;p++){const r=await api('/api/collections/'+COL+'/records?perPage=500&skipTotal=1&page='+p+'&sort=year,date,created&filter='+encodeURIComponent(filter));out.push(...r.items);if(r.items.length<500)break}return out}
+async function loadRooms(){try{const r=await api('/api/memories/rooms');rooms={mine:r.mine||[],joined:r.joined||[]}}catch(e){if(e.status===401)throw e}}
+async function refreshUsage(){try{usage=await api('/api/memories/usage')}catch(e){usage=null}paintUsage()}
+let ft=null,ftAt=0,ftP=null;
+function fileToken(){if(ft&&Date.now()-ftAt<90000)return Promise.resolve(ft);if(!ftP)ftP=api('/api/files/token',{method:'POST'}).then(r=>{ft=r.token;ftAt=Date.now();ftP=null;return ft},e=>{ftP=null;throw e});return ftP}
+async function fileUrl(it,field){return API+'/api/files/'+COL+'/'+it.id+'/'+encodeURIComponent(it[field])+'?token='+encodeURIComponent(await fileToken())}
+/* small previews: fetched a few at a time, kept for the session */
+const thumbs=new Map(),pending=new Map(),queue=[];let active=0;
+function pump(){while(active<4&&queue.length){active++;queue.shift()().finally(()=>{active--;pump()})}}
+function thumbUrl(it){if(thumbs.has(it.id))return Promise.resolve(thumbs.get(it.id));if(pending.has(it.id))return pending.get(it.id);
+ const f=it.thumb?'thumb':hasImage(it)?'file':'';if(!f)return Promise.resolve(null);
+ const p=new Promise((res,rej)=>{queue.push(async()=>{try{for(let t=0;;t++){const r=await fetch(await fileUrl(it,f));if(r.status===429&&t<5){await sleep(2000);continue}if(!r.ok)throw new Error('preview');
+   const u=URL.createObjectURL(await r.blob());thumbs.set(it.id,u);res(u);return}}catch(e){rej(e)}finally{pending.delete(it.id)}});pump()});
+ pending.set(it.id,p);return p}
+const io='IntersectionObserver' in window?new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){io.unobserve(e.target);fillThumb(e.target)}},{rootMargin:'400px'}):null;
+function fillThumb(img){const it=byId(img.dataset.thumb);if(it)thumbUrl(it).then(u=>{if(u)img.src=u}).catch(()=>{})}
+function watchThumbs(root){root.querySelectorAll('img[data-thumb]').forEach(img=>{const c=thumbs.get(img.dataset.thumb);if(c)img.src=c;else if(io&&!img.closest('.scene'))io.observe(img);else fillThumb(img)})}
+
+/* ---------- small helpers ---------- */
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)}
+function fmtDate(it){const d=it.date||'';if(d.length>=7){const m=MONTHS[+d.slice(5,7)-1];return (d.length===10?(+d.slice(8,10))+' ':'')+m+' '+it.year}return String(it.year)}
+function ageLine(y){const b=prefs().birthYear;if(!b||y<b)return '';return y===b?'The year you were born':'You turned '+(y-b)}
+function ytId(u){const m=/^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/)|youtu\.be\/)([\w-]{11})/i.exec(u||'');return m?m[1]:''}
+function safeUrl(u){return /^https?:\/\//i.test(u||'')?u:''}
+function domain(u){try{return new URL(u).hostname.replace(/^www\./,'')}catch(e){return ''}}
+function mb(n){return n>=1073741824?(n/1073741824).toFixed(1).replace(/\.0$/,'')+' GB':Math.max(n?1:0,Math.round(n/1048576))+' MB'}
+function plural(n,w){return n+' '+(n===1?w:w==='memory'?'memories':w+'s')}
+function names(a){return a.length<2?a.join(''):a.slice(0,-1).join(', ')+' and '+a[a.length-1]}
+function fillSelects(mSel,dSel){mSel.innerHTML='<option value="">Any</option>'+MONTHS.map((m,i)=>'<option value="'+(i+1)+'">'+m+'</option>').join('');
+ dSel.innerHTML='<option value="">Any</option>'+Array.from({length:31},(_,i)=>'<option>'+(i+1)+'</option>').join('')}
+function mkDate(y,m,d){if(!m)return '';const p=n=>String(n).padStart(2,'0');if(d&&new Date(y,m-1,d).getDate()!==+d)d='';return y+'-'+p(m)+(d?'-'+p(d):'')}
+function readWhen(yEl,mEl,dEl){const y=Math.round(+yEl.value);if(!okYear(y))return null;return {year:y,date:mkDate(y,+mEl.value,+dEl.value)}}
+function label(it){return esc(KIND_NAME[it.kind]+': '+(it.title||fmtDate(it)))}
+
+/* ---------- screens ---------- */
+function route(){const h=location.hash;let m;
+ if((m=/^#\/y\/(\d{4})$/.exec(h))&&okYear(+m[1]))return {owner:me(),year:+m[1],own:true};
+ if((m=/^#\/r\/([a-z0-9]{15})\/(\d{4})$/.exec(h))&&okYear(+m[2]))return {owner:m[1],year:+m[2],own:m[1]===me()};
+ if((m=/^#\/join\/([A-Za-z0-9]{16,40})$/.exec(h)))return {join:m[1]};
+ return {}}
+function render(){
+ const r=route(),inApp=!!auth&&loaded;$('#setBtn').hidden=!inApp;$('#rndBtn').hidden=!inApp||!mine.length;$('#fab').hidden=!inApp||!!r.year||!!r.join;
+ if(!auth){renderHello(!!r.join);return}
+ if(!loaded){app.innerHTML=loadErr?'<div class="blank"><p>'+esc(loadErr)+'</p><button class="btn" type="button" data-act="retry">Try again</button></div>':'<p class="blank">Opening your memories…</p>';return}
+ if(r.join){doJoin(r.join);return}
+ if(r.year&&!r.own&&!guest.has(gkey(r.owner,r.year))){app.innerHTML='<p class="blank">Opening the room…</p>';loadGuest(r.owner,r.year);return}
+ if(r.year)renderYear(r);else renderHome();
+ watchThumbs(app);initRoom(r.year?gkey(r.owner,r.year):'')}
+function renderHello(invited){
+ app.innerHTML='<section class="hello"><div class="stack" aria-hidden="true">'+[0,1,2,3].map(i=>'<span class="num">'+(THIS-i)+'</span>').join('')+'</div>'+
+ (invited?'<h1>A friend invited you into one of their years</h1><p>Sign in or create a free account to step into the room, look around and add what you remember.</p>':
+ '<h1>Your life, year by year</h1><p>Keep photos, videos, voice recordings, scans, keepsakes, people, links and notes under the year they belong to. Each year becomes a room you can walk back into.</p>'+
+ '<ul><li>Every year has its own room, back to the year you were born</li><li>Tap a frame, a tape or a pinned note to open it</li><li>Invite friends into a year so they can add what they remember</li><li>Private to your account until you send an invite</li></ul>')+
+ '<button class="btn" type="button" data-act="signin">Sign in or create a free account</button><p class="hint">It is the same account as the other sites here.</p></section>'}
+function tile(it,extra){const cap=(it.kind==='scan'||it.kind==='object'||it.kind==='person')&&it.title?'<span class="cap">'+esc(it.title)+'</span>':'';
+ return '<button class="tile" type="button" data-open="'+it.id+'" aria-label="'+label(it)+'">'+(it.thumb||hasImage(it)?'<img data-thumb="'+it.id+'" alt="" loading="lazy">':IC[it.kind]||IC.photo)+(it.kind==='video'?'<span class="badge">'+IC.play+'</span>':'')+cap+(extra||'')+'</button>'}
+function renderHome(){
+ const p=prefs(),counts=new Map();for(const i of mine){if(!counts.has(i.year))counts.set(i.year,[]);counts.get(i.year).push(i)}
+ const ys=mine.map(i=>i.year),first=Math.min(p.birthYear||THIS,THIS,...ys),last=Math.max(THIS,...ys);
+ let h='<div class="lead"><h1>Your years</h1><p>'+(mine.length?plural(mine.length,'memory')+' in '+plural(counts.size,'year'):'Nothing here yet. Open a year and add your first memory.')+'</p></div>';
+ if(!p.birthYear)h+='<form class="note-card" id="birthForm" novalidate><h2>What year were you born?</h2><p>Every year of your life gets its own room, with your age that year.</p><div class="inline"><input id="bYear" type="number" inputmode="numeric" min="1900" max="'+THIS+'" placeholder="1985" aria-label="Birth year"><button class="btn small" type="submit">Save</button></div><p class="msg" id="bMsg" role="alert"></p></form>';
+ if(rooms.joined.length)h+='<section class="friends"><h2>Rooms friends opened for you</h2>'+rooms.joined.map(r=>'<a href="#/r/'+r.owner+'/'+r.year+'"><span class="num">'+r.year+'</span><span>'+esc(r.ownerName)+'’s room</span></a>').join('')+'</section>';
+ const md=new Date(),tag='-'+String(md.getMonth()+1).padStart(2,'0')+'-'+String(md.getDate()).padStart(2,'0');
+ const today=mine.filter(i=>i.date&&i.date.length===10&&i.date.endsWith(tag)&&i.year<THIS&&isTile(i)).sort((a,b)=>b.year-a.year);
+ if(today.length)h+='<section class="today"><h2>On this day</h2><div class="todayrow">'+today.slice(0,20).map(i=>tile(i,'<span class="num yr-tag">'+i.year+'</span>')).join('')+'</div></section>';
+ if(last-first>=12){const ds=[];for(let d=Math.floor(last/10)*10;d>=Math.floor(first/10)*10;d-=10)ds.push(d);h+='<div class="decades" aria-label="Jump to a decade">'+ds.map(d=>'<button type="button" data-jump="'+Math.min(d+9,last)+'">'+d+'s</button>').join('')+'</div>'}
+ h+='<ul class="years">';
+ for(let y=last;y>=first;y--){const L=counts.get(y),sh=myRoom(y),fr=sh?sh.people.length-1:0,sub=[ageLine(y),sh?(fr?'Shared with '+plural(fr,'friend'):'Invite link is on'):''].filter(Boolean).join(', ');
+  if(!L){h+='<li><a class="empty" id="y'+y+'" href="#/y/'+y+'" aria-label="'+y+', nothing yet"><span class="num">'+y+'</span><span class="meta"><i>'+esc(sub)+'</i></span><span class="plus" aria-hidden="true">+</span></a></li>';continue}
+  const pics=L.filter(i=>i.thumb||hasImage(i)).slice(0,4),rest=[...new Set(L.filter(i=>!pics.includes(i)).map(i=>i.kind))].slice(0,4-pics.length);
+  h+='<li><a id="y'+y+'" href="#/y/'+y+'"><span class="num">'+y+'</span><span class="meta"><b>'+plural(L.length,'memory')+'</b><i>'+esc(sub)+'</i></span><span class="strip" aria-hidden="true">'+pics.map(i=>'<img data-thumb="'+i.id+'" alt="">').join('')+rest.map(k=>'<span>'+IC[k]+'</span>').join('')+'</span></a></li>'}
+ app.innerHTML=h+'</ul>'}
+function renderYear(r){
+ const y=r.year;
+ if(!r.own&&!guest.get(gkey(r.owner,y))){app.innerHTML='<div class="blank"><p>This room is not open to you. Ask your friend for a new invite link.</p><a class="btn" href="#/">Go to your years</a></div>';return}
+ const L=listFor(r.owner,y),jr=r.own?null:joinedRoom(r.owner,y),age=r.own?ageLine(y):'';
+ let h=(jr?'<p class="guesthead">'+esc(jr.ownerName)+'’s room</p>':'')+
+ '<nav class="ynav" aria-label="Years">'+(r.own&&y>1900?'<a href="#/y/'+(y-1)+'">‹ '+(y-1)+'</a>':'<span></span>')+'<h1 class="num">'+y+'</h1>'+(r.own&&y<THIS?'<a href="#/y/'+(y+1)+'">'+(y+1)+' ›</a>':'<span></span>')+'</nav>'+
+ '<p class="age">'+(esc(age)||'&nbsp;')+'</p>'+roomHtml(L,y)+
+ '<div class="addbar" aria-label="Add to '+y+'"><h2>Add to this room</h2>'+ADD_KINDS.map(a=>'<button type="button" data-add="'+a[0]+'">'+IC[a[1]]+a[2]+'</button>').join('')+'</div>';
+ if(r.own){const sh=myRoom(y),fr=sh?sh.people.filter(p=>p.id!==me()).map(p=>p.name):[];
+  h+='<div class="sharerow"><span>'+(sh?(fr.length?'Shared with '+esc(names(fr)):'Invite link is on. Nobody has joined yet.'):'Only you can see this room.')+'</span><button class="btn ghost small" type="button" data-act="share">'+(sh?'Manage sharing':'Invite friends')+'</button></div>'}
+ const groups=new Map();for(const i of L){const k=i.date?i.date.slice(5,7):'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)}
+ for(const [k,G] of groups){const media=G.filter(isTile),other=G.filter(i=>!isTile(i));
+  h+='<section class="sec"><h2>'+(k?MONTHS[+k-1]:groups.size>1?'Sometime in '+y:'Everything in '+y)+'</h2>'+(media.length?'<div class="grid">'+media.map(i=>tile(i)).join('')+'</div>':'')+
+  (other.length?'<div class="rows">'+other.map(rowHtml).join('')+'</div>':'')+'</section>'}
+ app.innerHTML=h+'<a class="backlink" href="#/">‹ All years</a>'+(jr?'<p><button class="textbtn" type="button" data-act="leave">Leave this room</button></p>':'')}
+function rowHtml(it){const when=it.date?fmtDate(it):'',from=it.by!==it.user?'from '+who(it.by):'',sub=a=>esc(a.filter(Boolean).join(', '));
+ const open='<button class="row" type="button" data-open="'+it.id+'">';
+ if(it.kind==='audio')return open+'<span class="gl">'+IC.audio+'</span><span><b>'+esc(it.title||'Voice recording')+'</b><small>'+sub([when||'Tap to listen',from])+'</small></span></button>';
+ if(it.kind==='link'){const yt=ytId(it.url);return open+'<span class="gl">'+(yt?'<img src="https://i.ytimg.com/vi/'+yt+'/default.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">':IC.link)+'</span><span><b>'+esc(it.title||domain(it.url)||'Link')+'</b><small>'+sub([domain(it.url),when,from])+'</small></span></button>'}
+ if(it.kind==='note')return open+'<span class="gl">'+IC.note+'</span><span>'+(it.title?'<b>'+esc(it.title)+'</b>':'')+'<span class="ex">'+esc(it.note)+'</span>'+(when||from?'<small>'+sub([when,from])+'</small>':'')+'</span></button>';
+ return open+'<span class="gl">'+(hasImage(it)?'<img data-thumb="'+it.id+'" alt="">':IC[it.kind])+'</span><span><b>'+esc(it.title||KIND_NAME[it.kind])+'</b><small>'+sub([KIND_NAME[it.kind],when,from])+'</small>'+(it.note?'<span class="ex">'+esc(it.note)+'</span>':'')+'</span></button>'}
+
+/* ---------- the 3D room ---------- */
+const BACK=[[380,128,200,150],[222,118,132,152],[606,118,132,152],[58,132,146,112],[756,132,146,112],[66,266,130,108],[764,266,130,108],[218,292,136,92],[606,292,136,92]];
+const LEFT=[[330,84,128,158],[70,84,128,158],[200,292,128,158]];
+const TILT=[-3,2,-1.5,3,-2.5,1.5];
+function era(y){const d=Math.floor(y/10)*10,
+ stripes=(a,b,w)=>'repeating-linear-gradient(90deg,'+a+' 0 '+w+'px,'+b+' '+w+'px '+(w*2)+'px)',dots=(a,b)=>'radial-gradient('+b+' 17%,transparent 18%) 0 0/46px 46px,radial-gradient('+b+' 17%,transparent 18%) 23px 23px/46px 46px,'+a,
+ planks=(a,b)=>'repeating-linear-gradient(0deg,'+a+' 0 58px,'+b+' 58px 60px)';
+ if(d<1960)return {wall:stripes('#d9caa9','#cdbc96',34),trim:'#5a4028',floor:'#6b4a2f',floor2:'#4f3521',rug:'#7a3b2e',rug2:'#c9a26a'};
+ if(d<1970)return {wall:dots('#e3b23c','#c9951f'),trim:'#6b4a2f',floor:'#7a5536',floor2:'#5f4028',rug:'#2f6f6a',rug2:'#f1e3b5'};
+ if(d<1980)return {wall:stripes('#b5651d','#8f4a12',58),trim:'#4a2c10',floor:'#6e4a2a',floor2:'#523519',rug:'#d98e04',rug2:'#5b3a1a'};
+ if(d<1990)return {wall:dots('#f6c6da','#6fcfcd'),trim:'#ffffff',floor:'#c9c3bb',floor2:'#b3ada5',rug:'#5b4bb5',rug2:'#ffd43b'};
+ if(d<2000)return {wall:dots('#2a9d8f','#7b4fb0'),trim:'#f2f2f2',floor:'#b98b5e',floor2:'#9c7248',rug:'#f2c14e',rug2:'#7b4fb0'};
+ if(d<2010)return {wall:stripes('#a9c7e8','#9dbde2',26),trim:'#ffffff',floor:'#a8794d',floor2:'#8a6039',rug:'#3d5a80',rug2:'#e0e8f2'};
+ if(d<2020)return {wall:planks('#eceae4','#d6d2c8'),trim:'#ffffff',floor:'#c4a57f',floor2:'#a98b66',rug:'#8d99ae',rug2:'#edf2f4'};
+ return {wall:'#b7c4ad',trim:'#f4f1ea',floor:'#d2b48c',floor2:'#b89a72',rug:'#6b8f71',rug2:'#e9f0e4'}}
+function spread(L,n){if(L.length<=n)return L;if(n<=1)return L.slice(0,n);const out=[];for(let i=0;i<n;i++)out.push(L[Math.round(i*(L.length-1)/(n-1))]);return out}
+function roomHtml(L,y){
+ const box=(s,x)=>'style="left:'+s[0]+'px;top:'+s[1]+'px;width:'+s[2]+'px;height:'+s[3]+'px'+(x||'')+'"',btn=(it,cls,style)=>'<button class="ob '+cls+'" type="button" data-open="'+it.id+'" aria-label="'+label(it)+'" '+style+'>';
+ const frame=(it,s)=>btn(it,'fr'+(it.kind==='video'?' tv':''),box(s))+(it.thumb||it.kind==='photo'?'<img data-thumb="'+it.id+'" alt="">':IC.video)+(it.kind==='video'?'<span class="pl">'+IC.play+'</span>':'')+'</button>';
+ const people=spread(L.filter(i=>i.kind==='person'),LEFT.length),cap=BACK.length+LEFT.length-people.length,vids=spread(L.filter(i=>i.kind==='video'),2);
+ const pics=vids.concat(spread(L.filter(i=>i.kind==='photo'),cap-vids.length)).sort((a,b)=>L.indexOf(a)-L.indexOf(b));
+ const pins=spread(L.filter(i=>i.kind==='note'||i.kind==='link'||i.kind==='scan'),6),shelf=spread(L.filter(i=>i.kind==='audio'||i.kind==='object'),6);
+ const shown=people.length+pics.length+pins.length+shelf.length,e=era(y);
+ const back='<div class="cal" aria-hidden="true"><span class="num">'+y+'</span></div>'+pics.slice(0,BACK.length).map((it,i)=>frame(it,BACK[i])).join('')+
+  (L.length?'':'<button class="ob empty" type="button" data-add="media" style="left:330px;top:150px;width:300px;height:150px">Nothing hangs here yet. Add the first memory of '+y+'.</button>');
+ const left=people.map((it,i)=>{const s=LEFT[i];return btn(it,'who',box([s[0],s[1],s[2],s[3]+34]))+'<span class="ov">'+(hasImage(it)?'<img data-thumb="'+it.id+'" alt="">':IC.person)+'</span><span class="np">'+esc(it.title)+'</span></button>'}).join('')+
+  pics.slice(BACK.length).map((it,i)=>{const s=LEFT[people.length+i];return frame(it,[s[0]-8,s[1]+10,s[2]+16,s[3]-30])}).join('');
+ const board=pins.map((it,i)=>{const s=[12+(i%3)*138,26+Math.floor(i/3)*160,124,124],rot=';transform:rotate('+TILT[i]+'deg)',yt=it.kind==='link'&&ytId(it.url);
+  if(it.kind==='note')return btn(it,'pin paper',box(s,rot))+'<span class="in">'+esc((it.title||it.note).slice(0,80))+'</span></button>';
+  if(it.kind==='link')return yt?btn(it,'pin doc',box(s,rot))+'<span class="in"><img src="https://i.ytimg.com/vi/'+yt+'/mqdefault.jpg" alt="" referrerpolicy="no-referrer" onerror="this.remove()"><span class="pl" style="position:absolute;inset:0;margin:auto;width:40px;height:40px;border-radius:50%;background:#000a;color:#fff;display:grid;place-items:center">'+IC.play.replace('<svg','<svg style="width:20px;height:20px"')+'</span></span></button>':btn(it,'pin card',box(s,rot))+'<span class="in">'+esc((it.title||domain(it.url)||'Link').slice(0,60))+'</span></button>';
+  return btn(it,'pin doc',box(s,rot))+'<span class="in">'+(hasImage(it)?'<img data-thumb="'+it.id+'" alt="">':IC.scan)+'</span></button>'}).join('');
+ const onShelf=shelf.map((it,i)=>{const x=-296+i*100;
+  const at=(l,t)=>'<span class="sh" style="left:calc('+l+'px*var(--s));top:calc('+t+'px*var(--s))">';
+  return it.kind==='audio'?at(x,78)+btn(it,'tape','style="width:92px;height:62px"')+'<i>'+esc(it.title||'Voice')+'</i></button></span>':
+   at(x+2,36)+btn(it,'keep','style="width:88px;height:104px"')+(hasImage(it)?'<img data-thumb="'+it.id+'" alt="">':IC.object)+'<b>'+esc(it.title)+'</b></button></span>'}).join('');
+ return '<div class="roomwrap"><div class="scene" id="scene" role="group" aria-label="The '+y+' room" style="--wall:'+e.wall+';--trim:'+e.trim+';--floor:'+e.floor+';--floor2:'+e.floor2+';--rug:'+e.rug+';--rug2:'+e.rug2+'"><div class="cam" id="cam">'+
+  '<div class="face ceil"></div><div class="face floor"><div class="fi"><div class="rug"></div></div></div><div class="face wall back"><div class="fi">'+back+'</div></div><div class="face wall left"><div class="fi">'+left+'</div></div><div class="face wall right"><div class="fi"><div class="board">'+board+'</div></div></div>'+
+  '<div class="cab front"></div><div class="cab top"></div>'+onShelf+'</div>'+
+  '<button class="turn l" type="button" data-turn="-1" aria-label="Turn to the left wall">‹</button><button class="turn r" type="button" data-turn="1" aria-label="Turn to the right wall">›</button></div>'+
+  '<p class="roomhint">Drag to turn the room. Tap anything to open it.'+(shown<L.length?' The room shows '+shown+' of '+L.length+'; the rest are in the list below.':'')+'</p></div>'}
+let yaw=0,roomKey='';
+function setYaw(v){yaw=Math.max(-52,Math.min(52,v));const c=$('#cam');if(c)c.style.setProperty('--yaw',yaw+'deg')}
+function fitRoom(){const s=$('#scene');if(!s)return;const w=s.clientWidth,h=s.clientHeight;s.style.setProperty('--s',(w/960).toFixed(4));s.style.setProperty('--p',Math.round(Math.min(w*.871,h*1.3))+'px')}
+function initRoom(key){const s=$('#scene');if(!s)return;fitRoom();setYaw(key===roomKey?yaw:0);roomKey=key;
+ let sx=null,y0=0,moved=false,pid=null;
+ s.addEventListener('pointerdown',e=>{if(e.target.closest('.turn'))return;sx=e.clientX;y0=yaw;moved=false;pid=e.pointerId});
+ s.addEventListener('pointermove',e=>{if(sx==null||e.pointerId!==pid)return;const dx=e.clientX-sx;if(!moved&&Math.abs(dx)<8)return;
+  if(!moved){moved=true;s.classList.add('drag');try{s.setPointerCapture(pid)}catch(_){}}setYaw(y0-dx*90/Math.max(240,s.clientWidth))});
+ const end=()=>{sx=null;s.classList.remove('drag');setTimeout(()=>{moved=false},0)};
+ s.addEventListener('pointerup',end);s.addEventListener('pointercancel',end);
+ s.addEventListener('click',e=>{if(moved){e.stopPropagation();e.preventDefault();return}const t=e.target.closest('[data-turn]');if(t){e.stopPropagation();setYaw(yaw+ +t.dataset.turn*26)}},true);
+ s.addEventListener('focusin',e=>{const f=e.target.closest('.face');if(e.target.matches('.ob:focus-visible'))setYaw(f&&f.classList.contains('left')?-45:f&&f.classList.contains('right')?45:0)});
+ s.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){setYaw(yaw-13);e.preventDefault()}else if(e.key==='ArrowRight'){setYaw(yaw+13);e.preventDefault()}});
+ s.addEventListener('scroll',()=>{s.scrollLeft=0;s.scrollTop=0})}
+window.addEventListener('resize',fitRoom);
+
+/* ---------- viewer ---------- */
+const view=$('#viewDlg'),stage=$('#stage');let vList=[],vIdx=0;
+function openView(id,list){vList=list&&list.length?list:[id];vIdx=Math.max(0,vList.indexOf(id));if(!view.open)view.showModal();showView()}
+function closeView(){stage.innerHTML='';if(view.open)view.close()}
+async function showView(){const it=byId(vList[vIdx]);if(!it){closeView();return}
+ const paper=it.kind==='note'||((it.kind==='object'||it.kind==='person')&&!hasImage(it));
+ $('#vCnt').textContent=vList.length>1?(vIdx+1)+' of '+vList.length:'';$('#vDate').textContent=fmtDate(it);
+ $('#vTitle').textContent=paper?'':it.title||'';$('#vTitle').hidden=!$('#vTitle').textContent;
+ $('#vNote').textContent=paper?'':it.note||'';$('#vNote').hidden=!$('#vNote').textContent;
+ $('#vBy').textContent=it.by!==it.user?'Added by '+who(it.by):'';$('#vBy').hidden=!$('#vBy').textContent;
+ view.querySelector('[data-v=edit]').hidden=it.by!==me();view.querySelector('[data-v=del]').hidden=it.by!==me()&&it.user!==me();
+ const nav=(vIdx>0?'<button class="vnav prev" type="button" data-v="prev" aria-label="Previous">‹</button>':'')+(vIdx<vList.length-1?'<button class="vnav next" type="button" data-v="next" aria-label="Next">›</button>':'');
+ const cur=it.id,still=()=>view.open&&vList[vIdx]===cur;
+ try{
+  if(hasImage(it)){const t=thumbs.get(it.id);stage.innerHTML='<img class="full" alt="'+label(it)+'"'+(t?' src="'+t+'"':'')+'>'+nav;const u=await fileUrl(it,'file');if(!still())return;const big=new Image();big.onload=()=>{if(still()){const im=stage.querySelector('img.full');if(im)im.src=u}};big.src=u}
+  else if(it.kind==='video'){stage.innerHTML='<video controls playsinline preload="metadata"'+(thumbs.get(it.id)?' poster="'+thumbs.get(it.id)+'"':'')+'></video>'+nav;mediaSrc(stage.querySelector('video'),it,still)}
+  else if(it.kind==='audio'){stage.innerHTML='<div class="voice">'+IC.audio+'<audio controls preload="metadata"></audio></div>'+nav;mediaSrc(stage.querySelector('audio'),it,still)}
+  else if(it.kind==='scan'){stage.innerHTML='<div class="voice">'+IC.scan+'<a class="btn" target="_blank" rel="noopener">Open the document</a></div>'+nav;const u=await fileUrl(it,'file');if(still())stage.querySelector('a.btn').href=u}
+  else if(it.kind==='link'){const u=safeUrl(it.url),yt=ytId(u);stage.innerHTML='<div class="linkc">'+(yt?'<iframe src="https://www.youtube-nocookie.com/embed/'+yt+'" title="Video" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>':IC.link.replace('<svg','<svg style="width:56px;height:56px;color:#ff922b"'))+'<span class="dom">'+esc(u)+'</span>'+(u?'<a class="btn" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open link</a>':'')+'</div>'+nav}
+  else{stage.innerHTML='<div class="paper">'+(it.title?'<strong style="display:block;font-size:20px;margin-bottom:8px">'+esc(it.title)+'</strong>':'')+esc(it.note)+'</div>'+nav}
+ }catch(e){if(still())stage.innerHTML='<p>'+esc(e.message||'This could not be opened.')+'</p>'+nav}}
+/* file links carry a short-lived key; if it runs out while playing, get a new one and carry on */
+async function mediaSrc(el,it,still){let tries=0;const set=async at=>{const u=await fileUrl(it,'file');if(!still())return;el.src=u;if(at)el.addEventListener('loadedmetadata',()=>{try{el.currentTime=at}catch(e){}},{once:true})};
+ el.addEventListener('error',()=>{if(tries++<3&&still()){ft=null;set(el.currentTime||0).catch(()=>{})}});await set(0)}
+view.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;const a=b.dataset.v;
+ if(a==='close')closeView();else if(a==='prev'){vIdx--;showView()}else if(a==='next'){vIdx++;showView()}
+ else if(a==='edit')openEdit(vList[vIdx]);else if(a==='del')removeItem(vList[vIdx])});
+view.addEventListener('close',()=>{stage.innerHTML=''});
+view.addEventListener('keydown',e=>{if(e.target.closest('video,audio'))return;if(e.key==='ArrowLeft'&&vIdx>0){vIdx--;showView()}if(e.key==='ArrowRight'&&vIdx<vList.length-1){vIdx++;showView()}});
+let tx=null;stage.addEventListener('touchstart',e=>{tx=e.touches.length===1&&!e.target.closest('video,audio,iframe,.paper')?e.touches[0].clientX:null},{passive:true});
+stage.addEventListener('touchend',e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx;tx=null;if(dx>70&&vIdx>0){vIdx--;showView()}else if(dx<-70&&vIdx<vList.length-1){vIdx++;showView()}},{passive:true});
+async function removeItem(id){const it=byId(id);if(!it)return;if(!confirm('Delete this memory? This cannot be undone.'))return;
+ try{await api('/api/collections/'+COL+'/records/'+id,{method:'DELETE'})}catch(e){if(e.status!==404){toast(e.message);return}}
+ dropLocal(id);const u=thumbs.get(id);if(u){URL.revokeObjectURL(u);thumbs.delete(id)}
+ vList=vList.filter(x=>x!==id);if(vList.length){vIdx=Math.min(vIdx,vList.length-1);showView()}else closeView();render();refreshUsage();toast('Deleted')}
+
+/* ---------- edit ---------- */
+const eDlg=$('#editDlg');let eId=null;fillSelects($('#eMonth'),$('#eDay'));
+function openEdit(id){const it=byId(id);if(!it)return;eId=id;$('#eUrlWrap').hidden=it.kind!=='link';$('#eUrl').value=it.url||'';$('#eTitle').value=it.title||'';$('#eNote').value=it.note||'';
+ $('#eYear').value=it.year;$('#eYear').max=THIS+1;$('#eYear').disabled=it.user!==me();$('#eMonth').value=it.date?String(+it.date.slice(5,7)):'';$('#eDay').value=it.date&&it.date.length===10?String(+it.date.slice(8,10)):'';$('#eMsg').textContent='';eDlg.showModal()}
+$('#editForm').addEventListener('submit',async e=>{e.preventDefault();const it=byId(eId);if(!it)return;const w=readWhen($('#eYear'),$('#eMonth'),$('#eDay'));
+ if(!w){$('#eMsg').textContent='Choose a year between 1900 and '+(THIS+1)+'.';return}
+ const body={title:$('#eTitle').value.trim(),note:$('#eNote').value.trim(),year:w.year,date:w.date};
+ if(it.kind==='link'){body.url=normUrl($('#eUrl').value);if(!body.url){$('#eMsg').textContent='Enter the link, starting with https://';return}}
+ if(it.kind==='note'&&!body.note&&!body.title){$('#eMsg').textContent='A note needs some words.';return}
+ if((it.kind==='object'||it.kind==='person')&&!body.title){$('#eMsg').textContent='Give it a name.';return}
+ $('#eGo').disabled=true;try{const was=it.year,r=await api('/api/collections/'+COL+'/records/'+it.id,{method:'PATCH',json:body});Object.assign(it,r);eDlg.close();
+  if(route().year&&was!==it.year){closeView();location.hash='#/y/'+it.year}else{render();if(view.open)showView()}toast('Saved changes')}
+ catch(er){$('#eMsg').textContent=er.message}finally{$('#eGo').disabled=false}});
+
+/* ---------- add ---------- */
+const aDlg=$('#addDlg');let aKind='media',aCtx=null,recBlob=null,rec=null,recTimer=null,saving=false;fillSelects($('#aMonth'),$('#aDay'));
+function setKind(k){aKind=k;aDlg.querySelectorAll('[data-kind]').forEach(b=>b.setAttribute('aria-selected',b.dataset.kind===k));aDlg.querySelectorAll('[data-for]').forEach(d=>d.hidden=d.dataset.for!==k);
+ $('#fOneWrap').hidden=k!=='object'&&k!=='person';
+ $('#aTitleLbl').textContent=k==='object'?'What is it?':k==='person'?'Their name':'Title (optional)';
+ $('#aNoteLbl').textContent=k==='note'?'What do you remember?':k==='person'?'Who were they to you that year? (optional)':k==='object'?'Its story (optional)':'Note (optional)';$('#aNote').rows=k==='note'?6:3;$('#aMsg').textContent=''}
+function openAdd(kind,ctx,own){if(saving)return;aCtx=ctx;$('#addForm').reset();stopRec(true);recBlob=null;$('#recPlay').hidden=true;$('#recPlay').removeAttribute('src');$('#recBtn').textContent='Start recording';$('#recTime').textContent='0:00';
+ $('#fMediaLbl').textContent='Choose photos or videos';$('#fScanLbl').textContent='Choose scans or take a picture of the paper';$('#fOneLbl').textContent='Add a photo (optional)';$('#fAudioLbl').textContent='or choose an audio file';
+ $('#aYear').value=ctx.year;$('#aYear').max=THIS+1;$('#aYear').disabled=!ctx.own;$('#ownDate').checked=!!own&&ctx.own;$('#ownWrap').hidden=!ctx.own;
+ $('#addT').textContent=ctx.own?'Add a memory':'Add to this room';$('#aProg').hidden=true;$('#aGo').disabled=false;setKind(kind||'media');aDlg.showModal()}
+aDlg.addEventListener('click',e=>{const k=e.target.closest('[data-kind]');if(k&&!saving)setKind(k.dataset.kind)});
+aDlg.addEventListener('cancel',e=>{if(saving)e.preventDefault()});aDlg.addEventListener('close',()=>stopRec(true));
+const chosen=(inp,lbl,idle)=>$(inp).addEventListener('change',e=>{const n=e.target.files.length;$(lbl).textContent=n?(n===1?e.target.files[0].name:plural(n,'file'))+' chosen. Tap to change':idle});
+chosen('#fMedia','#fMediaLbl','Choose photos or videos');chosen('#fScan','#fScanLbl','Choose scans or take a picture of the paper');chosen('#fOne','#fOneLbl','Add a photo (optional)');
+$('#fAudio').addEventListener('change',e=>{const f=e.target.files[0];$('#fAudioLbl').textContent=f?f.name:'or choose an audio file';if(f){recBlob=null;$('#recPlay').hidden=true}});
+function stopRec(silent){if(rec&&rec.state==='recording'){if(silent)rec.onstop=()=>{rec.stream.getTracks().forEach(t=>t.stop())};rec.stop()}clearInterval(recTimer);$('#recBtn').classList.remove('on')}
+$('#recBtn').addEventListener('click',async()=>{
+ if(rec&&rec.state==='recording'){stopRec();return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){$('#aMsg').textContent='This browser cannot record. Choose an audio file instead.';return}
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:true})}catch(e){$('#aMsg').textContent='The microphone is blocked. Allow it for this site, or choose an audio file.';return}
+ const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported(t))||'',chunks=[];
+ rec=new MediaRecorder(stream,type?{mimeType:type}:undefined);rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};
+ rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());clearInterval(recTimer);recBlob=new Blob(chunks,{type:(rec.mimeType||type||'audio/webm').split(';')[0]});$('#fAudio').value='';$('#fAudioLbl').textContent='or choose an audio file';
+  const p=$('#recPlay');p.src=URL.createObjectURL(recBlob);p.hidden=false;$('#recBtn').textContent='Record again';$('#recBtn').classList.remove('on')};
+ const t0=Date.now();rec.start(1000);$('#aMsg').textContent='';$('#recBtn').textContent='Stop';$('#recBtn').classList.add('on');$('#recPlay').hidden=true;
+ recTimer=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('#recTime').textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');if(s>=3600)stopRec()},500)});
+function normUrl(v){v=(v||'').trim();if(!v)return '';if(!/^[a-z][a-z0-9+.-]*:/i.test(v))v='https://'+v;return /^https?:\/\/[^\s]+\.[^\s]+/i.test(v)||/^https?:\/\/localhost/i.test(v)?v:''}
+
+/* photos: saved as JPEG at a smaller size, with a small preview */
+function loadImage(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res({im,u});im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error((file.name||'This picture')+' could not be read here. Try a JPEG or PNG.'))};im.src=u})}
+function shrink(src,w,h,max,q){const s=Math.min(1,max/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(w*s));c.height=Math.max(1,Math.round(h*s));
+ const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);return new Promise(r=>c.toBlob(r,'image/jpeg',q))}
+async function prepPhoto(file,max,q){const {im,u}=await loadImage(file);try{const w=im.naturalWidth,h=im.naturalHeight;const full=await shrink(im,w,h,max||2400,q||.86),small=await shrink(im,w,h,480,.78);
+ if(!full)throw new Error('This picture could not be prepared.');return {file:full,name:'photo.jpg',thumb:small}}finally{URL.revokeObjectURL(u)}}
+function videoThumb(file){return new Promise(res=>{const v=document.createElement('video'),u=URL.createObjectURL(file);let done=false;
+ const fin=b=>{if(done)return;done=true;try{v.removeAttribute('src');v.load()}catch(e){}URL.revokeObjectURL(u);res(b||null)};
+ v.muted=true;v.playsInline=true;v.preload='auto';
+ v.onloadeddata=()=>{try{v.currentTime=Math.min(1,(isFinite(v.duration)?v.duration:2)/2)}catch(e){fin()}};
+ v.onseeked=()=>{try{if(!v.videoWidth)return fin();shrink(v,v.videoWidth,v.videoHeight,480,.78).then(fin,()=>fin())}catch(e){fin()}};
+ v.onerror=()=>fin();setTimeout(fin,8000);v.src=u;try{v.load()}catch(e){}})}
+/* the date a photo was taken, from the file itself (EXIF), else the file's own date when it is not just "now" */
+async function exifDate(file){try{if(!/jpe?g/i.test(file.type+file.name))return null;const v=new DataView(await file.slice(0,262144).arrayBuffer());if(v.getUint16(0)!==0xFFD8)return null;
+ let o=2;while(o+10<v.byteLength){const m=v.getUint16(o),len=v.getUint16(o+2);if((m&0xFF00)!==0xFF00)break;if(m===0xFFE1&&v.getUint32(o+4)===0x45786966){const t=o+10,le=v.getUint16(t)===0x4949,u16=p=>v.getUint16(p,le),u32=p=>v.getUint32(p,le);
+   const ifd=(off,want)=>{const f={},n=u16(t+off);for(let i=0;i<n;i++){const e=t+off+2+i*12;if(e+12>v.byteLength)break;const tag=u16(e);if(want.includes(tag))f[tag]=u32(e+8)}return f};
+   const str=off=>{let s='';for(let i=0;i<10;i++){const p=t+off+i;if(p>=v.byteLength)return '';s+=String.fromCharCode(v.getUint8(p))}return s};
+   const a=ifd(u32(t+4),[0x8769,0x0132]);let s='';if(a[0x8769]){const b=ifd(a[0x8769],[0x9003,0x9004]);if(b[0x9003]||b[0x9004])s=str(b[0x9003]||b[0x9004])}if(!s&&a[0x0132])s=str(a[0x0132]);
+   const d=/^(\d{4}):(\d{2}):(\d{2})/.exec(s);return d&&okYear(+d[1])&&+d[2]>=1&&+d[2]<=12?{y:+d[1],m:+d[2],d:+d[3]}:null}
+  o+=2+len}}catch(e){}return null}
+async function fileWhen(file){const x=await exifDate(file);if(x)return {year:x.y,date:mkDate(x.y,x.m,x.d)};
+ const lm=file.lastModified;if(lm&&Date.now()-lm>2*864e5){const d=new Date(lm);if(okYear(d.getFullYear()))return {year:d.getFullYear(),date:mkDate(d.getFullYear(),d.getMonth()+1,d.getDate())}}return null}
+function kindOf(f){if(/^video\//.test(f.type)||/\.(mp4|mov|m4v|webm)$/i.test(f.name))return 'video';if(/^audio\//.test(f.type)||/\.(mp3|m4a|wav|ogg|aac)$/i.test(f.name))return 'audio';return 'photo'}
+const pdfFile=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+
+$('#addForm').addEventListener('submit',async e=>{e.preventDefault();if(saving||!aCtx)return;const msg=$('#aMsg');msg.textContent='';const ctx=aCtx;
+ const w=readWhen($('#aYear'),$('#aMonth'),$('#aDay'));if(!w){msg.textContent='Choose a year between 1900 and '+(THIS+1)+'.';return}
+ const title=$('#aTitle').value.trim(),note=$('#aNote').value.trim(),jobs=[];
+ if(aKind==='media'){const fs=[...$('#fMedia').files];if(!fs.length){msg.textContent='Choose at least one photo or video.';return}for(const f of fs)jobs.push({kind:kindOf(f),src:f,own:ctx.own&&$('#ownDate').checked})}
+ else if(aKind==='scan'){const fs=[...$('#fScan').files];if(!fs.length){msg.textContent='Choose at least one scan.';return}for(const f of fs)jobs.push({kind:'scan',src:f})}
+ else if(aKind==='voice'){const f=$('#fAudio').files[0];if(rec&&rec.state==='recording'){msg.textContent='Stop the recording first.';return}if(!recBlob&&!f){msg.textContent='Record something, or choose an audio file.';return}
+  jobs.push(f?{kind:'audio',src:f}:{kind:'audio',src:recBlob,name:/mp4/.test(recBlob.type)?'recording.m4a':'recording.webm'})}
+ else if(aKind==='link'){const u=normUrl($('#aUrl').value);if(!u){msg.textContent='Enter the link, for example https://youtube.com/…';return}jobs.push({kind:'link',url:u})}
+ else if(aKind==='object'||aKind==='person'){if(!title){msg.textContent=aKind==='person'?'Enter their name.':'Say what it is.';return}jobs.push({kind:aKind,src:$('#fOne').files[0]||null,image:true})}
+ else{if(!note&&!title){msg.textContent='Write a few words first.';return}jobs.push({kind:'note'})}
+ saving=true;$('#aGo').disabled=true;const prog=$('#aProg'),bar=prog.querySelector('progress'),lab=prog.querySelector('span');prog.hidden=false;
+ const years=new Set(),errs=[];let ok=0;
+ for(let n=0;n<jobs.length;n++){const j=jobs[n];lab.textContent=jobs.length>1?'Saving '+(n+1)+' of '+jobs.length:'Saving…';bar.value=0;
+  try{let when=w;const fd=new FormData();
+   if(j.src){if(j.own){const fw=await fileWhen(j.src);if(fw)when=fw}
+    if(j.kind==='photo'||j.image||(j.kind==='scan'&&!pdfFile(j.src))){const p=await prepPhoto(j.src,j.kind==='scan'?3000:2400,j.kind==='scan'?.9:.86);fd.append('file',p.file,p.name);if(p.thumb)fd.append('thumb',p.thumb,'thumb.jpg')}
+    else{if(j.src.size>MAXFILE)throw new Error((j.src.name||'This file')+' is over 100 MB. Save it as a link.');fd.append('file',j.src,j.name||j.src.name||'file');
+     if(j.kind==='video'){const t=await videoThumb(j.src);if(t)fd.append('thumb',t,'thumb.jpg')}}}
+   const fields={user:ctx.owner,by:me(),kind:j.kind,year:when.year,date:when.date,title:title,note:note};if(j.url)fields.url=j.url;
+   for(const k in fields)fd.append(k,fields[k]);
+   let r;for(let t=0;;t++){try{r=await upload(fd,p=>{bar.value=p});break}catch(er){if(er.status===429&&t<8){lab.textContent='Waiting a moment…';await sleep(2500);continue}throw er}}
+   addLocal(r);years.add(r.year);ok++}
+  catch(er){errs.push(er.message);if(/storage is full|storage for memories|sign in|not invited/i.test(er.message))break}}
+ saving=false;$('#aGo').disabled=false;prog.hidden=true;refreshUsage();
+ if(ok){const goY=ctx.own&&years.size===1?[...years][0]:0;if(!errs.length)aDlg.close();if(goY&&location.hash!=='#/y/'+goY)location.hash='#/y/'+goY;else render();toast('Saved '+plural(ok,'memory')+(years.size>1?' across '+years.size+' years':' in '+[...years][0]))}
+ if(errs.length){msg.textContent=(ok?plural(ok,'memory')+' saved. ':'')+(errs.length>1?errs.length+' could not be saved. ':'')+errs[0];if(ok){for(const i of ['#fMedia','#fScan','#fOne'])$(i).value=''}}});
+
+/* ---------- friends: invite into a year ---------- */
+const shDlg=$('#shareDlg');let shYear=0;
+function inviteLink(code){return location.origin+location.pathname+'#/join/'+code}
+function paintShare(note){const y=shYear,r=myRoom(y),fr=r?r.people.filter(p=>p.id!==me()):[];
+ let h='<header><h2 id="shT">Invite friends into '+y+'</h2><button class="x" type="button" data-close aria-label="Close">×</button></header>'+
+ '<p class="hint" style="margin:0 0 12px">Friends who open your link and sign in can see everything in your '+y+' room and add their own photos, notes and keepsakes. Your other years stay private.</p>';
+ if(!r)h+='<button class="btn go" type="button" data-sh="create">Create invite link</button>';
+ else h+='<div class="linkbox"><input readonly id="shLink" value="'+esc(inviteLink(r.code))+'" aria-label="Invite link"><button class="btn small" type="button" data-sh="copy">Copy</button></div>'+
+  (navigator.share?'<button class="btn ghost go" type="button" data-sh="send">Send the link…</button>':'')+
+  '<h2 style="font-size:16px;margin:18px 0 0">'+(fr.length?'In this room':'Nobody has joined yet')+'</h2><ul class="plist">'+fr.map(p=>'<li><span>'+esc(p.name)+'</span><button class="btn ghost small" type="button" data-sh="remove" data-id="'+p.id+'">Remove</button></li>').join('')+'</ul>'+
+  '<button class="textbtn" type="button" data-sh="stop">Stop sharing '+y+'</button><p class="hint">The link stops working and friends can no longer open the room. What they added stays.</p>';
+ $('#shareIn').innerHTML=h+'<p class="msg" id="shMsg" role="alert">'+esc(note||'')+'</p>'}
+function openShare(y){shYear=y;paintShare();shDlg.showModal()}
+shDlg.addEventListener('click',async e=>{const b=e.target.closest('[data-sh]');if(!b)return;const a=b.dataset.sh,y=shYear,r=myRoom(y);
+ try{
+  if(a==='copy'){const inp=$('#shLink');try{await navigator.clipboard.writeText(inp.value)}catch(_){inp.select();document.execCommand('copy')}toast('Link copied')}
+  else if(a==='send'){try{await navigator.share({title:'My '+y+' room',text:'Come into my '+y+' room and add what you remember.',url:inviteLink(r.code)})}catch(_){}}
+  else{b.disabled=true;
+   if(a==='create'){const x=await api('/api/memories/rooms/share',{method:'POST',json:{year:y}});rooms.mine=rooms.mine.filter(q=>q.year!==y).concat(x)}
+   else if(a==='remove'){if(!confirm('Remove this friend from your '+y+' room?')){b.disabled=false;return}const x=await api('/api/memories/rooms/remove',{method:'POST',json:{year:y,member:b.dataset.id}});rooms.mine=rooms.mine.filter(q=>q.year!==y).concat(x)}
+   else if(a==='stop'){if(!confirm('Stop sharing '+y+'? Friends will no longer be able to open this room.')){b.disabled=false;return}await api('/api/memories/rooms/unshare',{method:'POST',json:{year:y}});rooms.mine=rooms.mine.filter(q=>q.year!==y)}
+   paintShare();render()}
+ }catch(er){b.disabled=false;const m=$('#shMsg');if(m)m.textContent=er.message}});
+let joining='';
+async function doJoin(code){if(joining===code)return;joining=code;app.innerHTML='<p class="blank">Opening the invitation…</p>';
+ try{const r=await api('/api/memories/rooms/join',{method:'POST',json:{code}});await loadRooms();guest.delete(gkey(r.owner,r.year));location.replace('#/'+(r.own?'y/'+r.year:'r/'+r.owner+'/'+r.year));if(!r.own)toast('You are in '+r.ownerName+'’s '+r.year+' room')}
+ catch(e){app.innerHTML='<div class="blank"><p>'+esc(e.message)+'</p><a class="btn" href="#/">Go to your years</a></div>'}finally{joining=''}}
+async function loadGuest(owner,year){const k=gkey(owner,year),uid=me();let L=null;
+ try{if(!joinedRoom(owner,year))await loadRooms();if(joinedRoom(owner,year))L=await fetchItems("user='"+owner+"' && year="+year)}catch(e){}
+ if(me()!==uid)return;guest.set(k,L);const r=route();if(r.year===year&&r.owner===owner)render()}
+
+/* ---------- settings ---------- */
+const sDlg=$('#setDlg');
+function paintUsage(){const b=$('#sBar'),t=$('#sUse');if(!usage){t.textContent='Storage use is not available right now.';b.style.width='0';return}
+ b.style.width=Math.min(100,usage.used/usage.quota*100).toFixed(1)+'%';t.textContent=mb(usage.used)+' used of '+mb(usage.quota)}
+function birthFrom(v){if(!String(v).trim())return 0;const y=Math.round(+v);return y>=1900&&y<=THIS?y:-1}
+$('#setBtn').addEventListener('click',()=>{$('#sBirth').value=prefs().birthYear||'';$('#sBirth').max=THIS;$('#sMsg').textContent='';paintUsage();sDlg.showModal();refreshUsage()});
+$('#setForm').addEventListener('submit',e=>{e.preventDefault();const y=birthFrom($('#sBirth').value);if(y<0){$('#sMsg').textContent='Enter a year between 1900 and '+THIS+'.';return}
+ const p=prefs();if(y)p.birthYear=y;else delete p.birthYear;savePrefs(p);sDlg.close();render();toast('Saved')});
+$('#rndBtn').addEventListener('click',()=>{if(!mine.length)return;const it=mine[Math.floor(Math.random()*mine.length)];openView(it.id,listFor(me(),it.year).map(i=>i.id))});
+
+/* ---------- clicks, routing, session ---------- */
+document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c){const d=c.closest('dialog');if(d&&!(d===aDlg&&saving))d.close();return}
+ if(e.target.tagName==='DIALOG'&&e.target.classList.contains('sheet')&&!(e.target===aDlg&&saving))e.target.close()});
+app.addEventListener('click',async e=>{const t=e.target.closest('[data-open],[data-add],[data-act],[data-jump]');if(!t)return;const r=route();
+ if(t.dataset.open){const it=byId(t.dataset.open);if(!it)return;const inToday=t.closest('.todayrow');openView(it.id,inToday?[...inToday.querySelectorAll('[data-open]')].map(b=>b.dataset.open):listFor(it.user,it.year).map(i=>i.id))}
+ else if(t.dataset.add){if(r.year)openAdd(t.dataset.add,r,false)}
+ else if(t.dataset.jump){const el=document.getElementById('y'+t.dataset.jump);if(el)el.scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
+ else if(t.dataset.act==='signin'){if(window.AtlasAccount)AtlasAccount.open();else toast('The sign-in is still loading. Try again in a moment.')}
+ else if(t.dataset.act==='retry')start()
+ else if(t.dataset.act==='share'){if(r.own&&r.year)openShare(r.year)}
+ else if(t.dataset.act==='leave'){if(!r.year||r.own||!confirm('Leave this room? You will need a new invite to come back.'))return;
+  try{await api('/api/memories/rooms/leave',{method:'POST',json:{owner:r.owner,year:r.year}});guest.delete(gkey(r.owner,r.year));await loadRooms();location.hash='#/';toast('You left the room')}catch(er){toast(er.message)}}});
+app.addEventListener('submit',e=>{if(e.target.id!=='birthForm')return;e.preventDefault();const y=birthFrom($('#bYear').value);if(y<=0){$('#bMsg').textContent='Enter a year between 1900 and '+THIS+'.';return}const p=prefs();p.birthYear=y;savePrefs(p);render();toast('Saved')});
+$('#fab').addEventListener('click',()=>openAdd('media',{owner:me(),year:THIS,own:true},true));
+window.addEventListener('hashchange',()=>{if(view.open)closeView();render();window.scrollTo(0,0)});
+async function start(){loaded=false;loadErr='';render();const uid=me();
+ try{const res=await Promise.all([fetchItems("user='"+uid+"'"),loadRooms()]);if(me()!==uid)return;mine=res[0];loaded=true}
+ catch(e){if(me()!==uid)return;loadErr=e.status===404?'Memory Lane is being set up on the server. Try again in a few minutes.':e.message}
+ render();if(loaded)refreshUsage()}
+function reset(){mine=[];guest=new Map();rooms={mine:[],joined:[]};loaded=false;usage=null;ft=null;for(const u of thumbs.values())URL.revokeObjectURL(u);thumbs.clear();for(const d of document.querySelectorAll('dialog[open]'))if(!d.classList.contains('dlg9'))d.close()}
+setInterval(()=>{const a=readAuth(),was=me(),now=a?a.record.id:'';auth=a;if(was!==now){reset();if(auth)start();else render()}},800);
+window.addEventListener('storage',e=>{if(e.key===PK&&auth&&loaded&&!document.querySelector('dialog[open]'))render()});
+if(auth)start();else render();
+})();
+</script>
+<script src="/sites/shared/atlas-account.js" data-collection="memories_progress" data-keys="memory-lane-prefs" data-site="Memory Lane" data-mount="#acctSlot" data-keeps="what you save on these sites, including the memories you add here" data-delete-warn="Every memory you saved in Memory Lane, and everything in the rooms you shared, is deleted too."></script>
+<script>window.goatcounter={path:function(p){return "/wajdizaghouani"+p}}</script><script data-goatcounter="https://marsad-studio.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script>(function(){try{var g=window.goatcounter,P=g&&g.path?g.path(location.pathname):location.pathname;fetch("https://marsad-studio.goatcounter.com/counter/"+encodeURIComponent(P)+".json").then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.count)return;var e=document.createElement("p");e.className="gc-visits";e.style.cssText="text-align:center;font-size:12px;opacity:.65;margin:10px 0";e.textContent="Visits to this page: "+d.count;(document.querySelector("footer")||document.body).appendChild(e)}).catch(function(){})}catch(x){}})();</script>
+</body>
+</html>

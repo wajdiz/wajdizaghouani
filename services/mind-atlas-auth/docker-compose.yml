@@ -19,6 +19,12 @@ services:
       - COACH_EMAILS=${COACH_EMAILS:-wajdiz@gmail.com,wajdi.zaghouani@northwestern.edu}
       - COACH_MODEL=${COACH_MODEL:-claude-sonnet-5-5}
       - COACH_DAILY_LIMIT=${COACH_DAILY_LIMIT:-60}
+      # Memory Lane (/sites/memories): storage limits in MB. The nightly backup copies these files too,
+      # so raise them only with disk space in mind (see MEMORIES.md).
+      - MEM_QUOTA_MB=${MEM_QUOTA_MB:-500}
+      - MEM_VIP_EMAILS=${MEM_VIP_EMAILS:-wajdiz@gmail.com,wajdi.zaghouani@northwestern.edu,anissa.jrad@gmail.com}
+      - MEM_VIP_QUOTA_MB=${MEM_VIP_QUOTA_MB:-5120}
+      - MEM_TOTAL_MB=${MEM_TOTAL_MB:-10240}
     volumes:
       - mind-atlas-pb-data:/pb/pb_data
     expose:

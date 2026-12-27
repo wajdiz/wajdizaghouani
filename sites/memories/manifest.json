@@ -1,0 +1,14 @@
+{
+ "name": "Memory Lane",
+ "short_name": "Memories",
+ "description": "Your photos, videos, recordings, links and notes, kept year by year.",
+ "start_url": "/sites/memories/",
+ "scope": "/sites/memories/",
+ "display": "standalone",
+ "background_color": "#eef0f3",
+ "theme_color": "#eef0f3",
+ "icons": [
+  {"src": "icon-180.png", "sizes": "180x180", "type": "image/png"},
+  {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+ ]
+}

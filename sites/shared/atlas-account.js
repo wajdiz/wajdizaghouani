@@ -6,11 +6,13 @@
    data-collection: the site's progress collection on the accounts server (one row per user).
    data-keys: localStorage keys to sync (JSON values: arrays, objects or plain values).
    data-mount: where to put the button (CSS selector); default: top right corner.
+   data-keeps: optional, what the account keeps besides name and email (default "learning progress").
+   data-delete-warn: optional extra sentence shown before an account is deleted.
    Sign-in is shared through localStorage key "mind-atlas-auth" (same origin for all sites). */
 (function(){
  const me=document.currentScript;if(!me)return;
  const API=(window.ATLAS_API||me.dataset.api||'https://atlas-api.wajdizaghouani.com').replace(/\/$/,'');
- const COL=me.dataset.collection,FIXED=(me.dataset.keys||'').split(',').map(s=>s.trim()).filter(Boolean),PREF=(me.dataset.prefixes||'').split(',').map(s=>s.trim()).filter(Boolean),SITE=me.dataset.site||'this site';
+ const COL=me.dataset.collection,FIXED=(me.dataset.keys||'').split(',').map(s=>s.trim()).filter(Boolean),PREF=(me.dataset.prefixes||'').split(',').map(s=>s.trim()).filter(Boolean),SITE=me.dataset.site||'this site',KEEPS=me.dataset.keeps||'learning progress',DELWARN=me.dataset.deleteWarn?' '+me.dataset.deleteWarn:'';
  if(!COL||!(FIXED.length||PREF.length))return;
  // keys to sync: the fixed list plus every localStorage key starting with a listed prefix (and any such key the server has)
  let KEYS=[];function scanKeys(extra){const set=new Set(FIXED);try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&PREF.some(p=>k.startsWith(p)))set.add(k)}}catch(e){}for(const k of extra||[])if(PREF.some(p=>k.startsWith(p))||FIXED.includes(k))set.add(k);KEYS=[...set]}
@@ -129,7 +131,7 @@
    ${r.verified?'':`<p class="msg9">Please confirm your email: we sent you a link. <button class="ln9" data-a="verify">Send it again</button></p>`}
    <p>One account for all the Atlas sites. Your ${h(SITE)} progress, saved items and reviews follow you to any device where you sign in.</p><p class="msg9 ok" id="sync9">${h(status||'Synced')}</p>
    <div class="row9"><button class="sec9" data-a="syncnow">Sync now</button><button class="sec9" data-a="out">Sign out</button><a class="sec9" href="/sites/" style="text-decoration:none">All sites</a></div>
-   <p class="fine9">We keep only your name, email and learning progress. <button class="ln9 danger9" data-a="delete">Delete my account</button></p><p class="msg9" id="m9"></p></div>`;return}
+   <p class="fine9">We keep only your name, email and ${h(KEEPS)}. <button class="ln9 danger9" data-a="delete">Delete my account</button></p><p class="msg9" id="m9"></p></div>`;return}
   dlg.innerHTML=`<div class="in9"><button class="x9" aria-label="Close">×</button><h3 id="dlgT9">${tab==='up'?'Create your free account':tab==='reset'?'Forgot your password?':'Welcome back'}</h3>
   <p>${tab==='reset'?'Enter your email and we will send you a link to choose a new password.':'One account for all the Atlas sites. Keep your progress, saved items and reviews on every device.'}</p>
   ${tab==='reset'?'':`<div class="tabs9" role="tablist"><button role="tab" aria-selected="${tab==='in'}" data-t="in">Sign in</button><button role="tab" aria-selected="${tab==='up'}" data-t="up">Create account</button></div>`}
@@ -138,7 +140,7 @@
   ${tab==='reset'?'':`<label>Password<input name="password" type="password" autocomplete="${tab==='up'?'new-password':'current-password'}" minlength="8" required></label>`}
   <button class="go9" type="submit">${{in:'Sign in',up:'Create account',reset:'Reset password'}[tab]}</button></form>
   <p class="msg9" id="m9" role="alert"></p>
-  ${tab==='in'?'<button class="ln9" data-t="reset">Forgot your password?</button>':tab==='reset'?'<button class="ln9" data-t="in">Back to sign in</button>':'<p class="fine9">Password: at least 8 characters. We keep only your name, email and learning progress, never sell it, and you can delete your account at any time. Without an account, progress stays in this browser.</p>'}</div>`}
+  ${tab==='in'?'<button class="ln9" data-t="reset">Forgot your password?</button>':tab==='reset'?'<button class="ln9" data-t="in">Back to sign in</button>':'<p class="fine9">Password: at least 8 characters. We keep only your name, email and '+h(KEEPS)+', never sell it, and you can delete your account at any time. Without an account, progress stays in this browser.</p>'}</div>`}
  function say(t,ok){const m=dlg.querySelector('#m9');if(m){m.textContent=t;m.className='msg9 '+(ok?'ok':'err')}}
  function open(){form();if(!dlg.open)dlg.showModal();const f=dlg.querySelector('input');if(f)f.focus()}
  btn.addEventListener('click',()=>{tab='in';open()});
@@ -150,7 +152,7 @@
    if(a==='out'){await push();signOut();dlg.close()}
    else if(a==='syncnow'){lastSent='';await push();setStatus('Synced just now')}
    else if(a==='verify'){await api('/api/collections/users/request-verification',{method:'POST',body:{email:auth.record.email},auth:false});say('Sent. Check your inbox and spam folder.',true)}
-   else if(a==='delete'){if(!confirm('Delete your account and the progress stored in it for every Atlas site? Progress in this browser stays. This cannot be undone.'))return;
+   else if(a==='delete'){if(!confirm('Delete your account and the progress stored in it for every Atlas site?'+DELWARN+' Progress in this browser stays. This cannot be undone.'))return;
     await api('/api/collections/users/records/'+auth.record.id,{method:'DELETE'});signOut(true);dlg.close();toast('Your account was deleted.')}
   }catch(err){say(err.message)}});
  dlg.addEventListener('submit',async e=>{e.preventDefault();const f=e.target,go=f.querySelector('.go9'),v=n=>(f.elements[n]?f.elements[n].value:'').trim();
