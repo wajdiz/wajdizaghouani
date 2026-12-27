@@ -1,8 +1,8 @@
 /* Offline support for the muscle program log.
    Pages and the account script: network first, so you always get the newest when online.
    Versioned scripts, pictures and the 3D demos you have opened: kept on the phone and reused. */
-const V = 'mp-2026-12-27a', D3 = 'mp-3d-1', D3MAX = 300;
-const SHELL = ['./', './guided.js?v=20261227a', './heart.js?v=20261227a', '/sites/shared/atlas-account.js'];
+const V = 'mp-2026-12-27b', D3 = 'mp-3d-1', D3MAX = 300;
+const SHELL = ['./', './guided.js?v=20261227b', './heart.js?v=20261227b', '/sites/shared/atlas-account.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => {})))).then(() => self.skipWaiting()));

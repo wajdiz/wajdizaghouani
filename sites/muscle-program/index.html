@@ -137,6 +137,9 @@ html.gwopen,html.gwopen body{overflow:hidden}
 .gwtop{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:14px;color:var(--muted)}
 .gwtop #gwpos{flex:1}
 .gwph{background:var(--ph);color:#fff;font-weight:800;border-radius:999px;padding:5px 12px;font-size:15px;text-transform:uppercase;letter-spacing:.04em}
+.gwcamf{padding:0 12px}.gwcamf iframe{display:block;width:100%;height:min(46vh,420px);border:0;border-radius:14px;background:#000}.gwcamf[hidden],.gwdemo[hidden]{display:none}
+.gwreps{font-size:26px;font-weight:800;margin:2px 0 0}.gwreps[hidden]{display:none}
+.gwcam{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:start;font-weight:600;margin:0 0 10px}.gwcam small{grid-column:2;color:var(--muted);font-weight:400;font-size:13.5px}
 .gwdemo{padding:0 12px}.gwdemo .d3c{height:min(38vh,340px)}.gwdemo .d3bar,.gwdemo .d3forms,.gwdemo .d3muscles{display:none}.gwdemo .d3{margin:0}
 .gwmid{text-align:center;padding:6px 16px}
 .gwex{font-size:22px;font-weight:700;margin:4px 0 0;min-height:1.3em}
@@ -1210,7 +1213,7 @@ let tries=0;const chk=setInterval(()=>{const b=document.querySelector('#acctSlot
 <script>window.goatcounter={path:function(p){return "/wajdizaghouani"+p}}</script><script data-goatcounter="https://marsad-studio.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>(function(){try{var g=window.goatcounter,P=g&&g.path?g.path(location.pathname):location.pathname;fetch("https://marsad-studio.goatcounter.com/counter/"+encodeURIComponent(P)+".json").then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.count)return;var ar=/^ar/.test(document.documentElement.lang||""),e=document.createElement("p");e.className="gc-visits";e.style.cssText="text-align:center;font-size:12px;opacity:.65;margin:10px 0";e.textContent=ar?"زيارات هذه الصفحة: "+d.count:"Visits to this page: "+d.count;(document.querySelector("footer")||document.body).appendChild(e)}).catch(function(){})}catch(x){}})();
 /* ---------- self-update: an iPhone Home Screen app resumes the old page from memory, so check for a newer version when it comes back ---------- */
-const BUILD='2026-12-27a';
+const BUILD='2026-12-27b';
 let buildCheck=0;
 async function checkBuild(){if(Date.now()-buildCheck<60000||navigator.onLine===false)return;buildCheck=Date.now();
  try{const r=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([^']+)'/);
@@ -1221,7 +1224,7 @@ setTimeout(checkBuild,3000);
 /* offline: keeps the log, the guided workouts and the 3D demos you have opened working without a signal */
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="heart.js?v=20261227a"></script>
-<script src="guided.js?v=20261227a"></script>
+<script src="heart.js?v=20261227b"></script>
+<script src="guided.js?v=20261227b"></script>
 </body>
 </html>

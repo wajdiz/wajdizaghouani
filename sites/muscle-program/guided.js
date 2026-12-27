@@ -7,6 +7,9 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;'
 const KC='muscle-program-guided-custom', KL='muscle-program-guided-log', KO='muscle-program-guided-opts';
 const read=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+/* Exercises Form check can count with the camera (its 3D demo links). */
+const FCSET=new Set(["bodyweight-squat","push-up","forward-lunge","glute-bridge","barbell-romanian-deadlift","dumbbell-curl","standing-dumbbell-overhead-press","dumbbell-lateral-raise","machine-seated-cable-row","lat-pulldown","machine-leg-press","machine-chest-press","cable-rope-pushdown","cable-rope-overhead-tricep-extension","cable-rope-face-pulls","cable-crossover-rear-delt-fly","machine-leg-extension","seated-leg-curl","machine-crunch","dumbbell-hammer-curl","dumbbell-incline-curl","diamond-push-ups","pause-squat","jump-squats","bodyweight-box-squat","cossack-squat","assisted-pistol-squat","burpee","tuck-jump","box-jump","broad-jump","high-knees-running","bodyweight-reverse-lunge","walking-lunge","bulgarian-split-squat","bodyweight-alternating-lateral-lunge","bodyweight-step-up","single-leg-step-down","skater-bound","wide-push-up","decline-push-up","incline-push-up","archer-push-up","bench-dips","bodyweight-knee-push-ups","push-up-plus","bear-crawl","pike-push-up","single-leg-glute-bridge","quadruped-bent-knee-hip-extension","fire-hydrants","frog-pump","bodyweight-hip-abduction","good-mornings","single-legged-romanian-deadlifts","supermans","pull-ups","chin-ups","wide-grip-pull-up","neutral-grip-pull-up","scapular-pull-up","inverted-row","towel-doorframe-row","prone-y-t-raises","crunches","bicycle-crunches","reverse-crunch","sit-up","v-up","bodyweight-russian-twist","lying-straight-leg-raise","dead-bug","hanging-knee-raises","mountain-climber","jumping-jack","barbell-squat","front-squat","barbell-box-squats","barbell-deadlift","sumo-deadlift","barbell-hip-thrust","barbell-glute-bridge","alternating-barbell-forward-lunges","barbell-split-squat","barbell-overhead-press","barbell-curl","barbell-bent-over-row","barbell-bench-press","barbell-incline-bench-press","barbell-close-grip-bench-press","barbell-skullcrusher","dumbbell-goblet-squat","dumbbell-squat","dumbbell-stiff-leg-deadlift","dumbbell-deadlift","dumbbell-alternating-forward-lunge","dumbbell-reverse-lunge","dumbbell-walking-lunges","dumbbell-bulgarian-split-squat","dumbbell-step-up-low","dumbbell-bench-press","dumbbell-incline-bench-press","floor-press","arnold-press","dumbbell-seated-overhead-press","dumbbell-front-raise","dumbbell-rear-delt-fly","dumbbell-single-arm-row","dumbbell-concentration-curl","dumbbell-preacher-curl","zottman-curl","dumbbell-tricep-kickback","dumbbell-seated-overhead-tricep-extension","cable-bar-curl","cable-bar-pushdown","cable-overhead-straight-bar-extensions","cable-low-single-arm-lateral-raise","cable-front-raise","cable-pull-through","kneeling-cable-crunch","cable-standing-single-arm-chest-press","narrow-pulldown","wide-grip-lat-pulldown","single-arm-lat-pulldown","kettlebell-goblet-squat","kettlebell-sumo-deadlift","kettlebell-romanian-deadlift","kettlebell-swing","two-arm-kettlebell-military-press","kettlebell-row","kettlebell-walking-lunges","band-squat","band-row","band-overhead-press","band-curl","band-lateral-raise","band-high-face-pull","band-kneeling-pulldown","band-good-morning","band-glute-bridge","machine-hack-squat","smith-machine-squat","smith-machine-bench-press","selectorized-overhead-press-machine","incline-machine-chest-press","machine-assisted-pull-up","landmine-t-bar-rows","lying-leg-curl","machine-preacher-curl","machine-back-extension","machine-lateral-raise","reverse-pec-deck"]);
+const FC_ORIGIN='https://wajdiz.github.io', FC_URL=FC_ORIGIN+'/form-check/?embed=1';
 const NAME={};for(const t of T3)NAME[t[0]]=t[1];
 const nm=id=>NAME[id]||id;
 
@@ -211,6 +214,7 @@ function paint(){
       '<p class="gwtot">Total time: <b>'+fmt(total(w))+'</b> (includes a 10 second start)</p>'+
       '<p class="gwlab2">Short on time? Fit it to</p><div class="gwf" role="group" aria-label="Fit to a length">'+MINS.map(m=>'<button type="button" class="gwchip" data-fit="'+m+'" aria-pressed="'+(Math.abs(total(w)-m*60)<45)+'">'+m+' min</button>').join('')+'</div>'+
       '<div class="gwtog"><label><input type="checkbox" data-opt="beeps"'+(opts.beeps?' checked':'')+'> Beeps</label><label><input type="checkbox" data-opt="voice"'+(opts.voice?' checked':'')+'> Voice</label></div>'+
+      (w.ex.some(i=>FCSET.has(i))?'<label class="gwcam"><input type="checkbox" data-opt="cam"'+(opts.cam?' checked':'')+'> Count my reps with the camera <small>Form check watches you and counts '+w.ex.filter(i=>FCSET.has(i)).length+' of the '+w.ex.length+' exercises. Stand the phone so your whole body is in view.</small></label>':'')+
       '<p class="gwtot">'+(w.equip==='None'?'No equipment needed.':'Needs: '+esc(w.equip)+'.')+(w.recov?' Breaks are easy recovery: keep moving gently.':'')+'</p>'+
       '<ol class="gwlist">'+w.ex.map(i=>'<li>'+esc(nm(i))+'</li>').join('')+'</ol>'+
       '<p class="note">On iPhone, turn the ring switch off silent mode to hear the beeps. The screen stays on during the workout.</p>'+
@@ -225,7 +229,7 @@ function paint(){
       '<div class="gwfoot"><button type="button" class="btn pri wide big" data-save'+(d.ex.length<2?' disabled':'')+'>Save workout</button></div>';
   } else if(view==='done'){
     const s=run.summary;
-    r.innerHTML=head('Well done',false,true)+'<div class="gwbody"><p class="gwbig">'+fmt(s.secs)+'</p><p class="gwtot">'+esc(s.name)+': '+s.work+' work intervals'+(s.full?'.':', stopped early.')+'</p><button type="button" class="btn pri wide big" data-home>Back to the log</button><p></p><button type="button" class="btn wide" data-again>More guided workouts</button></div>';
+    r.innerHTML=head('Well done',false,true)+'<div class="gwbody"><p class="gwbig">'+fmt(s.secs)+'</p><p class="gwtot">'+esc(s.name)+': '+s.work+' work intervals'+(s.full?'.':', stopped early.')+(s.reps?' The camera counted '+s.reps+' reps.':'')+'</p><button type="button" class="btn pri wide big" data-home>Back to the log</button><p></p><button type="button" class="btn wide" data-again>More guided workouts</button></div>';
   }
 }
 function hitsHtml(hits,qs){ return qs.length?(hits.length?hits.map(t=>'<button type="button" class="gwhit" data-add="'+esc(t[0])+'"><span>'+esc(t[1])+'</span><small>'+esc(t[2])+'</small></button>').join(''):'<p class="note">No match. Try a shorter word.</p>'):'' }
@@ -298,15 +302,15 @@ function plan(w){
 }
 function start(){
   unlockSound();
-  run={w:cur,P:plan(cur),k:0,end:0,left:0,paused:false,lastSec:null,began:Date.now(),works:0};
-  view='run'; layoutRun(); enter(0);
+  run={w:cur,P:plan(cur),k:0,end:0,left:0,paused:false,lastSec:null,began:Date.now(),works:0,reps:0,cur:0,cam:!!opts.cam&&cur.ex.some(i=>FCSET.has(i))};
+  view='run'; layoutRun(); if(run.cam) camOpen(); enter(0);
   timer=setInterval(tick,100);
   wake(); document.addEventListener('visibilitychange',onVis);
 }
 function layoutRun(){
   el().innerHTML='<div class="gwrun"><div class="gwtop"><span class="gwph" id="gwph"></span><span id="gwpos"></span><button type="button" class="btn quiet" data-end>End</button></div>'+
-   '<div class="gwdemo" id="gwdemo"></div>'+
-   '<div class="gwmid"><p class="gwex" id="gwex"></p><p class="gwclock" id="gwclock" aria-live="off"></p><div class="gwbar"><i id="gwbar"></i></div><p class="gwnext" id="gwnext"></p></div>'+
+   '<div class="gwdemo" id="gwdemo"></div><div class="gwcamf" id="gwcamf" hidden></div>'+
+   '<div class="gwmid"><p class="gwex" id="gwex"></p><p class="gwreps" id="gwreps" hidden></p><p class="gwclock" id="gwclock" aria-live="off"></p><div class="gwbar"><i id="gwbar"></i></div><p class="gwnext" id="gwnext"></p></div>'+
    '<div class="gwctl"><button type="button" class="btn" data-prev>Back</button><button type="button" class="btn pri" data-pause id="gwpause">Pause</button><button type="button" class="btn" data-skip>Skip</button></div>'+
    '<p class="gwleft" id="gwleft"></p></div>';
 }
@@ -323,6 +327,7 @@ function enter(k){
   document.getElementById('gwpause').textContent='Pause';
   showDemo(id);
   if(nx) prefetch(w.ex[nx.i]);
+  if(r.cam) camPhase(p,id);
   if(p.t==='work'){ r.works++; beep(1320,.45); say(nm(id)+'. Go!'); }
   else if(p.t==='rest'){ beep(660,.35); say('Rest. Next: '+nm(id)); }
   else if(p.t==='break'){ beep(660,.35); say(w.recov?'Easy recovery. Keep moving gently. Next: '+nm(id):'Round '+(p.r-1)+' done. Take a breather. Next round starts with '+nm(id)); }
@@ -345,8 +350,8 @@ function draw(){
 }
 function pauseToggle(){
   const r=run; if(!r) return;
-  if(r.paused){ r.end=Date.now()+r.left*1000; r.paused=false; document.getElementById('gwpause').textContent='Pause'; demoPlay(true); say('Go'); }
-  else { r.left=Math.max(0,(r.end-Date.now())/1000); r.paused=true; document.getElementById('gwpause').textContent='Resume'; demoPlay(false); stopVoice(); }
+  if(r.paused){ if(r.cam){ const p=r.P[r.k]; camSend({type:'fc:hold',hold:!(p&&p.t==='work'&&FCSET.has(r.w.ex[p.i]))}); } r.end=Date.now()+r.left*1000; r.paused=false; document.getElementById('gwpause').textContent='Pause'; demoPlay(true); say('Go'); }
+  else { if(r.cam) camSend({type:'fc:hold',hold:true}); r.left=Math.max(0,(r.end-Date.now())/1000); r.paused=true; document.getElementById('gwpause').textContent='Resume'; demoPlay(false); stopVoice(); }
   draw();
 }
 function jump(dir){
@@ -358,11 +363,12 @@ function finish(full){
   if(!run) return; const r=run, secs=(Date.now()-r.began)/1000;
   stop();
   if(r.works>0&&window.MPHeart){ try{ window.MPHeart.addGuided({name:r.w.name,mins:secs/60,focus:r.w.focus,level:r.w.atLevel||r.w.level,recov:r.w.recov,full,reps:r.reps||0}); }catch(e){} }
-  run={summary:{name:r.w.name,secs,work:r.works,full}};
+  run={summary:{name:r.w.name,secs,work:r.works,full,reps:r.reps}};
   if(full){ beep(1320,.6); say('Workout complete. Great work!'); }
   view='done'; paint();
 }
 function stop(){
+  camClose();
   clearInterval(timer); timer=null; stopVoice();
   if(demo){ try{demo.dispose()}catch(e){} demo=null; demoClip=''; }
   if(lock){ try{lock.release()}catch(e){} lock=null; }
@@ -370,6 +376,35 @@ function stop(){
 }
 function onVis(){ if(document.visibilityState==='visible'&&run&&timer){ wake(); tick(); } }
 function wake(){ if(navigator.wakeLock) navigator.wakeLock.request('screen').then(l=>{lock=l}).catch(()=>{}); }
+
+/* ---------- camera rep counting (Form check in a frame) ---------- */
+let camF=null, camState='', camPending=null;
+function camOpen(){
+  const box=document.getElementById('gwcamf'); if(!box) return;
+  camF=document.createElement('iframe'); camF.src=FC_URL; camF.allow='camera; autoplay'; camF.title='Form check camera';
+  box.appendChild(camF); camState='loading';
+  const hello=setInterval(()=>{ if(camState!=='loading'||!camF){clearInterval(hello);return} try{camF.contentWindow.postMessage({type:'fc:hello'},FC_ORIGIN)}catch(e){} },500);
+}
+function camSend(m){ if(camF&&camF.contentWindow) try{camF.contentWindow.postMessage(m,FC_ORIGIN)}catch(e){} }
+function camPhase(p,id){
+  if(!run||!run.cam) return;
+  const counts=FCSET.has(id), box=document.getElementById('gwcamf'), demo=document.getElementById('gwdemo'), rp=document.getElementById('gwreps');
+  const live=p.t==='work'&&counts;
+  if(p.t==='work') run.cur=0;
+  if(box) box.hidden=!live; if(demo) demo.hidden=live;
+  if(rp){ rp.hidden=!live; rp.textContent=live?(camState==='ready'?'0 reps':'Starting the camera…'):''; }
+  const m=counts?{type:'fc:ex',clip:id,hold:p.t!=='work'}:{type:'fc:hold',hold:true};
+  if(camState==='ready') camSend(m); else camPending={first:counts?id:null,m};
+}
+function camClose(){ if(camF){ camSend({type:'fc:stop'}); const f=camF; camF=null; setTimeout(()=>f.remove(),300); } camState=''; camPending=null; }
+window.addEventListener('message',e=>{
+  if(e.origin!==FC_ORIGIN||!camF||e.source!==camF.contentWindow) return; const m=e.data; if(!m||typeof m.type!=='string') return;
+  if(m.type==='fc:loaded'&&camState==='loading'){ camState='starting'; const first=(camPending&&camPending.first)||(run&&run.w&&run.w.ex.find(i=>FCSET.has(i))); camSend({type:'fc:start',clip:first}); }
+  else if(m.type==='fc:ready'){ camState='ready'; if(camPending){ camSend(camPending.m); camPending=null; } const rp=document.getElementById('gwreps'); if(rp&&!rp.hidden) rp.textContent='0 reps'; }
+  else if(m.type==='fc:error'){ camState='off'; const rp=document.getElementById('gwreps'); if(rp){ rp.hidden=false; rp.textContent='Camera off: '+String(m.text||'').slice(0,120); } const box=document.getElementById('gwcamf'); if(box) box.hidden=true; const d=document.getElementById('gwdemo'); if(d) d.hidden=false; if(run) run.cam=false; }
+  else if(m.type==='fc:rep'&&run&&run.P&&run.P[run.k]&&run.P[run.k].t==='work'){ const n=Math.max(0,Math.min(999,+m.reps||0)); run.reps+=Math.max(0,n-run.cur); run.cur=n;
+    const rp=document.getElementById('gwreps'); if(rp) rp.textContent=n+(n===1?' rep':' reps')+(m.good?'':', check your form'); if(m.good) beep(1500,.05); }
+});
 
 /* ---------- 3D demo ---------- */
 async function showDemo(id){
