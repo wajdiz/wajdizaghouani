@@ -181,7 +181,7 @@ function el(){ if(root) return root;
   root.addEventListener('click',onClick); root.addEventListener('input',onInput);
   return root; }
 function open(){ el().hidden=false; document.documentElement.classList.add('gwopen'); view='list'; paint(); }
-function close(){ stop(); el().hidden=true; document.documentElement.classList.remove('gwopen'); }
+function close(){ stop(); el().hidden=true; document.documentElement.classList.remove('gwopen'); try{ if(window.MPHeart) window.MPHeart.reload(); if(window.MP) window.MP.rerender(); }catch(e){} }
 
 /* ---------- screens ---------- */
 function customs(){ const c=read(KC,[]); return Array.isArray(c)?c.filter(w=>w&&Array.isArray(w.ex)&&w.ex.length&&w.ex.every(i=>NAME[i])):[] }
@@ -189,7 +189,7 @@ function paint(){
   if(view==='run') return;
   const r=el();
   if(view==='list'){
-    const log=read(KL,[]).slice(-5).reverse();
+    const log=window.MPHeart?window.MPHeart.recent(30).filter(e=>e.src==='guided').slice(0,5):[];
     const all=PRESETS.concat(customs()), L=LENS.find(x=>x[0]===flt.len);
     const list=all.filter(w=>(!flt.eq||(flt.eq==='none'?w.equip==='None':flt.eq==='any'?w.equip!=='None':w.equip===flt.eq))&&(!flt.focus||w.focus===flt.focus)&&(!flt.level||w.level===flt.level)&&(!L||(total(w)>=L[2]&&total(w)<L[3])));
     const ch=(k,v,t)=>'<button type="button" class="gwchip" data-f="'+k+'" data-v="'+esc(v)+'" aria-pressed="'+(flt[k]===v)+'">'+esc(t)+'</button>';
@@ -202,7 +202,7 @@ function paint(){
       '<p class="gwcount">'+(list.length?list.length+' workout'+(list.length>1?'s':''):'No workouts match. Clear a filter.')+'</p>'+
       list.map(w=>'<button type="button" class="gwcard" data-w="'+esc(w.id)+'"><b>'+esc(w.name)+'</b><span>'+Math.round(total(w)/60)+' min, '+(w.focus?esc(w.focus==='Cardio'?'cardio':w.focus)+', ':'')+esc((w.level||'your level').toLowerCase())+'</span><em>'+(w.equip==='None'||!w.equip?'No equipment':esc(w.equip))+'</em><small>'+esc(w.note||'Your own workout')+'</small></button>').join('')+
       '<button type="button" class="btn pri wide" data-new>Build your own</button>'+
-      (log.length?'<h3>Recent</h3><ul class="gwlog">'+log.map(l=>'<li>'+esc(l.d)+': '+esc(l.name)+', '+l.mins+' min'+(l.full?'':' (stopped early)')+'</li>').join('')+'</ul>':'')+'</div>';
+      (log.length?'<h3>Recent</h3><ul class="gwlog">'+log.map(l=>'<li>'+esc(l.d)+': '+esc(l.name)+', '+l.mins+' min'+(l.full?'':' (stopped early)')+'</li>').join('')+'</ul><p class="note">Saved to History and your account.</p>':'')+'</div>';
   } else if(view==='setup'){
     const w=cur;
     r.innerHTML=head(w.name,true)+'<div class="gwbody"><p class="note">'+esc(w.note||'')+'</p>'+
@@ -225,7 +225,7 @@ function paint(){
       '<div class="gwfoot"><button type="button" class="btn pri wide big" data-save'+(d.ex.length<2?' disabled':'')+'>Save workout</button></div>';
   } else if(view==='done'){
     const s=run.summary;
-    r.innerHTML=head('Well done',false,true)+'<div class="gwbody"><p class="gwbig">'+fmt(s.secs)+'</p><p class="gwtot">'+esc(s.name)+': '+s.work+' work intervals'+(s.full?'.':', stopped early.')+'</p><button type="button" class="btn pri wide big" data-again>Back to guided workouts</button></div>';
+    r.innerHTML=head('Well done',false,true)+'<div class="gwbody"><p class="gwbig">'+fmt(s.secs)+'</p><p class="gwtot">'+esc(s.name)+': '+s.work+' work intervals'+(s.full?'.':', stopped early.')+'</p><button type="button" class="btn pri wide big" data-home>Back to the log</button><p></p><button type="button" class="btn wide" data-again>More guided workouts</button></div>';
   }
 }
 function hitsHtml(hits,qs){ return qs.length?(hits.length?hits.map(t=>'<button type="button" class="gwhit" data-add="'+esc(t[0])+'"><span>'+esc(t[1])+'</span><small>'+esc(t[2])+'</small></button>').join(''):'<p class="note">No match. Try a shorter word.</p>'):'' }
@@ -275,6 +275,7 @@ function onClick(e){
     const i=list.findIndex(x=>x.id===id); if(i>=0){ Object.assign(w,pick(list[i])); list[i]=w; } else list.push(w);
     write(KC,list); cur=Object.assign({},w,pick(read('muscle-program-guided-set-'+id,{}))); view='setup'; paint(); return; }
   if('again' in d){ view='list'; paint(); return; }
+  if('home' in d){ close(); if(window.MP) window.MP.rerender(); return; }
   if('pause' in d){ pauseToggle(); return; }
   if('skip' in d){ jump(+1); return; }
   if('prev' in d){ jump(-1); return; }
@@ -356,7 +357,7 @@ function jump(dir){
 function finish(full){
   if(!run) return; const r=run, secs=(Date.now()-r.began)/1000;
   stop();
-  if(r.works>0){ const l=read(KL,[]); l.push({d:(()=>{const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0')})(),name:r.w.name,mins:Math.max(1,Math.round(secs/60)),full}); write(KL,l.slice(-50)); }
+  if(r.works>0&&window.MPHeart){ try{ window.MPHeart.addGuided({name:r.w.name,mins:secs/60,focus:r.w.focus,level:r.w.atLevel||r.w.level,recov:r.w.recov,full,reps:r.reps||0}); }catch(e){} }
   run={summary:{name:r.w.name,secs,work:r.works,full}};
   if(full){ beep(1320,.6); say('Workout complete. Great work!'); }
   view='done'; paint();
@@ -404,5 +405,6 @@ function stopVoice(){ try{ if('speechSynthesis' in window) speechSynthesis.cance
 
 document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-guided]'); if(b){ e.preventDefault(); e.stopPropagation(); open(); } },true);
 window.addEventListener('pagehide',()=>{ if(run&&timer) stop(); });
-window.GuidedWorkouts={open,close};
+function openWorkout(id){ open(); const w=PRESETS.concat(customs()).find(x=>x.id===id); if(!w) return; cur=Object.assign({},w,{ex:w.ex.slice()},pick(read('muscle-program-guided-set-'+w.id,{}))); view='setup'; paint(); }
+window.GuidedWorkouts={open,close,openWorkout};
 })();

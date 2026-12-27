@@ -145,6 +145,19 @@ html.gwopen,html.gwopen body{overflow:hidden}
 .gwnext{color:var(--muted);margin:8px 0 0;min-height:1.3em}
 .gwctl{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:10px;padding:10px 16px}.gwctl .btn{min-height:58px;font-size:18px}
 .gwleft{text-align:center;color:var(--muted);margin:0 0 12px;font-size:14px}
+
+/* heart health */
+.hcard h3{margin:0 0 8px;font-size:17px}.hnote{color:var(--muted);font-size:14px;margin:8px 0}
+.hplan{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.hplan p{margin:4px 0 8px}
+.hform{display:grid;gap:10px;margin-top:10px}.hform label{display:grid;gap:4px;font-weight:600;font-size:14px}
+.hform input,.hform select{min-height:44px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--field);color:var(--ink);font:inherit}
+.hform label.hchk{display:flex;align-items:center;gap:8px;font-weight:500}.hform label.hchk input{min-height:0;width:22px;height:22px}
+.hrow{display:flex;gap:8px;flex-wrap:wrap}.hmsg{color:var(--bad);margin:0;min-height:1em;font-size:14px}
+.hlist{list-style:none;padding:0;margin:8px 0 0}.hlist li{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line)}
+.hlist small{display:block;color:var(--muted);font-size:13px}.hbig{font-size:18px;margin:0}.hbig b{font-size:26px}
+.hchart{width:100%;height:auto;color:var(--accent);margin:6px 0}.hax{font-size:10px;fill:var(--muted)}
+.htab{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}.htab th,.htab td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line)}
+.hup{color:var(--good);font-size:12px;font-weight:700}.hdown{color:var(--bad);font-size:12px;font-weight:700}.hunit{margin-bottom:4px}
 .d3b{margin:6px 0 4px}
 .d3host{margin:6px 0 8px}
 .d3{position:relative;margin:0 0 8px;border-radius:14px;overflow:hidden;background:radial-gradient(ellipse at 50% 85%,var(--card) 0,var(--soft) 75%);border:1px solid var(--line)}
@@ -330,8 +343,8 @@ const SPLITS={
   time:'Allow about 60 to 75 minutes.'},
  ul5:{name:'Upper / Lower, 5 days',tag:'Saturday to Wednesday, back to back',per:5,ws:6,byDay:{6:'U1',0:'L1',1:'U2',2:'L2',3:'U3'},days:[['U1','Upper 1'],['L1','Lower 1'],['U2','Upper 2'],['L2','Lower 2'],['U3','Upper 3']],
   why:'Five days in a row, alternating upper and lower, with Thursday and Friday off. Upper body three times a week and legs twice. The log opens on the right day for the date.',
-  week:['Training days: Saturday Upper 1, Sunday Lower 1, Monday Upper 2, Tuesday Lower 2, Wednesday Upper 3.','Rest: Thursday and Friday, so you start each week fresh.','Weeks run Saturday to Friday in the log, so the weekly counts match this layout.','Cardio classes: one or two a week, on a rest day or after a lower day.'],
-  time:'Allow about 60 to 75 minutes.'}
+  week:['Training days: Saturday Upper 1, Sunday Lower 1, Monday Upper 2, Tuesday Lower 2, Wednesday Upper 3.','Rest: Thursday and Friday, so you start each week fresh.','Weeks run Saturday to Friday in the log, so the weekly counts match this layout.','Cardio built in: a short Tabata finisher after each upper day, a brisk walk after each lower day, 4x4 intervals on Wednesday and steady cardio (or your Pump class) on Thursday. The Log tab shows today\'s cardio with a Start button.'],
+  time:'Allow about 60 to 75 minutes, plus 5 to 25 minutes of cardio.'}
 };
 const DAYLAB={};for(const k in SPLITS)for(const d of SPLITS[k].days)DAYLAB[d[0]]=d[1];
 const dayLabel=d=>DAYLAB[d]||('Day '+d);
@@ -567,7 +580,7 @@ function howHtml0(id){const h=HOW[id],f=has3d(id)?null:FIG[id],ex=ALL[id];if(!h)
 const BODY_FIELDS=[['wt','Body weight','kg'],['arm','Upper arm, flexed','cm'],['chest','Chest','cm'],['thigh','Thigh, mid','cm'],['waist','Waist at navel','cm'],['mm','InBody muscle mass','kg'],['fat','InBody body fat','kg'],['pbf','InBody body fat','%']];
 
 /* ---------- storage (three keys, synced to the account by atlas-account.js) ---------- */
-const K={log:'muscle-program-log',body:'muscle-program-body',set:'muscle-program-settings',food:'muscle-program-food',wrist:'muscle-program-wrist',time:'muscle-program-time',weigh:'muscle-program-weigh',feel:'muscle-program-feel'};
+const K={log:'muscle-program-log',body:'muscle-program-body',set:'muscle-program-settings',food:'muscle-program-food',wrist:'muscle-program-wrist',time:'muscle-program-time',weigh:'muscle-program-weigh',feel:'muscle-program-feel',cardio:'muscle-program-cardio',fit:'muscle-program-fit'};
 const read=k=>{try{const v=JSON.parse(localStorage.getItem(k));return v&&typeof v==='object'&&!Array.isArray(v)?v:{}}catch(e){return {}}};
 let LOG=read(K.log),BODY=read(K.body),SET=read(K.set),FOOD=read(K.food),WPAIN=read(K.wrist),TIMES=read(K.time),WEIGH=read(K.weigh),FEEL=read(K.feel);
 let syncT=null;
@@ -1113,7 +1126,8 @@ function renderBest(){
 
 /* ---------- render + events ---------- */
 function render(){document.querySelectorAll('nav.tabs button').forEach(b=>{if(b.dataset.tab===tab)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
- ({today:renderToday,history:renderHistory,body:renderBody,best:renderBest,program:renderProgram})[tab]();if(tab==='body')paintPhotos()}
+ ({today:renderToday,history:renderHistory,body:renderBody,best:renderBest,program:renderProgram})[tab]();if(window.MPHeart)window.MPHeart.after(tab,view);if(tab==='body')paintPhotos()}
+window.MP={save:(k,v)=>save(k,v),weekStart:d=>weekStart(d),today:()=>today(),addD:(d,n)=>addD(d,n),toDate:d=>toDate(d),split:()=>SET.split,rerender:()=>render()};
 function go(t){reportOpen=false;tab=t;try{history.replaceState(null,'','#'+t)}catch(e){}render();window.scrollTo(0,0)}
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)go(b.dataset.tab)});
 view.addEventListener('input',e=>{const t=e.target;
@@ -1196,7 +1210,7 @@ let tries=0;const chk=setInterval(()=>{const b=document.querySelector('#acctSlot
 <script>window.goatcounter={path:function(p){return "/wajdizaghouani"+p}}</script><script data-goatcounter="https://marsad-studio.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
 <script>(function(){try{var g=window.goatcounter,P=g&&g.path?g.path(location.pathname):location.pathname;fetch("https://marsad-studio.goatcounter.com/counter/"+encodeURIComponent(P)+".json").then(function(r){return r.ok?r.json():null}).then(function(d){if(!d||!d.count)return;var ar=/^ar/.test(document.documentElement.lang||""),e=document.createElement("p");e.className="gc-visits";e.style.cssText="text-align:center;font-size:12px;opacity:.65;margin:10px 0";e.textContent=ar?"زيارات هذه الصفحة: "+d.count:"Visits to this page: "+d.count;(document.querySelector("footer")||document.body).appendChild(e)}).catch(function(){})}catch(x){}})();
 /* ---------- self-update: an iPhone Home Screen app resumes the old page from memory, so check for a newer version when it comes back ---------- */
-const BUILD='2026-12-26g';
+const BUILD='2026-12-27a';
 let buildCheck=0;
 async function checkBuild(){if(Date.now()-buildCheck<60000||navigator.onLine===false)return;buildCheck=Date.now();
  try{const r=await fetch(location.pathname+'?build='+Date.now(),{cache:'no-store'});if(!r.ok)return;const m=(await r.text()).match(/const BUILD='([^']+)'/);
@@ -1204,7 +1218,10 @@ async function checkBuild(){if(Date.now()-buildCheck<60000||navigator.onLine===f
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkBuild()});
 window.addEventListener('pageshow',e=>{if(e.persisted)checkBuild()});
 setTimeout(checkBuild,3000);
+/* offline: keeps the log, the guided workouts and the 3D demos you have opened working without a signal */
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
-<script src="guided.js?v=20261226g"></script>
+<script src="heart.js?v=20261227a"></script>
+<script src="guided.js?v=20261227a"></script>
 </body>
 </html>
