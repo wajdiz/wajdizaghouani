@@ -34,12 +34,12 @@ def sub1(pat, rep, s):
 
 def find(ps, text): return next((i for i, p in enumerate(ps) if p.text.strip() == text), None)
 def fill(p_el, e, doc):
-    """p_el is a clone of an existing entry; rewrite its runs: bold authors, title and venue in italics."""
+    """p_el is a clone of an existing entry; rewrite its runs: bold authors, title in italics, the rest plain (one style for the whole CV)."""
     from docx.text.paragraph import Paragraph
     p = Paragraph(p_el, doc._body); runs = p.runs
     ital = next(r for r in runs if r.italic); plain = next(r for r in runs if not r.italic and not r.bold)
     bold = next(r for r in runs if r.bold)
-    parts = [(bold, e['authors']), (plain, ' '), (ital, e['title'].rstrip('.')+('' if e['title'][-1] in '?!' else '.')), (plain, ' '), (ital, e['venue']), (plain, e['rest'])]
+    parts = [(bold, e['authors']), (plain, ' '), (ital, e['title'].rstrip('.')+('' if e['title'][-1] in '?!' else '.')), (plain, ' '), (plain, e['venue'] + e['rest'])]
     els = []
     for src, t in parts:
         el = copy.deepcopy(src._r)
