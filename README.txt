@@ -19,3 +19,7 @@ Updating the dashboard:
   appears only then. Paste a fresh copy of the Google Scholar profile page, press
   "Download updated dashboard", rename the downloaded file to dashboard.html and
   replace this one. The site header and footer are part of the file, so they stay.
+
+Automatic updates:
+  tools/update_site.py applies new Google Scholar data to dashboard.html, index.html,
+  cv.html and the CV (Word and PDF). Usage is explained at the top of the file.
