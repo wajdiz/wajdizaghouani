@@ -70,3 +70,7 @@ bucket used for MARSAD can take it).
 
 The same server also runs the private household app (/sites/household, not listed on /sites).
 Setup, the `HH_OWNER_EMAILS` variable, backups and tests: see HOUSEHOLD.md.
+
+## Math Prep
+
+The same server runs the private maths prep page (/sites/math-prep): parent sign-in with an Atlas account, student PIN, progress report. See MATHPREP.md.
