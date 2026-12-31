@@ -1030,9 +1030,10 @@ function eatMenu(table){const it=[];for(const f of FOOD){const k=f[0],n=f[1],v=f
  if(!it.length)return null;it.push({label:'Leave',act:()=>null});return{title:(table?'At the table':'Eat')+'  (food '+Math.round(G.food)+'/100)',items:it,sel:0,remake:table?null:()=>eatMenu()}}
 function eatFx(){sfx(500,.08,'triangle');setTimeout(()=>sfx(420,.08,'triangle'),110);burst(hero.x+8,hero.y+6,6,['#f5efe0','#d9a066'],.8,.08,18,1)}
 function eatFruit(x,y){G.food=Math.min(100,G.food+12);G.need=Math.min(99,G.need+4);G.sta=Math.min(100,G.sta+10);sfx(1100,.06,'triangle');burst(x,y,8,['#ff4040','#7bd651'],1.2,.05,20,2)}
-function enterInside(kind){G.out={x:hero.x,y:hero.y};G.inside=kind;const rows=INTERIORS[kind];for(let y=0;y<H;y++){const x=rows[y].indexOf('X');if(x>=0){hero.x=x*T;hero.y=(y-1)*T}}hero.f='up';hero.kx=hero.ky=0;fx={t:20,col:'#000000'};sfx(220,.12,'square');loadScreen();
+function enterInside(kind){G.out={x:hero.x,y:hero.y,world:G.world,sx:G.sx,sy:G.sy};hero.exitArm=false;G.inside=kind;const rows=INTERIORS[kind];for(let y=0;y<H;y++){const x=rows[y].indexOf('X');if(x>=0){hero.x=x*T;hero.y=(y-1)*T}}hero.f='up';hero.kx=hero.ky=0;fx={t:20,col:'#000000'};sfx(220,.12,'square');loadScreen();
  say(kind==='home'?'Home, sweet home. Leila and Sami are here.':kind==='dar'?'Dar Zaghouani, the family home in Kairouan.':'Hammam Taktak. Warm steam fills the air.',90)}
-function leaveInside(){const o=G.out||{x:3*T,y:3*T};G.inside=null;loadScreen();hero.x=o.x;hero.y=o.y+6;hero.f='down';hero.doorCd=40;fx={t:20,col:'#000000'};sfx(220,.12,'square')}
+function leaveInside(){const o=G.out||{x:3*T,y:3*T};G.inside=null;if(o.world&&WORLDS[o.world]){G.world=o.world;G.sx=o.sx;G.sy=o.sy}loadScreen();hero.x=o.x;hero.y=o.y+6;unstick();hero.f='down';hero.doorCd=40;fx={t:20,col:'#000000'};sfx(220,.12,'square')}
+function unstick(){if(canMove(hero.x,hero.y))return;for(let r=1;r<8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=hero.x+dx*8,y=hero.y+dy*8;if(x>0&&y>0&&x<SW-16&&y<SH-16&&canMove(x,y)){hero.x=x;hero.y=y;return}}}
 function cookEat(v,t){G.food=Math.min(100,G.food+v);G.sta=100;G.need=Math.min(99,G.need+v*.5);hero.eatT=100;say(t,130);sfx(300,.3,'triangle')}
 function cookMenu(){return{title:'Kitchen stove',items:[
  {label:'Breakfast: 2 eggs + milk',act:()=>{if(G.eggs<2||G.milk<1)return 'You need 2 eggs and 1 milk.';G.eggs-=2;G.milk--;cookEat(60,'You fry eggs and warm milk, then eat at the table. Wonderful!');return null}},
@@ -1116,7 +1117,7 @@ function updOver(){
  const tc=tileAt(hero.x+8,hero.y+11);hero.swim=(tc==='W'&&!frozen())||tc==='U';
  if(tc==='U'){G.clean=Math.min(100,G.clean+.5);G.sta=Math.min(100,G.sta+.3);if(!hero.bathMsg){hero.bathMsg=true;say('Ahh... warm water. You scrub away the dirt and sweat.',120)}if(G.t%10===0)burst(hero.x+8,hero.y+8,1,'#ffffff',.2,-.03,40,2)}else hero.bathMsg=false;
  if(G.inside==='home'&&Math.hypot(hero.x-7.5*T,hero.y-2*T)<44){G.sta=Math.min(100,G.sta+.15);G.hp=G.hp}
- if(G.inside&&tc==='X'&&!hero.doorCd){leaveInside();return}
+ if(G.inside&&tc==='X'&&!hero.doorCd&&hero.exitArm){leaveInside();return}
  if(isTemple()&&tc==='x'&&!hero.doorCd){leaveTemple();return}
  if(isTemple())checkRoom();
  if(hero.sl){updSlide();dx=0;dy=0}
@@ -1160,10 +1161,13 @@ function updOver(){
  if(Math.abs(hero.kx)<.02)hero.kx=0;if(Math.abs(hero.ky)<.02)hero.ky=0;
  const blocked=(dx||dy)&&Math.abs(hero.x-ox)<.1&&Math.abs(hero.y-oy)<.1;
  if(hero.inv>0)hero.inv--;
+ if(G.inside){if(!K.down)hero.exitArm=true;if(hero.y>SH-26&&hero.exitArm&&K.down){leaveInside();return}hero.x=Math.max(T-2,Math.min(hero.x,SW-T-14));hero.y=Math.max(T-6,Math.min(hero.y,SH-12));}
+ else{
  if(hero.x<-8){beginSlide(-1,0);G.sx--;hero.x=SW-10;loadScreen();autosave();return}
  if(hero.x>SW-8){beginSlide(1,0);G.sx++;hero.x=-6;loadScreen();autosave();return}
  if(hero.y<-8){beginSlide(0,-1);G.sy--;hero.y=SH-12;loadScreen();autosave();return}
  if(hero.y>SH-10){beginSlide(0,1);G.sy++;hero.y=-6;loadScreen();autosave();return}
+ }
  if(blocked&&isTemple()&&(dx===0)!==(dy===0)){const bx=Math.floor((hero.x+8+dx*11)/T),by=Math.floor((hero.y+10+dy*9)/T);if(grid[by]&&grid[by][bx]==='b'){hero.push=(hero.push||0)+1;if(hero.push>16){hero.push=0;pushBlock(bx,by,dx,dy)}}else hero.push=0}else hero.push=0;
  if(blocked&&hero.doorCd===0){const ft=frontTile();if(ft&&ft.c!=='W'&&useTile(ft,false)){hero.doorCd=45;return}}
  // enemies
