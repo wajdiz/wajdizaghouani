@@ -982,8 +982,10 @@ function npcLines(id){
   if(G.koiQuest===0)return{lines:['Sami: '+baba+'! There are Golden Koi in the lake. They shine like the sun!','If you catch one for me, I will give you my secret treasure!'],i:0};
   return{lines:[['Sami: '+baba+', can we go to Hammam Taktak together?','Sami: Jeddi says the camel at Bir Barouta walks in circles all day!','Sami: I named the brown hen Makroudh. Do not tell Bram.','Sami: When I grow up I want a sword like Sunbrand!'][G.day%4]],i:0}}
  if(id==='jedda'){
-  if(G.makDay!==G.day){G.makDay=G.day;G.makroudh+=3;return{lines:['Jedda Mabrouka: Ahla wa sahla, ya Rin! Welcome to Dar Zaghouani.','Take this makroudh, fresh from the oven. Eat, eat! (3 makroudh)'],i:0}}
-  return{lines:[['Jedda Mabrouka: Did you eat enough? You look thin!','Jedda Mabrouka: Bring Leila and Sami next time. The house is too quiet.','Jedda Mabrouka: Rest in the old bed if you are tired. It is still yours.'][G.day%3]],i:0}}
+  const wise='Jedda Mabrouka, the wise woman: '+(G.beaten.S?'You listened, you thought, and you won. That is all wisdom is, my child.':G.stones<4?BOSSHINT[Math.min(3,G.stones)].replace(/^[A-Z][a-z]+'s /,m=>m):'')+'';
+  const adv='Jedda Mabrouka: Here is what you must do now. '+goal().t;
+  if(G.makDay!==G.day){G.makDay=G.day;G.makroudh+=3;return{lines:['Jedda Mabrouka: Ahla wa sahla, ya Rin! Welcome to Dar Zaghouani.','Take this makroudh, fresh from the oven. Eat, eat! (3 makroudh)',wise,adv],i:0}}
+  return{lines:[wise,adv,['Jedda Mabrouka: Strength opens doors, but wisdom finds the key.','Jedda Mabrouka: Watch first. Every monster tells you its weakness if you are patient.','Jedda Mabrouka: Bring Leila and Sami next time. The house is too quiet.'][G.day%3]],i:0}}
  if(id==='faty'){G.hp=G.max;G.food=100;G.sta=100;return{lines:[['Faty: Rin, my son! You came all the way to Kairouan. Sit down, eat, you look tired.','(Your mother fills your plate. Health, food and stamina restored.)'],['Faty: Did you sleep enough? Be careful in those temples, my son.','(She packs you some food. Health, food and stamina restored.)']][G.day%2],i:0}}
  if(id==='moncef'){if(!G.gotMoncef){G.gotMoncef=1;G.coins+=30;if(G.bow)G.arrows+=10;sfx(660,.3,'triangle');return{lines:['Moncef: My son, the guardians are strong, but you are clever. Think before you strike.','Take this for the road.','(Your father gives you 30 coins'+(G.bow?' and 10 arrows.)':'.)')],i:0}}
   return{lines:['Moncef: '+['Watch how an enemy moves before you fight it.','Every guardian has a weakness. Wael knows them all.','Your mother worries. Come home often.'][G.day%3]],i:0}}
@@ -1518,12 +1520,12 @@ const STORY=[
  {scene:'worlds',text:'He hid them in three worlds: the green hills of Greenvale, the snows of Frostpeak, and the burning Ashlands.'},
  {scene:'night',text:'Since that night the dark grows longer every day, and monsters walk the roads after sunset.'},
  {scene:'farm',text:'In the village of Greenvale lived Rin of the Zaghouani family, with Leila and little Sami. The family roots reach back to Kairouan, the old city of the Great Mosque.'},
- {scene:'kairouan',text:'Jedda and Jeddi still live in the family house there, Dar Zaghouani. One cold morning, the old wizard Aldric came knocking at the Zaghouani door.'},
+ {scene:'kairouan',text:'Jedda Mabrouka, the wise woman of the family, and Jeddi still live in the family house there, Dar Zaghouani. When a riddle has no answer, people say: ask Mabrouka. One cold morning, the old wizard Aldric came knocking at the Zaghouani door.'},
  {scene:'blade',text:'"Rin," he said. "Find the stones and return them to the shrine. Only you can wake the Sun\u2019s blade."'}];
 const ENDING=[
  {scene:'shrine',text:'Golmere falls, and his shadow melts away like frost at noon.'},
  {scene:'farm',text:'The three Hearthstones blaze again in the Sun Shrine. Dawn returns to Hollowmere.'},
- {scene:'blade',text:'Rin goes home to Leila and Sami, then travels to Kairouan to tell Jedda and Jeddi everything. The legend of Sunbrand is told for a hundred years.'},
+ {scene:'blade',text:'Rin goes home to Leila and Sami, then travels to Kairouan to tell Jedda Mabrouka and Jeddi everything. The wise woman only smiles: she knew all along. The legend of Sunbrand is told for a hundred years.'},
  {scene:'end',text:'THE END. Thank you for playing Hollowmere.'}];
 function startStory(){story={pages:STORY,i:0,t:0,then:()=>{Object.assign(G,fresh());hero.x=G.hx;hero.y=G.hy;hero.f='down';hero.inv=0;G.mode='over';loadScreen();
  dlg={lines:['Aldric: Wake up, Rin! The Hearthstones are gone and the nights grow long.','I will wait in the village square. Talk to me with C, and visit Bram\u2019s farm to the west.','Your cottage is right here. Sleep there to rest and to save your journey.'],i:0}}};G.mode='story'}
