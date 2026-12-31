@@ -357,7 +357,7 @@ function buildScreen(){
 
 // ================= state =================
 const G={mode:'title',t:0};
-function fresh(){return{world:'green',sx:1,sy:1,hp:6,max:6,coins:5,stones:0,beaten:{},sword:1,bow:false,arrows:0,rod:false,potions:0,lantern:false,eggs:0,milk:0,meat:0,fish:0,koi:0,time:7*60,day:1,portals:['green','kairouan'],seen:{},farm:{eggs:2,milk:1,acc:0,fear:0,hurtDay:0},hx:120,hy:112,sta:100,food:90,bread:1,levels:{},starve:0,clean:100,need:10,inside:null,out:null,wx:{type:'clear',left:240,i:1,next:null},shield:false,carpet:false,makroudh:0,dates:0,olives:0,giftDay:0,makDay:0,healDay:0,koiQuest:0,harvest:{},met:0,metGuide:0,feather:0,metWael:0,metNader:0,chests:{},pieces:0,henQuest:0,hens:0,tips:{},keys:{},bkey:{},tstate:{},templeFrom:null}}
+function fresh(){return{world:'green',sx:1,sy:1,hp:6,max:6,coins:5,stones:0,beaten:{},sword:1,bow:false,arrows:0,rod:false,potions:0,lantern:false,eggs:0,milk:0,meat:0,fish:0,koi:0,time:7*60,day:1,portals:['green','kairouan'],seen:{},farm:{eggs:2,milk:1,acc:0,fear:0,hurtDay:0},hx:120,hy:112,sta:100,food:90,bread:1,levels:{},starve:0,clean:100,need:10,inside:null,out:null,wx:{type:'clear',left:240,i:1,next:null},shield:false,carpet:false,makroudh:0,dates:0,olives:0,giftDay:0,makDay:0,healDay:0,koiQuest:0,harvest:{},met:0,metGuide:0,gotMoncef:0,feather:0,metWael:0,metNader:0,chests:{},pieces:0,henQuest:0,hens:0,tips:{},keys:{},bkey:{},tstate:{},templeFrom:null}}
 const SAVE_KEYS=Object.keys(fresh());
 Object.assign(G,fresh());
 const hero={x:120,y:112,f:'down',atk:0,inv:0,kx:0,ky:0,vx:0,vy:0,ground:false,walk:0,swim:false,cd:0,doorCd:0,moved:false};
@@ -555,7 +555,7 @@ function spawnEnemy(type){
  }
 }
 function loadScreen(){
- if(G.inside){grid=buildScreen();enemies=[];items=[];shots=[];animals=[];parts=[];pops=[];npcs=G.inside==='bath'?[{id:'livia',spr:'farmer',tx:10,ty:7,pal:{y:'#5a3b22',b:'#f0ece2',s:'#c9a227'}}]:G.inside==='home'?[{id:'leila',spr:'mom',tx:11,ty:2,pal:{l:'#3a2418',v:'#2f8a8a'}},{id:'sami',spr:'kid',tx:4,ty:8,pal:{l:'#2a1a10',s:'#d9342b',b:'#3456b8'}}]:[{id:'jedda',spr:'granny',tx:11,ty:2,pal:{w:'#d8d8d8',m:'#b5482e'}},{id:'jeddi',spr:'grandpa',tx:3,ty:7,pal:{s:'#c4121a',b:'#e9e4da'}}];
+ if(G.inside){grid=buildScreen();enemies=[];items=[];shots=[];animals=[];parts=[];pops=[];npcs=G.inside==='bath'?[{id:'livia',spr:'farmer',tx:10,ty:7,pal:{y:'#5a3b22',b:'#f0ece2',s:'#c9a227'}}]:G.inside==='home'?[{id:'leila',spr:'mom',tx:11,ty:2,pal:{l:'#3a2418',v:'#2f8a8a'}},{id:'sami',spr:'kid',tx:4,ty:8,pal:{l:'#2a1a10',s:'#d9342b',b:'#3456b8'}}]:[{id:'jedda',spr:'granny',tx:11,ty:2,pal:{w:'#d8d8d8',m:'#b5482e'}},{id:'jeddi',spr:'grandpa',tx:3,ty:7,pal:{s:'#c4121a',b:'#e9e4da'}},{id:'faty',spr:'mom',tx:7,ty:7,pal:{l:'#2a1a10',v:'#7a3a6a'}},{id:'moncef',spr:'farmer',tx:12,ty:6,pal:{y:'#e9e4da',b:'#3a4a6a',s:'#8a5a32'}}];
   const hn=heroName().toLowerCase();npcs=npcs.filter(n=>n.id!==hn);return}
  const w=WD(),k=key(G.sx,G.sy);
  grid=buildScreen();enemies=[];items=[];shots=[];animals=[];parts=[];pops=[];
@@ -984,6 +984,9 @@ function npcLines(id){
  if(id==='jedda'){
   if(G.makDay!==G.day){G.makDay=G.day;G.makroudh+=3;return{lines:['Jedda Mabrouka: Ahla wa sahla, ya Rin! Welcome to Dar Zaghouani.','Take this makroudh, fresh from the oven. Eat, eat! (3 makroudh)'],i:0}}
   return{lines:[['Jedda Mabrouka: Did you eat enough? You look thin!','Jedda Mabrouka: Bring Leila and Sami next time. The house is too quiet.','Jedda Mabrouka: Rest in the old bed if you are tired. It is still yours.'][G.day%3]],i:0}}
+ if(id==='faty'){G.hp=G.max;G.food=100;G.sta=100;return{lines:[['Faty: Rin, my son! You came all the way to Kairouan. Sit down, eat, you look tired.','(Your mother fills your plate. Health, food and stamina restored.)'],['Faty: Did you sleep enough? Be careful in those temples, my son.','(She packs you some food. Health, food and stamina restored.)']][G.day%2],i:0}}
+ if(id==='moncef'){if(!G.gotMoncef){G.gotMoncef=1;G.coins+=30;if(G.bow)G.arrows+=10;sfx(660,.3,'triangle');return{lines:['Moncef: My son, the guardians are strong, but you are clever. Think before you strike.','Take this for the road.','(Your father gives you 30 coins'+(G.bow?' and 10 arrows.)':'.)')],i:0}}
+  return{lines:['Moncef: '+['Watch how an enemy moves before you fight it.','Every guardian has a weakness. Wael knows them all.','Your mother worries. Come home often.'][G.day%3]],i:0}}
  if(id==='jeddi'){
   if(!G.shield){G.shield=true;sfx(660,.3,'triangle');return{lines:['Jeddi: Come, sit with me, Rin. You have a long road ahead.','Take my old olive-wood shield. It has kept this family safe for years.','(You got the Olive-wood Shield. It blocks some attacks.)'],i:0}}
   return{lines:[['Jeddi: The Great Mosque of Kairouan was founded in 670 by Uqba ibn Nafi.','Jeddi: The Aghlabid Basins were built in the 9th century to bring water to the city.','Jeddi: Pick olives in autumn and winter. Sell them in the souk, or eat them with bread.','Jeddi: Be patient and be kind. Strength alone wins nothing.'][G.day%4]],i:0}}
