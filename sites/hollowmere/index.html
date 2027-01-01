@@ -357,7 +357,7 @@ function buildScreen(){
 
 // ================= state =================
 const G={mode:'title',t:0};
-function fresh(){return{world:'green',sx:1,sy:1,hp:6,max:6,coins:5,stones:0,beaten:{},sword:1,bow:false,arrows:0,rod:false,potions:0,lantern:false,eggs:0,milk:0,meat:0,fish:0,koi:0,time:7*60,day:1,portals:['green','kairouan'],seen:{},farm:{eggs:2,milk:1,acc:0,fear:0,hurtDay:0},hx:120,hy:112,sta:100,food:90,bread:1,levels:{},starve:0,clean:100,need:10,inside:null,out:null,wx:{type:'clear',left:240,i:1,next:null},shield:false,carpet:false,makroudh:0,dates:0,olives:0,giftDay:0,makDay:0,healDay:0,koiQuest:0,harvest:{},met:0,metGuide:0,gotMoncef:0,feather:0,metWael:0,metNader:0,chests:{},pieces:0,henQuest:0,hens:0,tips:{},keys:{},bkey:{},tstate:{},templeFrom:null}}
+function fresh(){return{world:'green',sx:1,sy:1,hp:6,max:6,coins:5,stones:0,beaten:{},sword:1,bow:false,arrows:0,rod:false,potions:0,lantern:false,eggs:0,milk:0,meat:0,fish:0,koi:0,time:7*60,day:1,portals:['green','kairouan'],seen:{},farm:{eggs:2,milk:1,acc:0,fear:0,hurtDay:0},hx:120,hy:112,sta:100,food:90,bread:1,levels:{},starve:0,clean:100,need:10,inside:null,out:null,wx:{type:'clear',left:240,i:1,next:null},shield:false,carpet:false,makroudh:0,dates:0,olives:0,giftDay:0,makDay:0,healDay:0,koiQuest:0,harvest:{},met:0,mem:{},locket:0,locketDay:-1,aldricGone:0,resolve:0,metGuide:0,gotMoncef:0,feather:0,metWael:0,metNader:0,chests:{},pieces:0,henQuest:0,hens:0,tips:{},keys:{},bkey:{},tstate:{},templeFrom:null}}
 const SAVE_KEYS=Object.keys(fresh());
 Object.assign(G,fresh());
 const hero={x:120,y:112,f:'down',atk:0,inv:0,kx:0,ky:0,vx:0,vy:0,ground:false,walk:0,swim:false,cd:0,doorCd:0,moved:false};
@@ -381,6 +381,8 @@ const NOTE={C:0,'C#':1,D:2,'D#':3,E:4,F:5,'F#':6,G:7,'G#':8,A:9,'A#':10,B:11};
 function parse(s){const out=[];for(const tok of s.trim().split(/\s+/)){if(tok==='|')continue;const p=tok.split(':'),len=+p[1]||1;let f=0;if(p[0]!=='x'){const m=p[0].match(/^([A-G]#?)(\d)$/);f=440*Math.pow(2,(12*(+m[2]+1)+NOTE[m[1]]-69)/12)}out.push([f,len])}return out}
 const TR={
  hero:{step:.16,drum:true,m:"G4:3 C5 C5:2 D5 E5 | F5:2 E5:2 D5:4 | E4:3 A4 A4:2 B4 C5 | D5:2 C5:2 B4:4 | G4:3 C5 C5:2 D5 E5 | F5:2 A5:2 G5:4 | F5 E5 D5 E5 F5:2 D5:2 | C5:8",b:"C3:2 G2:2 C3:2 G2:2 F2:2 C3:2 G2:4 A2:2 E3:2 A2:2 E3:2 G2:2 D3:2 G2:4 C3:2 G2:2 C3:2 G2:2 F2:2 F3:2 E3:4 D3:2 A2:2 G2:2 G3:2 C3:8",h:"E4:2 G4:2 E4:2 G4:2 A4:2 G4:2 F4:4 C4:2 E4:2 C4:2 E4:2 B3:2 D4:2 G4:4 E4:2 G4:2 E4:2 G4:2 A4:2 C5:2 B4:4 A4:2 F4:2 B3:2 B4:2 E4:8"},
+ sad:{step:.3,m:"E5:6 D5:2 | C5:4 A4:4 | B4:3 C5 D5:4 | E5:8 | A5:6 G5:2 | F5:4 E5:4 | D5:2 C5:2 B4:2 G#4:2 | A4:8",b:"A2:8 F2:8 G2:8 C3:8 F2:8 D2:8 E2:8 A2:8",h:"C4:8 A3:8 D4:8 E4:8 C4:8 A3:8 G#3:8 E4:8"},
+ tender:{step:.24,m:"C5:2 E5:2 G5:4 | F5:2 E5:2 D5:4 | E5:2 G5:2 C6:4 | B5:8 | A5:2 G5:2 F5:4 | E5:2 D5:2 C5:4 | D5:2 E5:2 F5:2 D5:2 | C5:8",b:"C3:8 G2:8 A2:8 E2:8 F2:8 C3:8 G2:8 C3:8",h:"E4:8 B3:8 E4:8 G#4:8 C4:8 G4:8 B3:8 E4:8"},
  temple_tg:{step:.22,m:"E4:2 G4:2 A4:4 | G4:2 E4:2 D4:4 | E4:2 G4:2 A4:2 C5:2 | B4:8 | A4:2 C5:2 E5:4 | D5:2 B4:2 G4:4 | A4:2 G4:2 E4:2 D4:2 | E4:8",b:"E2:8 C3:8 A2:8 B2:8 A2:8 G2:8 C3:8 E2:8",h:"B3:8 G3:8 E4:8 D#4:8 C4:8 D4:8 E4:8 B3:8"},
  temple_tf:{step:.24,m:"B4 D5 F#5 B5 A5:4 | G5 E5 B4 G5 F#5:4 | E5 G5 B5 E6 D6:4 | C#6:2 A5:2 F#5:4 | B4 D5 F#5 B5 A5:4 | G5 F#5 E5 D5 C#5:4 | D5:2 E5:2 F#5:2 A5:2 | B5:8",b:"B2:8 E2:8 E3:8 F#2:8 B2:8 E2:8 G2:8 B2:8",h:"F#4:8 G4:8 G4:8 C#4:8 F#4:8 E4:8 B3:8 D4:8"},
  temple_ta:{step:.15,drum:true,m:"D4 D4 D#4 D4 A4:2 G#4:2 | D4 D4 D#4 D4 C5:2 A#4:2 | A4 G#4 G4 F#4 G4:2 D#4:2 | D4:8 | F4 F4 F#4 F4 C5:2 B4:2 | F4 F4 F#4 F4 D#5:2 C#5:2 | C5 B4 A#4 A4 A#4:2 F#4:2 | F4:8",b:"D2:2 D2:2 D2:2 D2:2 D2:2 D2:2 D2:2 D2:2 D2:2 D2:2 D2:2 D2:2 D#2:4 D2:4 F2:2 F2:2 F2:2 F2:2 F2:2 F2:2 F2:2 F2:2 F2:2 F2:2 F2:2 F2:2 F#2:4 F2:4"},
@@ -561,6 +563,7 @@ function loadScreen(){
  grid=buildScreen();enemies=[];items=[];shots=[];animals=[];parts=[];pops=[];
  G.seen[G.world+':'+k]=1;
  npcs=(w.npcs[k]||[]).map(n=>Object.assign({},n));
+ if(G.aldricGone)for(const n of npcs)if(n.id==='aldric'){n.id='spirit';n.ghost=1;n.pal={p:'#9fd7f0',f:'#e8f4ff',w:'#ffffff',e:'#2a4a6a'}}
  if(!w.safe.includes(k)){
   for(const e of (w.enemies[k]||[]))spawnEnemy(e);
   if(isNight()&&!w.temple){spawnEnemy('witch');if(Math.random()<.5)spawnEnemy(w.enemies[k]&&w.enemies[k][0]||'slime')}
@@ -650,6 +653,51 @@ function beginSlide(dx,dy){try{snapX.drawImage(cv,0,HUD,SW,SH,0,0,SW,SH)}catch(e
 let lastSave=0,savedT=0,lastGoal='';
 function autosave(){if(G.t-lastSave>3000&&saveGame()){lastSave=G.t;savedT=90}}
 function tip(id,text){if(G.tips[id]||dlg||menu||(msg&&msg.t>40))return;G.tips[id]=1;say('Tip: '+text,280)}
+const MOMENTS={
+ farewell:{title:'The Locket',note:'Sami cried at the door. Leila made you promise to come home.',music:'sad',pages:[
+  {scene:'farewell',text:'That night the cottage is very quiet. Leila packs bread and dates for the road, and does not say a word.'},
+  {scene:'farewell',fx:['tears'],who:[1],text:"Sami holds your leg with both arms. 'Baba, the monsters come at night. What if you don't come back?' His tears soak through your trousers."},
+  {scene:'farewell',fx:['tears'],who:[0,1],text:'Leila kneels and fastens a small silver locket around your neck. Inside is a drawing Sami made of the three of you, holding hands.'},
+  {scene:'farewell',fx:['tears'],who:[0,1],text:"'Come back to us, Rin,' she whispers. 'Promise me.' You promise. You walk out without looking back, because if you look back you will not be able to go."},
+  {scene:'farewell',fx:['glow'],text:'You got the Family Locket. If you ever fall, it may bring you back to your feet.'}]},
+ grave:{title:'Rain in Ravenmoor',note:"Nader wept at his mother's grave. You sat with him until the rain stopped.",music:'sad',pages:[
+  {scene:'grave',fx:['rain'],text:'In the rain you find Nader kneeling in front of a small stone. He does not hear you coming.'},
+  {scene:'grave',fx:['rain','tears'],who:[0],text:"'My mother,' he says. 'The long winter took her first. I could not even make a fire warm enough for her.' His voice breaks in the middle."},
+  {scene:'grave',fx:['rain','tears'],who:[0,1],text:'You do not say anything. You sit in the wet grass beside your oldest friend, and you cry together, the way you did when you were boys.'},
+  {scene:'grave',text:"When the rain stops, Nader wipes his face. 'Thank you for coming, Rin,' he says, and almost smiles. 'Now let me help you end this winter.'"}]},
+ homecoming:{title:'Dar Zaghouani',note:'Jedda Mabrouka cried with joy. Faty would not let go. Moncef blamed the dust.',music:'tender',pages:[
+  {scene:'homecoming',text:'The blue door of Dar Zaghouani opens before you can even knock.'},
+  {scene:'homecoming',fx:['tears','joy'],who:[0],text:"Jedda Mabrouka drops her wooden spoon. 'Ya Rin... ya habibi!' She holds your face in both hands, and her eyes fill with tears."},
+  {scene:'homecoming',fx:['tears','joy'],who:[0,1],text:'Your mother Faty pulls you into her arms and will not let go. She is laughing and crying at the same time.'},
+  {scene:'homecoming',fx:['joy'],text:"Your father Moncef turns away and rubs his eyes. 'It is only the dust from the souk,' he says. Nobody believes him."}]},
+ attack:{title:'The Night Greenvale Burned',note:'Golmere struck the village. Aldric stood alone, and fell.',music:'boss',pages:[
+  {scene:'attack',fx:['fire'],text:"While you were far away, Golmere's shadow fell on Greenvale. Barns burned. Bram's hens scattered into the dark."},
+  {scene:'attack',fx:['fire','anger'],text:'Old Aldric stood alone in the square against the Hollow King, and fell. He is alive, but his beard has turned white as snow.'},
+  {scene:'attack',fx:['anger'],text:'Your hands shake. For the first time in your life, you want to hurt someone.'},
+  {scene:'attack',text:"'Anger is a fire, Rin,' Aldric whispers. 'Let it keep you warm. Never let it burn you.'"},
+  {scene:'worlds',text:'Chapter 3: The Ember Temple. Stone eyes watch from its walls. Only an arrow can wake them.'}]},
+ sacrifice:{title:"Aldric's Light",note:'Aldric gave his last light to crack the shadow seal. Only his blue hat remained.',music:'sad',pages:[
+  {scene:'shrine',text:"The three Hearthstones sing together. But the Sun Shrine will not wake. Golmere's shadow seal is too strong."},
+  {scene:'aldric',fx:['tears'],who:[0],text:"Aldric lays his old hands on the seal. 'I have waited a long time for someone like you, Rin. My part of the story ends here.'"},
+  {scene:'aldric',fx:['light'],text:'Light pours out of him like a sunrise. The seal cracks from end to end. When the light fades, only his staff and his blue hat are left on the stones.'},
+  {scene:'aldric',alt:1,fx:['tears'],who:[1],text:'You hold the hat for a long time. Somewhere behind you, Sami is crying into Leila\u2019s coat. She holds him and says nothing.'},
+  {scene:'attack',fx:['anger'],text:"Golmere will answer for every tear. (Aldric's Resolve: your sword strikes Golmere harder.)"},
+  {scene:'worlds',text:'But the shrine still needs two seals from the age of Kairouan\u2019s palace cities. The portal stone now reaches the ruins of Raqqada and Sabra al-Mansuriya.'},
+  {scene:'king',text:"'Then come, Rin,' says Golmere. 'Come to my shrine, and learn how dark the night can be.' Final chapter: The Sun Shrine."}]},
+ golmere:{title:"Golmere's Tears",note:'The Hollow King was only a grieving shepherd. You lowered your sword.',music:'sad',pages:[
+  {scene:'golmere',text:'Golmere falls to his knees. The crown of shadow slips from his head, and underneath is only a tired old man.'},
+  {scene:'golmere',fx:['tears'],who:[0],text:"'Before I was a king, I was a shepherd,' he whispers. 'The long winter took my wife and my little girl. I stole the sun so winter could never come again... and I made it winter forever.'"},
+  {scene:'golmere',fx:['tears'],who:[0],text:"He is crying like a child. 'I am sorry. I am so sorry.'"},
+  {scene:'golmere',fx:['light'],text:"You lower your sword. You think of Nader at his mother's grave, and of Aldric's light. 'Go home,' you tell him. 'Plant something.'"}]}};
+let momentQueue=null;
+function playMoment(id,then){const m=MOMENTS[id];if(!m){if(then)then();return}
+ const first=!G.mem[id];G.mem[id]=1;
+ story={pages:m.pages,i:0,t:0,music:m.music,then:()=>{G.mode='over';if(first)say('A new memory: \u201c'+m.title+'\u201d  (Pause \u25b8 Memories)',220);if(then)then()}};G.mode='story';
+}
+function memoriesMenu(){const ids=Object.keys(MOMENTS).filter(k=>G.mem[k]);
+ const it=ids.map(k=>({label:MOMENTS[k].title,act:()=>{menu=null;const m=MOMENTS[k];story={pages:m.pages,i:0,t:0,music:m.music,then:()=>{G.mode='over';menu=memoriesMenu()}};G.mode='story';return null}}));
+ it.push({label:'Back',act:()=>{menu=pauseMenu()}});
+ return{title:'Memories  ('+ids.length+'/'+Object.keys(MOMENTS).length+')',items:it,sel:0,note:ids.length?'Moments you will not forget. Choose one to live it again.':'No memories yet. They come as the story unfolds.'}}
 const INTERLUDE={
  1:[{scene:'king',text:"A cold voice fills Rin's mind: 'One stone, little farmhand? My Frost Wyrm guards the next. Come, and freeze.'"},
     {scene:'worlds',text:'Chapter 2: The Frozen Temple. Deep under Frostpeak the second stone waits in the dark. Its torches must burn again.'},
@@ -659,7 +707,7 @@ const INTERLUDE={
  3:[{scene:'shrine',text:'The three Hearthstones sing together. Far to the north, the Sun Shrine trembles. But its old lock needs two seals from the age of Kairouan\u2019s palace cities.'},
     {scene:'worlds',text:'The portal stone now reaches the ruins of Raqqada and Sabra al-Mansuriya. Find the Aghlabid Seal and the Fatimid Seal.'},
     {scene:'king',text:"'Then come, Rin,' says Golmere. 'Come to my shrine, and learn how dark the night can be.' Final chapter: The Sun Shrine."}]};
-function playInterlude(n){const pages=INTERLUDE[n];if(!pages)return;story={pages,i:0,t:0,then:()=>{G.mode='over'}};G.mode='story'}
+function playInterlude(n){if(n===2){playMoment('attack');return}if(n===3){G.aldricGone=1;G.resolve=1;playMoment('sacrifice');return}const pages=INTERLUDE[n];if(!pages)return;story={pages,i:0,t:0,then:()=>{G.mode='over'}};G.mode='story'}
 function goal(){
  if(isTemple()&&G.mode==='over'&&WD().ruin)return{t:WD().name+': solve the puzzle to reveal the seal. The stairs lead back to Kairouan.',w:null};
  if(isTemple()&&G.mode==='over'){const has=G.bkey[G.world];return{t:WD().name+': '+(has?'you have the Boss Key. Find the great door.':'find the Boss Key. Small keys open locked doors; solve each room to open its gate.')+' Keys: '+(G.keys[G.world]||0)+'.',w:null}}
@@ -712,6 +760,7 @@ function pauseMenu(){
   {label:'Resume',act:()=>null},
   {label:'Settings',act:()=>{menu=settingsMenu(pauseMenu)}},
   {label:'Controls',act:()=>{menu=null;dlg={lines:CONTROLS,i:0}}},
+  {label:'Memories',act:()=>{menu=memoriesMenu()}},
   ...(G.feather?[{label:'Teleport (Raven Feather)',act:()=>{if(G.mode!=='over'||G.inside||isTemple())return 'The feather only works outdoors.';menu=featherMenu()}}]:[]),
   {label:'Save game',act:()=>G.mode==='cave'&&cave&&cave.kind!=='plat'?'Leave the cave to save.':saveGame()?'Game saved.':'Saving is not available here.'},
   {label:'Quit to title',act:()=>{menu=null;if(G.mode==='over')saveGame();sleep=null;mapOpen=false;G.mode='title';titleSel=0;cave=null;boss=null}}],
@@ -788,7 +837,8 @@ function hurtHero(n,fx,fy){
   die();
  }
 }
-function die(){if(G.potions>0){G.potions--;G.hp=G.max;hero.inv=120;say('The potion saves you!',120);sfx(880,.3,'triangle')}else{G.hp=0;G.mode='dead';fishing=null;menu=null;sfx(90,.6,'sawtooth')}}
+function die(){if(G.locket&&G.locketDay!==G.day){G.locketDay=G.day;G.hp=Math.max(2,Math.floor(G.max/2));hero.inv=150;shake(2,20);burst(hero.x+8,hero.y+6,30,['#fff6b0','#ffd23f','#ffffff'],1.8,-.03,50,2);sfx(880,.5,'triangle');dlg={lines:['The locket on your chest grows warm.',"Far away, you hear Sami's voice: 'Baba... get up!'",'You rise again. (The locket can do this once a day.)'],i:0};return}
+ if(G.potions>0){G.potions--;G.hp=G.max;hero.inv=120;say('The potion saves you!',120);sfx(880,.3,'triangle')}else{G.hp=0;G.mode='dead';fishing=null;menu=null;sfx(90,.6,'sawtooth')}}
 function pain(n,text){if(sleep||G.mode==='dead')return;G.hp-=n;sfx(140,.18,'sawtooth');shake(2,8);burst(hero.x+8,hero.y+8,8,['#ff4d5e','#ffffff'],1.4,.05,20,2);if(text)say(text,100);if(G.hp<=0)die()}
 function tooTired(){if(!msg)say('Too tired to swing! Rest a moment.',60);sfx(120,.08)}
 function climate(){
@@ -923,6 +973,8 @@ function useTile(ft,byTalk){
 function nearby(list,r){let best=null,bd=r;for(const n of list){const nx=(n.tx!==undefined?n.tx*T:n.x),ny=(n.ty!==undefined?n.ty*T:n.y);const d=Math.hypot(nx-hero.x,ny-hero.y);if(d<bd){bd=d;best=n}}return best}
 function talk(){
  const n=nearby(npcs,24);
+ if(n&&n.id==='nader'&&!G.mem.grave){playMoment('grave',()=>{dlg=npcLines('nader')});return}
+ if(n&&n.id==='aldric'&&!G.met){dlg=npcLines(n.id);dlg.then=()=>{G.locket=1;playMoment('farewell')};return}
  if(n){dlg=npcLines(n.id);if(G.clean<30&&n.id!=='livia')dlg.lines.unshift('(They wrinkle their nose.) Phew, Rin! You need a bath. Hammam Taktak is in the village square.');return}
  const a=nearby(animals,22);
  if(a){
@@ -955,6 +1007,7 @@ function npcLines(id){
     'Now listen. Zombies rise again unless you strike them while they lie in the earth. Ghosts cannot be cut in darkness: carry a lantern. Crows dive in straight lines, so step aside.');}
   else L.push('Nader: '+['Zombies rise again unless you strike them while they lie in the earth.','Ghosts cannot be cut in darkness. A lantern shows their true form.','The demon in the bone garden vanishes and returns. Wait for it, then strike.','A heart piece rests among the graves to the east. Mind the ghosts.'][(G.t>>6)%4]);
   return{lines:L,i:0}}
+ if(id==='spirit')return{lines:['A faint light stands where Aldric always stood. Flowers from every family in Greenvale cover the ground.','For a moment you hear his voice, very close: ‘Let it keep you warm, Rin. Never let it burn you.’','(You feel him watching over you. You are not alone.)'],i:0};
  if(id==='aldric'){G.met=1;
   const L=[
    ['Aldric: Rin, the Green Hearthstone lies in the Mossy Temple, in the mountains north-east of the village.','Temples are full of puzzles. Push blocks onto switches, find small keys, and seek the Boss Key to reach the guardian.','Coins come from monsters, fish, eggs, milk and meat. Spend them at the shop on a better blade.','Wooden gates lead to the Sky Paths. Reach the flag at the end and you will grow stronger.','And eat, Rin! Hold Shift to run, but a hungry body tires fast.','The portal stone can also take you to Kairouan. Your family at Dar Zaghouani would love to see you.'],
@@ -1031,6 +1084,7 @@ function eatMenu(table){const it=[];for(const f of FOOD){const k=f[0],n=f[1],v=f
 function eatFx(){sfx(500,.08,'triangle');setTimeout(()=>sfx(420,.08,'triangle'),110);burst(hero.x+8,hero.y+6,6,['#f5efe0','#d9a066'],.8,.08,18,1)}
 function eatFruit(x,y){G.food=Math.min(100,G.food+12);G.need=Math.min(99,G.need+4);G.sta=Math.min(100,G.sta+10);sfx(1100,.06,'triangle');burst(x,y,8,['#ff4040','#7bd651'],1.2,.05,20,2)}
 function enterInside(kind){G.out={x:hero.x,y:hero.y,world:G.world,sx:G.sx,sy:G.sy};hero.exitArm=false;G.inside=kind;const rows=INTERIORS[kind];for(let y=0;y<H;y++){const x=rows[y].indexOf('X');if(x>=0){hero.x=x*T;hero.y=(y-1)*T}}hero.f='up';hero.kx=hero.ky=0;fx={t:20,col:'#000000'};sfx(220,.12,'square');loadScreen();
+ if(kind==='dar'&&!G.mem.homecoming){playMoment('homecoming');return}
  say(kind==='home'?'Home, sweet home. Leila and Sami are here.':kind==='dar'?'Dar Zaghouani, the family home in Kairouan.':'Hammam Taktak. Warm steam fills the air.',90)}
 function leaveInside(){const o=G.out||{x:3*T,y:3*T};G.inside=null;if(o.world&&WORLDS[o.world]){G.world=o.world;G.sx=o.sx;G.sy=o.sy}loadScreen();hero.x=o.x;hero.y=o.y+6;unstick();hero.f='down';hero.doorCd=40;fx={t:20,col:'#000000'};sfx(220,.12,'square')}
 function unstick(){if(canMove(hero.x,hero.y))return;for(let r=1;r<8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){const x=hero.x+dx*8,y=hero.y+dy*8;if(x>0&&y>0&&x<SW-16&&y<SH-16&&canMove(x,y)){hero.x=x;hero.y=y;return}}}
@@ -1500,10 +1554,10 @@ function updCave(){
   if(swingOn()&&b.inv===0&&!vul&&overlap(swordBox(),{x:b.x,y:b.y,w:b.w,h:b.h})){b.inv=14;b.clangs=(b.clangs||0)+1;sparks(b.x+(hero.x<b.x?2:28),b.y+12);sfx(1400,.06,'square');addPop(b.x+15,b.y-4,'clang!','#c9ccd0');hero.kx=Math.sign(hero.x-b.x)*3;
    if(b.clangs===3)say(['Your sword bounces off! Think... how could Mossjaw hurt himself?','The ice armor is too hard. Look up at the icicles... and that crystal by the wall.','Too hot to cut! Watch his flames.','A shield of shadow! Turn his magic against him.'][['A','B','C','S'].indexOf(C.id)],170)}
   if(b.hitBy>0||(swingOn()&&b.inv===0&&vul&&overlap(swordBox(),{x:b.x,y:b.y,w:b.w,h:b.h}))){
-   const dmg=b.hitBy>0?b.hitBy:G.sword;b.hitBy=0;b.hp-=dmg;b.inv=22;addPop(b.x+15,b.y-4,'-'+dmg,'#ff8a8a');b.vx+=Math.sign(b.x-hero.x)*1.6;sfx(880,.07);burst(b.x+15,b.y+15,14,[b.def.col,'#ffffff'],2.2,.1,28,3);shake(3,8);stopT=5;
+   const dmg=(b.hitBy>0?b.hitBy:G.sword)+(C.id==='S'&&G.resolve?1:0);b.hitBy=0;b.hp-=dmg;b.inv=22;addPop(b.x+15,b.y-4,'-'+dmg,'#ff8a8a');b.vx+=Math.sign(b.x-hero.x)*1.6;sfx(880,.07);burst(b.x+15,b.y+15,14,[b.def.col,'#ffffff'],2.2,.1,28,3);shake(3,8);stopT=5;
    if(b.hp<=0){
     G.beaten[C.id]=true;sfx(160,.6,'triangle');
-    if(C.id==='S'){boss=null;shots=[];startEnding();return}
+    if(C.id==='S'){boss=null;shots=[];playMoment('golmere',startEnding);return}
     items.push({t:'crystal',x:Math.max((C.arena+1)*T,Math.min(b.x+10,(C.L-3)*T)),y:8*T+2,life:1});boss=null;shots=[];
     say('The guardian falls! Take the Hearthstone.',120);
    }
@@ -1527,13 +1581,16 @@ const STORY=[
  {scene:'kairouan',text:'Jedda Mabrouka, the wise woman of the family, and Jeddi still live in the family house there, Dar Zaghouani. When a riddle has no answer, people say: ask Mabrouka. One cold morning, the old wizard Aldric came knocking at the Zaghouani door.'},
  {scene:'blade',text:'"Rin," he said. "Find the stones and return them to the shrine. Only you can wake the Sun\u2019s blade."'}];
 const ENDING=[
- {scene:'shrine',text:'Golmere falls, and his shadow melts away like frost at noon.'},
- {scene:'farm',text:'The three Hearthstones blaze again in the Sun Shrine. Dawn returns to Hollowmere.'},
- {scene:'blade',text:'Rin goes home to Leila and Sami, then travels to Kairouan to tell Jedda Mabrouka and Jeddi everything. The wise woman only smiles: she knew all along. The legend of Sunbrand is told for a hundred years.'},
+ {scene:'shrine',fx:['light'],text:'The three Hearthstones blaze in the Sun Shrine. For the first time in a year, the sun rises warm over Hollowmere.'},
+ {scene:'reunion',fx:['joy','tears'],who:[0,1],text:'Sami sees you first. He runs so fast he falls, gets up, and runs again. Leila is crying before you even reach the door.'},
+ {scene:'reunion',fx:['joy'],text:"'You promised,' Leila says into your shoulder. 'You kept it.' Sami opens the locket to check that the three of you are still inside."},
+ {scene:'kreunion',fx:['joy','tears'],who:[0,1],text:"In Kairouan, Jedda Mabrouka smiles through her tears. 'I knew,' says the wise woman. 'I always knew.' Faty cries again, and Moncef blames the dust again."},
+ {scene:'spirit',fx:['light','tears'],who:[],text:'At dawn, for just a moment, you see Aldric on the hill in his blue hat. He lifts his staff to you, and then he is gone into the light.'},
+ {scene:'blade',text:'Years later, children in Greenvale and Kairouan still ask for the story of the Zaghouani farmhand who beat the guardians with his head, and his heart.'},
  {scene:'end',text:'THE END. Thank you for playing Hollowmere.'}];
 function startStory(){story={pages:STORY,i:0,t:0,then:()=>{Object.assign(G,fresh());hero.x=G.hx;hero.y=G.hy;hero.f='down';hero.inv=0;G.mode='over';loadScreen();
  dlg={lines:['Aldric: Wake up, Rin! The Hearthstones are gone and the nights grow long.','I will wait in the village square. Talk to me with C, and visit Bram\u2019s farm to the west.','Your cottage is right here. Sleep there to rest and to save your journey.'],i:0}}};G.mode='story'}
-function startEnding(){G.mode='ending';saveGame();story={pages:ENDING,i:0,t:0,then:()=>{G.mode='title';titleSel=0}}}
+function startEnding(){G.mode='ending';saveGame();story={pages:ENDING,i:0,t:0,music:'tender',then:()=>{G.mode='title';titleSel=0}}}
 function updStory(){
  story.t++;
  const pg=story.pages[story.i],full=Math.floor(story.t/2)>=pg.text.length;
@@ -1551,7 +1608,9 @@ function step(){
  if(msg&&--msg.t<=0)msg=null;
  if(fx&&--fx.t<=0)fx=null;
  // music choice
- if(G.mode==='title'||G.mode==='story')music('intro');
+ if(G.mode==='story'&&story&&story.music)music(story.music);
+ else if(G.mode==='ending'&&story&&story.music)music(story.music);
+ else if(G.mode==='title'||G.mode==='story')music('intro');
  else if(G.mode==='ending')music('win');
  else if(G.mode==='cave')music(cave&&cave.kind==='plat'?'plat_'+cave.world:!boss?'cave'+cave.id:boss?({S:'final',A:'bossA',B:'boss',C:'bossC'}[cave.id]||'boss'):'cave');
  else if(G.mode==='over'&&isTemple())music('temple_'+G.world);
@@ -1854,6 +1913,7 @@ function drawAnimal(a){
 }
 function drawNPC(n){
  const x=n.tx*T,y=n.ty*T;
+ if(n.ghost){cx.save();cx.globalAlpha=.45+.15*Math.sin(G.t/20);spr(SP[n.spr],x,y-2+Math.sin(G.t/25)*2,2,n.pal);cx.restore();if(G.t%20===0)burst(x+8,y+4,1,'#ffffff',.3,-.02,40,1);return}
  cx.fillStyle='#0003';cx.fillRect(x+3,y+14,10,2);
  spr(SP[n.spr],x,y,2,n.pal);
  if(n.spr==='wizard'){cx.fillStyle='#8a5a32';cx.fillRect(x+15,y+2,2,14);cx.fillStyle=(G.t>>4)%2?'#9fe3ff':'#ffffff';cx.fillRect(x+14,y,4,3)}
@@ -2105,7 +2165,55 @@ function drawCave(){
 // ---- story scenes ----
 function stars(n,seed){for(let i=0;i<n;i++){const h=hash(i,seed);cx.fillStyle=(h>>3)%3?'#ffffff':'#ffe9a8';cx.fillRect(h%SW,(h>>9)%100,1,1)}}
 function hills(col,y,amp,seed){cx.fillStyle=col;for(let x=0;x<SW;x+=4){const hh=y+Math.sin((x+seed)/23)*amp+Math.sin((x+seed)/9)*amp/3;cx.fillRect(x,hh,4,130-hh)}}
+let sceneEyes=[];
+function eyesOf(x,y,sc,dx){dx=dx||0;return [[x+sc*2.5+dx,y+sc*3.2],[x+sc*5.5+dx,y+sc*3.2]]}
+function fig(sp,x,y,sc,pal,flip){spr(SP[sp],x,y,sc,pal,flip);return eyesOf(x,y,sc)}
+function warmRoom(){const g=cx.createLinearGradient(0,0,0,124);g.addColorStop(0,'#1a1228');g.addColorStop(1,'#3a2418');cx.fillStyle=g;cx.fillRect(0,0,SW,124);
+ cx.fillStyle='#5a3a22';cx.fillRect(0,104,SW,20);for(let x=0;x<SW;x+=16){cx.fillStyle='#4a2e18';cx.fillRect(x,104,1,20)}}
+function dawn(){const g=cx.createLinearGradient(0,0,0,124);g.addColorStop(0,'#f6a05a');g.addColorStop(1,'#ffe8b0');cx.fillStyle=g;cx.fillRect(0,0,SW,124);cx.fillStyle='#fff3c0';cx.beginPath();cx.arc(200,60,16,0,7);cx.fill()}
+function sceneX(name,pg){const t=G.t,E=[];
+ if(name==='farewell'){warmRoom();
+  cx.fillStyle='#2a1a10';cx.fillRect(196,34,40,70);cx.fillStyle='#0a0f26';cx.fillRect(200,38,32,66);stars2(200,38,32,40);
+  cx.fillStyle='#ffb347';cx.globalAlpha=.25;cx.beginPath();cx.arc(60,70,60,0,7);cx.fill();cx.globalAlpha=1;
+  cx.fillStyle='#8a5a32';cx.fillRect(40,78,14,26);cx.fillStyle=(t>>3)%2?'#ffd23f':'#ff8a3d';cx.fillRect(44,70,6,8);
+  E.push(fig('mom',96,80,3,{l:'#3a2418',v:'#2f8a8a'}));E.push(fig('kid',138,92,2.5,{l:'#2a1a10',s:'#d9342b',b:'#3456b8'}));fig('side',166,80,3,null,true);
+  if(pg&&(pg.fx||[]).includes('glow')){cx.fillStyle='#fff6b0';cx.beginPath();cx.arc(178,98,3+Math.sin(t/8),0,7);cx.fill()}}
+ else if(name==='grave'){cx.fillStyle='#3a4050';cx.fillRect(0,0,SW,124);cx.fillStyle='#2a3038';cx.fillRect(0,96,SW,28);
+  for(let i=0;i<6;i++){const x=10+i*44;cx.fillStyle='#6a6a70';cx.fillRect(x,80,12,18);cx.fillRect(x-2,80,16,3)}
+  cx.fillStyle='#8a8a90';cx.fillRect(74,70,20,30);cx.fillRect(72,70,24,4);cx.fillStyle='#4a4a50';cx.fillRect(83,74,2,12);cx.fillRect(79,78,10,2);cx.fillStyle='#c9b6ff';cx.fillRect(76,98,4,3);cx.fillRect(86,99,4,2);
+  E.push(fig('wizard',104,84,3,{p:'#4a4a5a',f:'#e0c8a8',w:'#8a8a90'}));E.push(fig('side',160,84,3,null,true))}
+ else if(name==='homecoming'||name==='kreunion'){const g=cx.createLinearGradient(0,0,0,124);g.addColorStop(0,'#f6a05a');g.addColorStop(1,'#ffe8b0');cx.fillStyle=g;cx.fillRect(0,0,SW,124);
+  cx.fillStyle='#f4f1ea';cx.fillRect(0,40,SW,84);cx.fillStyle='#2a6ab0';cx.fillRect(0,40,SW,4);cx.fillStyle='#e8dcc0';cx.fillRect(0,106,SW,18);
+  cx.fillStyle='#2a6ab0';cx.fillRect(110,50,36,56);cx.beginPath();cx.arc(128,50,18,Math.PI,0);cx.fill();cx.fillStyle='#ffd23f';for(let i=0;i<8;i++)cx.fillRect(115+(i%2)*24,58+(i>>1)*12,2,2);
+  E.push(fig('granny',60,84,3,{w:'#d8d8d8',m:'#b5482e'}));E.push(fig('mom',150,84,3,{l:'#2a1a10',v:'#7a3a6a'}));fig('farmer',190,84,3,{y:'#e9e4da',b:'#3a4a6a',s:'#8a5a32'},true);
+  if(name==='kreunion')fig('grandpa',30,84,3,{s:'#c4121a',b:'#e9e4da'});fig('side',96,86,3)}
+ else if(name==='attack'){cx.fillStyle='#1a0a12';cx.fillRect(0,0,SW,124);
+  for(let i=0;i<3;i++){const x=30+i*80;cx.fillStyle='#2a1a1a';cx.fillRect(x,70,44,36);cx.fillStyle='#3a1a10';cx.fillRect(x-4,60,52,12)}
+  spr(SP.sorc,140,10+Math.sin(t/20)*3,5,{m:'#3a1a5a'});
+  cx.save();cx.translate(70,104);cx.rotate(-Math.PI/2);spr(SP.wizard,0,0,3,{p:'#3a5ab0',f:'#e0c8a8',w:'#ffffff'});cx.restore()}
+ else if(name==='aldric'){cx.fillStyle='#0b1030';cx.fillRect(0,0,SW,124);stars(60,4);cx.fillStyle='#8a7fb8';cx.fillRect(60,40,136,70);cx.fillStyle='#5a4a8a';for(let i=0;i<6;i++)cx.fillRect(70+i*22,48,8,62);
+  if(pg&&pg.alt){cx.fillStyle='#3a5ab0';cx.beginPath();cx.moveTo(120,96);cx.lineTo(136,96);cx.lineTo(128,78);cx.fill();cx.fillStyle='#8a5a32';cx.fillRect(100,100,40,3);E.push([]);E.push(fig('side',170,84,3,null,true))}
+  else E.push(fig('wizard',116,80,3,{p:'#3a5ab0',f:'#e0c8a8',w:'#ffffff'}))}
+ else if(name==='golmere'){cx.fillStyle='#1a1428';cx.fillRect(0,0,SW,124);cx.fillStyle='#2a2238';cx.fillRect(0,100,SW,24);
+  E.push(fig('sorc',90,74,3.4,{m:'#6a6a7a'}));cx.fillStyle='#3a2a4a';cx.fillRect(70,112,20,4);fig('side',170,82,3,null,true)}
+ else if(name==='reunion'){dawn();hills('#7bb04a',92,5,20);cx.fillStyle='#c94a3a';cx.fillRect(170,60,56,12);cx.fillStyle='#e9d9b0';cx.fillRect(174,72,48,34);cx.fillStyle='#6b4426';cx.fillRect(192,84,12,22);
+  E.push(fig('mom',140,84,3,{l:'#3a2418',v:'#2f8a8a'}));E.push(fig('kid',96+Math.abs(Math.sin(t/10))*6,92-Math.abs(Math.sin(t/6))*4,2.5,{l:'#2a1a10',s:'#d9342b',b:'#3456b8'}));fig('side',60,84,3)}
+ else if(name==='spirit'){dawn();hills('#b88a5a',90,4,10);cx.save();cx.globalAlpha=.55+.2*Math.sin(t/20);spr(SP.wizard,116,52,3,{p:'#9fd7f0',f:'#e8f4ff',w:'#ffffff'});cx.restore();fig('up',116,96,3)}
+ else return false;
+ sceneEyes=E;return true}
+function stars2(x,y,w,h){cx.fillStyle='#fff';for(let i=0;i<10;i++){cx.fillRect(x+hash(i,3)%w,y+hash(i,7)%h,1,1)}}
+function drawFx(pg){cx.save();cx.beginPath();cx.rect(0,0,SW,124);cx.clip();drawFx2(pg);cx.restore()}
+function drawFx2(pg){const t=G.t,fx=pg.fx||[];
+ if(fx.includes('rain')){cx.strokeStyle='rgba(180,200,230,.5)';cx.lineWidth=1;for(let i=0;i<60;i++){const x=(hash(i,1)%SW+t*2)%SW,y=(hash(i,2)%124+t*6)%124;cx.beginPath();cx.moveTo(x,y);cx.lineTo(x-2,y+6);cx.stroke()}}
+ if(fx.includes('tears')){const who=pg.who||[0];for(const w of who){const e=sceneEyes[w];if(!e||!e.length)continue;for(const [ex,ey] of e){cx.fillStyle='rgba(160,215,255,.55)';cx.fillRect(ex,ey+1,1,6);cx.fillStyle='#ffffff';if((t>>3)%3)cx.fillRect(ex-1,ey-1,2,2);for(let k=0;k<2;k++){const ph=((t+k*25+w*13)%50)/50,dy=ph*16;cx.globalAlpha=1-ph*.7;cx.fillStyle='#8fd3ff';cx.fillRect(ex-1,ey+2+dy,3,3);cx.fillRect(ex,ey+dy,1,2);cx.fillStyle='#ffffff';cx.fillRect(ex-1,ey+2+dy,1,1);cx.globalAlpha=1}}}
+  cx.fillStyle='rgba(40,60,120,.12)';cx.fillRect(0,0,SW,124)}
+ if(fx.includes('joy')){for(let i=0;i<10;i++){const ph=((t+i*23)%120)/120,x=20+hash(i,5)%216+Math.sin(ph*8+i)*6,y=118-ph*110;cx.globalAlpha=1-ph;cx.fillStyle=i%3?'#ff6b8a':'#ffd23f';cx.fillRect(x,y,3,3);cx.fillRect(x+4,y,3,3);cx.fillRect(x+1,y+2,5,3);cx.fillRect(x+2,y+5,3,2)}cx.globalAlpha=1}
+ if(fx.includes('anger')){cx.fillStyle='rgba(200,20,20,'+(.12+.1*Math.sin(t/5))+')';cx.fillRect(0,0,SW,124);if(t%40<3){cx.fillStyle='rgba(255,80,60,.25)';cx.fillRect(0,0,SW,124)}}
+ if(fx.includes('fire')){for(let i=0;i<30;i++){const ph=((t+i*11)%60)/60,x=20+hash(i,8)%220,y=104-ph*50;cx.fillStyle=ph<.5?'#ffd23f':ph<.8?'#ff8a3d':'#5a2a1a';cx.fillRect(x+Math.sin(ph*10+i)*3,y,3,3)}}
+ if(fx.includes('light')){for(let i=0;i<14;i++){const a=i/14*Math.PI*2+t/70;cx.strokeStyle='rgba(255,236,150,.28)';cx.lineWidth=4;cx.beginPath();cx.moveTo(128,70);cx.lineTo(128+Math.cos(a)*170,70+Math.sin(a)*170);cx.stroke()}cx.fillStyle='rgba(255,246,200,'+(.12+.08*Math.sin(t/15))+')';cx.fillRect(0,0,SW,124)}
+}
 function scene(name){
+ if(sceneX(name,story&&story.pages[story.i]))return;
  const t=G.t;
  if(name==='shrine'){
   cx.fillStyle='#0b1030';cx.fillRect(0,0,SW,124);stars(80,1);
@@ -2159,6 +2267,8 @@ function drawStory(){
  cx.fillStyle='#000';cx.fillRect(0,0,SW,TH);
  const pg=story.pages[story.i];
  scene(pg.scene);
+ if(pg.fx)drawFx(pg);
+ if(pg.fx&&pg.fx.includes('anger')&&G.t%50<4)cx.translate((Math.random()-.5)*4,0);
  const shown=pg.text.slice(0,Math.floor(story.t/2)),lines=wrap(shown,SW-20);
  lines.forEach((l,i)=>text(l,10,132+i*12,'#f5f0e0'));
  if(Math.floor(story.t/2)>=pg.text.length&&(G.t>>4)%2)text('\u25bc',SW-16,178,'#f2c14e');
