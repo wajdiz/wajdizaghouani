@@ -785,7 +785,7 @@ function enterTemple(t){
  loadScreen();const w=WD();
  say(w.name+'. '+(G.tips.temple?'':'Push blocks onto switches, find keys, and seek the Boss Key.'),200);G.tips.temple=1;
 }
-function leaveTemple(){const o=G.templeFrom||{world:'green',sx:1,sy:1,x:120,y:112};G.world=o.world;G.sx=o.sx;G.sy=o.sy;hero.x=o.x;hero.y=o.y+6;hero.f='down';hero.doorCd=50;hero.sl=null;fx={t:25,col:'#000000'};loadScreen();}
+function leaveTemple(){const o=G.templeFrom||{world:'green',sx:1,sy:1,x:120,y:112};G.world=o.world;G.sx=o.sx;G.sy=o.sy;hero.x=o.x;hero.y=o.y+6;hero.f='down';hero.doorCd=50;hero.sl=null;fx={t:25,col:'#000000'};loadScreen();unstick();}
 const JINGLES={get:[[523,.09],[659,.09],[784,.09],[1046,.4]],solve:[[659,.07],[784,.07],[988,.07],[1319,.35]],key:[[880,.07],[1175,.25]],door:[[220,.15],[165,.3]]};
 let duckUntil=0;
 function jingle(n){if(!ac||muted||!SV[OPTS.sfx])return;let t=ac.currentTime+.02;duckUntil=t+1.2;for(const [f,d] of JINGLES[n]){tone(f,t,d*1.4,'square',.05*SV[OPTS.sfx]);tone(f/2,t,d*1.4,'triangle',.06*SV[OPTS.sfx]);t+=d}}
@@ -1203,6 +1203,7 @@ function updOver(){
  staTick(sprint||hero.swim||hero.atk>0||hero.spin>0);
  if(hero.tired&&G.t%40===0)burst(hero.x+12,hero.y+4,1,'#ffffff',.3,-.02,20,2);
  if(hero.sl){dx=0;dy=0}
+ if(!hero.sl&&!hero.swim&&!canMove(hero.x,hero.y,false)){hero.stuckT=(hero.stuckT||0)+1;if(hero.stuckT>20){unstick();hero.stuckT=0}}else hero.stuckT=0;
  const sp=hero.swim?.85:sprint?2.3:1.4,mx=dx*sp+hero.kx,my=dy*sp+hero.ky;
  hero.kx*=.8;hero.ky*=.8;
  if(dx||dy)hero.walk++;
@@ -1377,7 +1378,7 @@ function rectSolid(x,y,w,h){for(let i=0;i<=w;i+=8)for(let j=0;j<=h;j+=8)if(csoli
 function exitCave(){
  G.mode='over';cave=null;boss=null;shots=[];
  if(ret){G.world=ret.world;G.sx=ret.sx;G.sy=ret.sy;hero.x=ret.x;hero.y=ret.y+8}else{hero.x=120;hero.y=112}
- hero.f='down';hero.kx=hero.ky=0;hero.doorCd=60;loadScreen();
+ hero.f='down';hero.kx=hero.ky=0;hero.doorCd=60;loadScreen();unstick();
 }
 function tileC(px,py){if(!cave)return null;const tx=Math.floor(px/T),ty=Math.floor(py/T);return cave.g[ty]&&cave.g[ty][tx]!==undefined?cave.g[ty][tx]:null}
 function hitBlock(tx,ty){
